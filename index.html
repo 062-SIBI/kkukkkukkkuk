@@ -1231,8 +1231,6 @@ body.pwc-on .toast{top:calc(70px + env(safe-area-inset-top,0px));bottom:auto;bac
 #avapick{display:none}
 body.walking .toast{top:calc(78px + env(safe-area-inset-top,0px));bottom:auto}
 .walkbar #stop{position:relative;overflow:hidden;isolation:isolate;min-height:44px;min-width:100px;border:1.5px solid var(--ink);font-weight:700;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.walkbar #stop::before{content:"";position:absolute;inset:0;background:var(--sun);transform:scaleX(var(--hp,0));transform-origin:left center;z-index:-1}
-.walkbar #stop.hold{color:#1B1712;border-color:var(--sun);background:#F5F2EC}
 #v-walk .acts{position:relative}
 .undo{position:absolute;left:0;right:0;bottom:calc(100% + 8px);display:flex;align-items:center;gap:12px;padding:8px 8px 10px 16px;border-radius:16px;background:var(--ink);color:var(--ground);overflow:hidden;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .16s ease-out,transform .16s ease-out,visibility 0s linear .16s;z-index:5}
 .undo.on{opacity:1;visibility:visible;transform:none;transition:opacity .16s ease-out,transform .16s ease-out}
@@ -2367,7 +2365,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
   <div class="view" id="v-walk">
     <div class="walkbar">
       <span class="wt"><span class="t" id="w-time">0:00</span><span class="wkm" id="w-km">0.00 km</span></span>
-      <span class="wb"><button id="pocketbtn" class="pk-btn" aria-label="주머니"><svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/></svg><span>주머니</span></button><button id="stop" aria-label="끝내기. 1.5초 길게 누르세요. 화면 읽기에서는 두 번 누르면 끝나요"><span class="sl">끝내기</span></button></span>
+      <span class="wb"><button id="pocketbtn" class="pk-btn" aria-label="주머니"><svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/></svg><span>주머니</span></button><button id="stop" aria-haspopup="dialog"><span class="sl">끝내기</span></button></span>
     </div>
     <div class="seg2" id="wseg" role="group" aria-label="산책 화면 보기"><button type="button" data-v="g" aria-pressed="true">꾹게이지<b id="wseg-g">-</b></button><button type="button" data-v="m" aria-pressed="false">지도</button></div>
     <div class="km" id="w-livemap"></div>
@@ -2627,6 +2625,14 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
 </div>
 
 <!-- 산책 상세 -->
+<div class="sheet" id="endsheet" role="dialog" aria-modal="true" aria-labelledby="end-h">
+  <div class="in">
+    <div class="grab"></div>
+    <h3 id="end-h" tabindex="-1" style="font-size:calc(19px*var(--fs,1));margin-bottom:4px;outline:none">산책을 끝낼까요?</h3>
+    <p class="poopsub">지금까지 걸은 기록으로 카드를 만들어요.</p>
+    <div class="poopfoot"><button class="big ghost" id="endclose">계속 걷기</button><button class="big" id="endgo">끝내기</button></div>
+  </div>
+</div>
 <div class="sheet" id="wsheet" role="dialog" aria-modal="true" aria-label="산책 상세">
   <div class="in">
     <div class="grab"></div>
@@ -5527,37 +5533,14 @@ function endWalk(){
   if(ok)RZ.pwc=setTimeout(function(){ pwcOpen(S.walks[0]); },520);   // 이어 걷기를 누르면 이 타이머를 끈다
 }
 
-/* 끝내기는 1.5초 길게. 짧게 누르면 안내만 하고 산책은 그대로 간다(포랜드 리뷰의 가장 큰 불만이 실수로 끝난 산책) */
-(function(){
-  var el=$("stop"),t0=0,raf=0;
-  function lab(x){var l=el.querySelector(".sl");if(l)l.textContent=x;}
-  function reset(){t0=0;cancelAnimationFrame(raf);el.classList.remove("hold");el.style.setProperty("--hp","0");lab("끝내기");}
-  function down(e){
-    if(!W||t0)return; if(e&&e.cancelable)e.preventDefault();
-    if(e&&e.pointerId!=null){try{el.setPointerCapture(e.pointerId);}catch(_){}}   // 어디를 눌러도 움직임이 이 단추로 오게. 밖으로 나가는지는 pointermove로 본다
-    t0=Date.now(); el.classList.add("hold"); lab("계속 누르세요");
-    (function step(){ if(!t0)return; var p=Math.min(1,(Date.now()-t0)/1500); el.style.setProperty("--hp",p.toFixed(3));
-      if(p>=1){reset();stopWalk();tutSeen("end");return;} raf=requestAnimationFrame(step); })();
-  }
-  function up(){ if(!t0)return; var held=Date.now()-t0; reset(); if(held>=1500){stopWalk();tutSeen("end");} else if(!tutCoach("end"))toast("1.5초 누르면 끝나요 · 놓으면 계속 걸어요"); }   // 디자인 4차: 처음 짧게 누른 때만 말풍선(tutCoach). 그 뒤로는 예전 알림
-  el.addEventListener("pointerdown",down);
-  el.addEventListener("pointerup",up);
-  el.addEventListener("pointercancel",reset);
-  el.addEventListener("pointerleave",function(){ if(t0)reset(); });
-  el.addEventListener("pointermove",function(e){ if(!t0)return; var r=el.getBoundingClientRect();
-    if(e.clientX<r.left-8||e.clientX>r.right+8||e.clientY<r.top-8||e.clientY>r.bottom+8)reset(); });   // 밀어서 빠져나가면 취소
-  el.addEventListener("contextmenu",function(e){e.preventDefault();});
-  var kbAt=0;
-  el.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){e.preventDefault();kbAt=Date.now();if(!e.repeat)down();} });   // 꾹 누르고 있는 키의 반복 입력이 클릭이 되지 않게
-  el.addEventListener("keyup",function(e){ if(e.key==="Enter"||e.key===" "){e.preventDefault();kbAt=Date.now();up();} });
-  // 화면 읽기 도구의 두 번 탭은 누르고 있기가 어렵다. 그런 클릭(detail 0)은 3초 안에 한 번 더 누르면 끝낸다
-  var arm=0;
-  el.addEventListener("click",function(e){
-    if(e.detail!==0||!W||t0||Date.now()-kbAt<600)return;
-    if(Date.now()-arm<3000){arm=0;stopWalk();}
-    else{arm=Date.now();toast("한 번 더 누르면 끝나요");}
-  });
-})();
+/* 끝내기: 누르면 한 번 묻는다(작가 피드백 12/1, 예전에는 1.5초 길게 누르기). 실수로 끝나는 산책은 묻는 창이 막는다.
+   끝내기 단추는 창 아래 오른쪽(엄지 자리), 계속 걷기는 바깥 누르기나 안드로이드 뒤로 가기와 같다 */
+function endAsk(on){ var sh=$("endsheet"); if(on){ if(!W)return; tapMark(window.event); sh.classList.add("on"); try{$("end-h").focus({preventScroll:true});}catch(e){} }
+  else if(sh.classList.contains("on")){ var had=sh.contains(document.activeElement); sh.classList.remove("on"); if(had)try{$("stop").focus({preventScroll:true});}catch(e){} } }
+$("stop").addEventListener("click",function(){ endAsk(true); });
+$("endclose").addEventListener("click",function(){ endAsk(false); });
+$("endsheet").addEventListener("click",function(e){ if(e.target===this)endAsk(false); });
+$("endgo").addEventListener("click",function(e){ if(tapEcho(e,700))return; endAsk(false); if(W){ stopWalk(); tutSeen("end"); } });   // 끝내기를 연 누름이 같은 자리에 떨어져도 바로 끝나지 않게
 /* 끝낸 지 5분 안이면 홈에 이어 걷기. 그 사이 GPS 경로는 끊긴 구간으로 남긴다 */
 var RZ={t:0};
 function resumeRender(){
@@ -5672,15 +5655,7 @@ function poopSheetSync(){
   $("odd").setAttribute("aria-pressed",r.odd?"true":"false");
   $("bloodwarn").classList.toggle("on",!!r.odd);
 }
-function poopTick(){
-  clearTimeout(PS.t);
-  if(!PS.rec)return;
-  if(PS.rec.odd||PS.keep){$("poop-left").textContent="";return;}      // 색 이상을 고르면 안내를 읽을 시간을 준다(저절로 닫지 않음). 고침 19: 나중에 고르려고 다시 연 창도
-  if(PS.hold){PS.t=setTimeout(poopTick,400);return;}           // 손가락을 대고 있는 동안은 세지 않는다
-  if(PS.left<=0){poopClose(true);return;}
-  $("poop-left").textContent=PS.left+"초 뒤 닫혀요";
-  PS.left--; PS.t=setTimeout(poopTick,1000);
-}
+function poopTick(){ clearTimeout(PS.t); if(PS.rec)$("poop-left").textContent=""; }   // 작가 피드백 12/1: 초를 세지 않고 저절로 닫지 않는다. 바깥이나 닫기를 누르면 닫히고, 안 고르면 처음 저장한 보통이 남는다
 var FIRMN={4:"단단",3:"보통",2:"묽음"};
 /* 고침 19 보완(11/18 다시 검토): 다시 연 창(keep)은 처음 뜬 창과 글이 다르다. 제목은 저장 결과 대신 '똥 N번째 기록'(한참 뒤에는 그 말이 지금 상태가 아니다),
    도움 글은 '누르면 바로 바뀌어요.'(이미 고른 똥에 '안 고르면 보통'이라고 하지 않게), 지우는 단추는 '기록 지우기'('되돌리기'로 읽고 눌러 기록이 지워지지 않게).
