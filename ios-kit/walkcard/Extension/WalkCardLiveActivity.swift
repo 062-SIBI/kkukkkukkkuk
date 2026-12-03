@@ -101,7 +101,7 @@ private struct Ring: View {
 }
 
 /// 버튼 한 칸: 칸 전체가 그 색이고 안에 아이콘만(B안). 누른 칸이면 흰 테두리와 '되돌리기'(워치는 화살표만).
-/// 이름과 이번 산책 횟수는 화면에서 빼고 보이스오버 이름에만 남긴다. 칸 크기가 정해져 있어 글씨는 고정 크기로 쓴다
+/// 이름은 화면에서 빼고 보이스오버 이름에만 남긴다. 이번 산책 횟수는 아이콘 옆 숫자로 보인다(작가 피드백 12/1, 워치 스마트 스택은 칸이 좁아 빼고). 칸 크기가 정해져 있어 글씨는 고정 크기로 쓴다
 @available(iOS 17.0, *)
 private struct TapCell: View {
     let kind: Kind
@@ -127,6 +127,9 @@ private struct TapCell: View {
                 cell(marked: false) {
                     Image(kind.icon).renderingMode(.original).resizable().scaledToFit()
                         .frame(width: small ? 18 : 32, height: small ? 18 : 32)
+                    if !small {
+                        Text("\(n)").font(.system(size: 26, weight: .bold).monospacedDigit())
+                    }
                 }
             }
             .buttonStyle(.plain)
