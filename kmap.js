@@ -488,6 +488,7 @@ function kmMark(x,X,Y,k,s){
   if(poop){
     if(!KM_POOP)KM_POOP=new Path2D(KM_POOP_D);
     x.fillStyle=KMC.ink;x.fill(KM_POOP);
+    x.fillStyle="#FFFFFF";x.beginPath();x.ellipse(15.2,18.4,2.1,.85,-8*Math.PI/180,0,6.2832);x.fill();
   }else{
     if(!KM_NOSE)KM_NOSE=new Path2D(KM_NOSE_D);
     x.fillStyle=KMC.ink;x.fill(KM_NOSE);

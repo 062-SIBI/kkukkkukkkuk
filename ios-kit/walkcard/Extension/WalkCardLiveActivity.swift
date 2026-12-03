@@ -125,7 +125,7 @@ private struct TapCell: View {
         } else {
             Button(intent: RecordTapIntent(kind: kind.key, walkStart: ws)) {
                 cell(marked: false) {
-                    Image(kind.icon).renderingMode(.template).resizable().scaledToFit()
+                    Image(kind.icon).renderingMode(.original).resizable().scaledToFit()
                         .frame(width: small ? 18 : 32, height: small ? 18 : 32)
                 }
             }
