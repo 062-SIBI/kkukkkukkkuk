@@ -1997,8 +1997,16 @@ html[data-fs="big"] .tut-rt{padding:6px 0}   /* 크게: 글이 단추 그림보�
 .tut-note{font-size:calc(13px*var(--fs,1));line-height:1.45;color:var(--ink-3);text-align:center;margin:0 0 10px}
 .tut-note[hidden]{display:none}
 .tut .big{margin:0}
+/* ── 11/29 첫 실행 화면 가독성(지인 테스터): 제목, 이름표, 단추는 주아 그대로 두고 설명 글만 프리텐다드로. 튜토리얼 2장은 덩어리 사이 틈을 16px(중간 폰 12px) 하나로 맞추고 작은 글의 들여쓰기를 없앤다 ── */
+.tut-p,.tut-rt>span,.tut-rt>i,.tut-k>span,.tut-dark,.tut-small,.tut-note,
+#onb .lead,#onb .hint,#onb .pothint,#onb .tiernote,#onb p.src,#onb .chk .t>span,#onb .permrow .t>span{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:500;letter-spacing:-.01em}
+.tut-dark{font-weight:700}
+.tut-dark{margin-top:16px}
+.tut-small{margin:16px 0 0}
+.tut-p{line-height:1.6}
+.tut-k>span{line-height:1.55}
 /* 세로가 중간인 폰(흔한 안드로이드 360x800에서 위아래 띠를 뺀 크기쯤)부터: 2장의 틈을 줄여 검은 칸의 마지막 줄이 접히는 자리에 걸리지 않게 한다(그래도 넘치면 카드 안에서 민다) */
-@media (max-height:780px){.tut-pg[data-pg="2"] h2{margin-top:8px}.tut-ks{margin-top:12px}.tut-k{padding:9px 0 10px}.tut-dark{padding:12px 16px;margin-top:10px}.tut-small{margin-top:9px}}
+@media (max-height:780px){.tut-pg[data-pg="2"] h2{margin-top:8px}.tut-ks{margin-top:12px}.tut-k{padding:9px 0 10px}.tut-dark{padding:12px 16px;margin-top:12px}.tut-small{margin-top:12px}.tut-p{line-height:1.55}.tut-k>span{line-height:1.5}}
 /* 세로가 짧은 폰: 1장이 스크롤 없이 들어가게 단추 줄을 낮춘다 */
 @media (max-height:700px){.tut-row{min-height:96px}.tut-row+.tut-row{margin-top:9px}.tut-mini{width:80px;height:88px}.tut-mini .act{transform:translate(-50%,-50%) scale(.64)}.tut-pg h2{margin-top:14px}.tut-pg[data-pg="2"] h2{margin-top:8px}}
 @media (max-height:600px){.tut-row{min-height:84px;padding-top:4px;padding-bottom:4px}.tut-row+.tut-row{margin-top:8px}.tut-mini{width:70px;height:76px}.tut-mini .act{transform:translate(-50%,-50%) scale(.56)}.tut-pg h2{margin-top:12px;margin-bottom:6px}}
@@ -2264,7 +2272,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
       </div>
     </div>
     <div class="srcq">
-      <div class="lbl2">어디서 알게 되셨어요? <span>안 골라도 돼요</span></div>
+      <div class="lbl2">꾹꾹이는 어디서 알게 되셨어요? <span>안 골라도 돼요</span></div>
       <div class="chips" id="srcpick">
         <button aria-pressed="false" data-v="지인">지인 소개</button><button aria-pressed="false" data-v="당근">당근</button><button aria-pressed="false" data-v="꾹카드">PWC 기록 보고</button><button aria-pressed="false" data-v="기타">기타</button>
       </div>
