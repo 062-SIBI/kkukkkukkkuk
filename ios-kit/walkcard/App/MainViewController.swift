@@ -5,5 +5,6 @@ import UIKit
 class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(PaddWidgetPlugin())
+        bridge?.registerPluginInstance(MediaPlugin())   // 저장 단추: 사진 앱에 바로 넣기(12/4)
     }
 }
