@@ -2,8 +2,15 @@
 // 앱 그룹 없이 만든다: 위젯은 앱의 기록을 읽지 못하므로 숫자는 보이지 않는다(11/19 '위젯은 숫자 없이 링만'과도 맞음).
 // 큰 위젯에는 앱의 '그거 아세요?' 한 줄을 날마다 바꿔 보인다. 문장은 빌드 때 index.html의 TIPS에서 옮긴다(WidgetTipData.swift).
 // 산책 중에는 잠금 화면 산책 카드(WalkCardLiveActivity)가 버튼을 맡는다.
+// 12/4(06 "위젯에서 앱을 열지 않고 시작"): iOS 17부터 '산책 시작'은 앱을 열지 않는 단추(StartWalkIntent)다. 위치를 항상 허용했으면
+// 앱이 뒤에서 GPS 기록과 산책 카드를 시작하고, 이 위젯은 '산책 중'과 걸은 시간으로 바뀐다(산책 카드가 떠 있는지로 가린다).
+// iOS 16과 작은 줄 위젯(inline)은 예전처럼 앱을 열어 시작한다. 산책 중 모습을 누르면 앱만 연다.
+import AppIntents   // Button(intent:)는 SwiftUI와 AppIntents를 함께 들여와야 쓸 수 있다
 import SwiftUI
 import WidgetKit
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
 
 private let coral = Color(red: 1.0, green: 0x6B / 255.0, blue: 0x57 / 255.0)
 private let yellow = Color(red: 0xEF / 255.0, green: 0xB0 / 255.0, blue: 0x2F / 255.0)
@@ -39,6 +46,20 @@ enum WidgetTips {
 struct StartEntry: TimelineEntry {
     let date: Date
     let tip: String
+    /// 걷는 중이면 그 산책의 시작 시각(산책 카드에서 읽는다)
+    var since: Date? = nil
+}
+
+/// 지금 떠 있는 산책 카드(끝난 카드는 빼고)의 시작 시각
+private func walkingSince() -> Date? {
+    #if canImport(ActivityKit)
+    if #available(iOS 16.2, *) {
+        return Activity<WalkActivityAttributes>.activities.first {
+            ($0.activityState == .active || $0.activityState == .stale) && !$0.content.state.ended
+        }?.attributes.startedAt
+    }
+    #endif
+    return nil
 }
 
 struct StartProvider: TimelineProvider {
@@ -53,6 +74,12 @@ struct StartProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<StartEntry>) -> Void) {
         let cal = Calendar.current
         let now = Date()
+        if let since = walkingSince() {
+            // 걷는 중: 걸은 시간은 글자가 스스로 센다. 15분마다 다시 보고, 끝나면 앱이 다시 그리게 한다
+            completion(Timeline(entries: [StartEntry(date: now, tip: WidgetTips.pick(now), since: since)],
+                                policy: .after(now.addingTimeInterval(15 * 60))))
+            return
+        }
         let today = cal.startOfDay(for: now)
         var entries = [StartEntry(date: now, tip: WidgetTips.pick(now))]
         for d in 1..<7 {
@@ -110,35 +137,108 @@ private extension View {
     }
 }
 
-struct StartView: View {
+/// iOS 17부터 앱을 열지 않는 '산책 시작' 단추로 감싼다
+private struct StartTap<Content: View>: View {
+    let content: Content
+    init(@ViewBuilder _ c: () -> Content) { content = c() }
+    var body: some View {
+        if #available(iOS 17.0, *) {
+            Button(intent: StartWalkIntent()) { content }.buttonStyle(.plain)
+        } else {
+            content
+        }
+    }
+}
+
+/// 걷는 중 모습. 누르면 앱만 연다
+struct WalkingView: View {
     @Environment(\.widgetFamily) private var family
-    let entry: StartEntry
+    let since: Date
 
     var body: some View {
         switch family {
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
-                VStack(spacing: 1) {
-                    Dots(size: 7)
-                    Text("산책").font(.system(size: 12, weight: .bold))
+                VStack(spacing: 0) {
+                    Text("산책").font(.system(size: 11, weight: .bold))
+                    Text(since, style: .timer).font(.system(size: 12, weight: .semibold).monospacedDigit())
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .widgetBackground(.clear)
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 1) {
+                Text("꾹꾹이 산책 중").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
+                Text(since, style: .timer).font(.system(size: 17, weight: .bold).monospacedDigit())
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .widgetBackground(.clear)
+        case .accessoryInline:
+            Text("꾹꾹이 산책 중")
+                .widgetBackground(.clear)
+        default:
+            VStack(spacing: 6) {
+                Dots(size: 12)
+                Text("산책 중")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundColor(ink)
+                Text(since, style: .timer)
+                    .font(.system(size: 28, weight: .bold).monospacedDigit())
+                    .foregroundColor(ink)
+                    .multilineTextAlignment(.center)
+                Text("눌러서 앱 열기")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(ink.opacity(0.55))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .widgetBackground(paper)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+struct StartView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: StartEntry
+
+    var body: some View {
+        if let since = entry.since {
+            WalkingView(since: since)
+        } else {
+            startBody
+        }
+    }
+
+    @ViewBuilder private var startBody: some View {
+        switch family {
+        case .accessoryCircular:
+            StartTap {
+                ZStack {
+                    AccessoryWidgetBackground()
+                    VStack(spacing: 1) {
+                        Dots(size: 7)
+                        Text("산책").font(.system(size: 12, weight: .bold))
+                    }
                 }
             }
             .widgetBackground(.clear)
             .accessibilityLabel("꾹꾹이 산책 시작")
         case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: 1) {
-                Text("꾹꾹이").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
-                Text("눌러서 산책 시작").font(.system(size: 15, weight: .bold))
+            StartTap {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("꾹꾹이").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
+                    Text("눌러서 산책 시작").font(.system(size: 15, weight: .bold))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .widgetBackground(.clear)
         case .accessoryInline:
             Text("꾹꾹이 산책 시작")
                 .widgetBackground(.clear)
         case .systemMedium:
             HStack(spacing: 14) {
-                StartCircle(size: 104)
+                StartTap { StartCircle(size: 104) }
                 VStack(alignment: .leading, spacing: 5) {
                     Text("그거 아세요?")
                         .font(.system(size: 12, weight: .bold))
@@ -158,13 +258,15 @@ struct StartView: View {
             }
             .widgetBackground(paper)
         default:   // .systemSmall
-            VStack(spacing: 6) {
-                StartCircle(size: 104)
-                Text("꾹꾹이")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(ink.opacity(0.6))
+            StartTap {
+                VStack(spacing: 6) {
+                    StartCircle(size: 104)
+                    Text("꾹꾹이")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(ink.opacity(0.6))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .widgetBackground(paper)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("꾹꾹이 산책 시작")
@@ -173,14 +275,14 @@ struct StartView: View {
 }
 
 struct WalkStartWidget: Widget {
-    let kind = "WalkStart"
+    let kind = NativeStart.widgetKind
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: StartProvider()) { entry in
-            StartView(entry: entry).widgetURL(WalkLink.start)
+            StartView(entry: entry).widgetURL(entry.since == nil ? WalkLink.start : WalkLink.open)
         }
         .configurationDisplayName("산책 시작")
-        .description("누르면 꾹꾹이가 열리고 바로 산책을 시작해요.")
+        .description("누르면 바로 산책을 시작해요. 위치를 항상 허용하면 앱을 열지 않고 시작해요.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }

@@ -3242,8 +3242,33 @@ function stopWalk(){
 function widgetLaunch(){
   if(!WG.on)return;
   NP.PaddWidget.consumeLaunch().then(function(r){
+    if(r&&r.action==="native"&&r.start){ nativeTake(r); return; }
     if(r&&r.action==="start"&&!W&&S.user&&S.dog)startWalk(null);
+    if(r&&r.needAlways&&IOS)alwaysAsk();
   }).catch(function(){WG.on=false;});
+}
+/* 12/4(06 "위젯에서 앱을 열지 않고 시작"): 아이폰 위젯 단추가 앱을 띄우지 않고 시작한 산책을 이어 받는다.
+   그 사이 아이폰 쪽이 모은 점을 시작 시각 그대로 gpsFix에 넣어 거리와 길을 이 화면의 계산으로 다시 센다. 그 뒤 아이폰 쪽 기록을 끝낸다.
+   5시간 넘었거나 강아지 등록 전이면 버린다. 이미 걷는 중이면(같은 산책) 넘겨받을 것 없이 끝낸다 */
+function nativeTake(r){
+  var ws=+r.start, done=function(){ try{ NP.PaddWidget.nativeDone({start:ws}).catch(function(){}); }catch(e){} };
+  if(W||!S.user||!S.dog||!isFinite(ws)||Date.now()-ws>5*3600e3){ done(); return; }
+  S.resume=null;delete S.locDefer;
+  begin({start:ws,dist:0,sniff:0,pts:[],poops:[],kkuks:[],sniffs:[],newSpot:false,taps:1,route:null,widget:1});
+  (r.pts||[]).forEach(function(p){ if(!p||p.length<3)return;
+    gpsFix({lat:+p[1],lng:+p[2],t:+p[0],acc:p[3]==null?null:+p[3],spd:(p[4]==null||+p[4]<0)?null:+p[4]}); });
+  S.live=W;persistLive();tick();widgetPush();
+  hk("walk_start",{from_route:false});
+  done();
+}
+/* 위젯 단추를 눌렀는데 위치가 '항상 허용'이 아니어서 시작하지 못했다. 한 번 묻고, 아이폰 창을 더 띄울 수 없으면 설정을 연다 */
+function alwaysAsk(){
+  setTimeout(function(){
+    if(!confirm("위젯에서 앱을 열지 않고 산책을 시작하려면 위치를 '항상 허용'으로 바꿔야 해요.\n걸은 길은 지금처럼 이 아이폰에만 남아요. 바꿀까요?"))return;
+    NP.PaddWidget.askAlways().then(function(o){
+      if(o&&o.result==="settings"&&NP.BackgroundGeolocation)NP.BackgroundGeolocation.openSettings().catch(function(){});
+    }).catch(function(){});
+  },400);
 }
 
 /* ══ 베타 기록 ══════════════════════════════════════════════════
