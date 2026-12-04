@@ -109,7 +109,7 @@ function pre() {
 /* ───────────────────────── post ───────────────────────── */
 const PURPOSE = {
   NSLocationWhenInUseUsageDescription: '산책하는 동안 걸은 길과 거리를 기록하고, 지금 있는 곳의 바닥 온도를 계산하는 데 위치를 씁니다. 산책을 시작하면 화면을 꺼도 끝낼 때까지 기록이 이어집니다. 걸은 길은 이 아이폰에만 저장됩니다.',
-  NSLocationAlwaysAndWhenInUseUsageDescription: '산책하는 동안 걸은 길과 거리를 기록하고, 지금 있는 곳의 바닥 온도를 계산하는 데 위치를 씁니다. 산책을 시작하면 화면을 꺼도 끝낼 때까지 기록이 이어집니다. 걸은 길은 이 아이폰에만 저장됩니다.',
+  NSLocationAlwaysAndWhenInUseUsageDescription: '산책하는 동안 걸은 길과 거리를 기록하고, 지금 있는 곳의 바닥 온도를 계산하는 데 위치를 씁니다. 산책을 시작하면 화면을 꺼도 끝낼 때까지 기록이 이어집니다. 항상 허용하면 홈 화면 위젯에서 앱을 열지 않고 산책을 시작할 수 있습니다. 걸은 길은 이 아이폰에만 저장됩니다.',
   NSCameraUsageDescription: '산책 기록 카드에 넣을 사진과 강아지 프로필 사진을 찍는 데 카메라를 씁니다. 사진은 이 아이폰에만 저장됩니다.',
   NSPhotoLibraryAddUsageDescription: '만든 산책 기록 카드를 사진 앱에 저장할 때 씁니다.',
 };
@@ -217,7 +217,7 @@ function post() {
   // 0.5.3 워치 앱: 앱이 화면 없이 뒤에서 깨어난 때(워치에서 누름)도 워치 연결을 켠다(ios-kit/walkcard/App/WatchLink.swift)
   edit(path.join(IOS, 'App', 'AppDelegate.swift'), s => mustReplace(s,
     '// Override point for customization after application launch.\n        return true',
-    'WatchLink.shared.start()   // 워치 앱과 잇기(0.5.3)\n        return true', 'AppDelegate 시작', 1));
+    'WatchLink.shared.start()   // 워치 앱과 잇기(0.5.3)\n        NativeWalk.shared.setup()   // 위젯에서 앱을 띄우지 않고 산책 시작(12/4)\n        return true', 'AppDelegate 시작', 1));
   console.log('✓ AppDelegate.swift: 워치 연결 켜기');
 
   // ⑤ 프로젝트 설정

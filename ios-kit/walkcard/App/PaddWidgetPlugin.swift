@@ -11,7 +11,9 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "drain", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ack", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "consumeLaunch", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "consumeLaunch", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "nativeDone", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "askAlways", returnType: CAPPluginReturnPromise)
     ]
 
     /// 홈 화면 위젯 '산책 시작'으로 열렸는데 웹이 아직 가져가지 않았다(0.5.3)
@@ -77,6 +79,12 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
             end: Self.end(call.getObject("end"))
         )
         print("[walkcard] update walking=\(u.walking) km=\(u.km) end=\(u.end != nil)")
+        // 12/4: 위젯에서 시작한 산책을 웹이 아직 이어 받지 않았으면, 웹의 '걷는 중 아님'은 카드를 지우지 않는다(웹은 켜자마자 이것부터 보낸다)
+        if !u.walking && u.end == nil && NativeWalk.shared.start > 0 {
+            call.resolve()
+            return
+        }
+        if u.end != nil { NativeStart.reloadWidget() }
         if #available(iOS 16.2, *) {
             WalkCardController.shared.sync(u)
         }
@@ -107,7 +115,28 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async {
             let start = self.pendingStart
             self.pendingStart = false
-            call.resolve(["action": start ? "start" : ""])
+            // 12/4: 위젯에서 앱을 띄우지 않고 시작한 산책이 있으면 그것을 넘긴다(웹이 그 시작 시각으로 이어 받는다)
+            var o: [String: Any] = ["action": start ? "start" : "", "needAlways": NativeWalk.shared.takeNeedAlways()]
+            if let n = NativeWalk.shared.snapshot() {
+                o["action"] = "native"
+                o["start"] = n["start"]
+                o["pts"] = n["pts"]
+            }
+            call.resolve(o)
+        }
+    }
+
+    @objc func nativeDone(_ call: CAPPluginCall) {
+        let ws = call.getDouble("start") ?? 0
+        DispatchQueue.main.async {
+            NativeWalk.shared.finish(ws)
+            call.resolve()
+        }
+    }
+
+    @objc func askAlways(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            call.resolve(["result": NativeWalk.shared.askAlways()])
         }
     }
 }
