@@ -2507,7 +2507,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
           <div class="tut-k"><b>우리 아이의 평소</b><span><span class="sn">걸은 거리, 마킹, 노즈워크, 배변 습관,</span> <span class="sn">산책하는 시간대와 횟수까지 배웁니다.</span></span></div>
           <div class="tut-k"><b>날씨와 안전</b><span><span class="sn">덥고 춥고 비 오는 날엔 기준을 낮춰</span> <span class="sn">무리하지 않게 합니다.</span></span></div>
         </div>
-        <p class="tut-dark"><span class="sn">그래서 꾹게이지는 우리 아이만을 위한 PADD의 새로운 산책 기준입니다.</span> <span class="sn">85를 넘으면 평소만큼 걸은 거예요.</span></p>
+        <p class="tut-dark"><span class="sn">그래서 꾹게이지는 우리 아이만을 위한 PADD의 새로운 산책 기준입니다.</span> <span class="sn">85를 넘으면 평소만큼 채운 거예요.</span></p>
         <p class="tut-small"><span class="sn">꾹꾹이를 쓰면 쓸수록 꾹게이지는</span> <span class="sn">우리 아이에게 더 꼭 맞아집니다.</span> <span class="sn">더 정확한 기준이 되도록</span> <span class="sn">PADD도 연구를 이어 가겠습니다.</span></p>
       </section>
     </div>
@@ -7521,7 +7521,7 @@ function camStop(){
   underUI(); if(was){ buildThumbs(); buildDepth(); redraw(true); }
 }
 /* "찍기" 단추: 앱 카메라가 되면 켜고, 안 되면 휴대폰 카메라 */
-function camGo(){ if(E.live) { shoot(); return; } if(camOK()) camStart(true); else $('pw-cam').click(); }
+function camGo(){ if(E.live) { shoot(); return; } if(camOK()) camStart(true); else { if(!S.camOK) toast('카드에 넣을 사진을 찍으려고 카메라를 써요. 사진은 이 폰에만 남아요',4000); $('pw-cam').click(); } }
 function shoot(){
   var vw=video.videoWidth, vh=video.videoHeight; if(!E.live||!vw) return;
   var s=Math.min(1,2048/Math.max(vw,vh)), c=document.createElement('canvas'); c.width=Math.round(vw*s); c.height=Math.round(vh*s);
@@ -7538,7 +7538,7 @@ $('pw-cam-alb').addEventListener('click',function(){ $('pw-file').click(); });
 $('pw-cam-go').addEventListener('click',camGo);
 $('pw-cam-alb2').addEventListener('click',function(){ $('pw-file').click(); });
 document.addEventListener('visibilitychange',function(){
-  if(document.hidden){ if(E.live||CAM.starting){ CAM.resume=true; camStop(); } }
+  if(document.hidden){ if(E.live||CAM.starting){ CAM.resume=!!(S.camOK||E.live); camStop(); } }   // 12/10 R27: 아직 허락받기 전(묻는 중)이면 돌아와도 저절로 다시 묻지 않는다
   else { var r=CAM.resume; CAM.resume=false; if(OPEN&&r&&!E.photo) camStart(); }
 });
 
@@ -8068,6 +8068,7 @@ $("importfile").addEventListener("change",function(){
     // 0.5.0: 남이 만든 파일의 글자가 화면에서 코드로 돌지 않게 꺾쇠와 큰따옴표를 뺀다(사진은 data:image만 남긴다).
     // 보호자가 적은 이름(강아지, 꾹꾹로, 꾹자리)은 글자를 빼지 않고 그대로 둔다. 이름은 화면에서 esc나 textContent로만 그린다
     j=scrubIn(j,0);
+    delete j.camOK;   // 12/10 R27: 카메라 허락은 기기마다 다르다. 다른 폰의 백업으로 저절로 켜지 않게
     if(j.dog&&typeof j.dog==="object"&&typeof j.dog.name!=="string")j.dog.name=j.dog.name==null?"":String(j.dog.name);   // 이름이 글자가 아니면 홈이 멈춘다
     if(j.dog&&j.dog.photo!=null&&!okPhoto(j.dog.photo))delete j.dog.photo;
     (j.routes||[]).forEach(function(r){ if(!Array.isArray(r.segs))r.segs=segsOf(r.pts); if(typeof r.dist!=="number")r.dist=pathLen(r.pts); });
