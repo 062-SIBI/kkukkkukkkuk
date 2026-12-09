@@ -53,6 +53,7 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
             NativeWalk.shared.openStart = true
             NotificationCenter.default.post(name: NativeWalk.startNote, object: nil)
         }
+        if #available(iOS 17.0, *) { NativeStart.foreground = { ($0 as? StartWalkIntent)?.continueInApp() } }
         load()
         if start > 0 {
             // 5시간 넘은 기록은 버린다(웹의 '끝내지 않은 산책' 규칙과 같다)

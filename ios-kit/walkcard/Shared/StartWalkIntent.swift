@@ -13,6 +13,8 @@ enum NativeStart {
     static var run: (() async -> Bool)?
     /// 앱 프로세스에서만 채워진다. 앱이 앞에 왔을 때 위젯 주소로 연 것처럼 웹에 산책 시작을 알린다
     static var openStart: (() -> Void)?
+    /// 앱 프로세스에서만 채워진다. 앞으로 이어 가기를 청하는 오류를 만든다(ForegroundContinuableIntent는 위젯 익스텐션에서 쓸 수 없어 앱 쪽 파일에 둔다)
+    static var foreground: ((Any) -> Error?)?
     /// 위젯 종류 이름(WalkStartWidget.kind와 같아야 한다)
     static let widgetKind = "WalkStart"
 
@@ -45,7 +47,7 @@ enum NativeStart {
 import AppIntents
 
 @available(iOS 17.0, *)
-struct StartWalkIntent: LiveActivityIntent, ForegroundContinuableIntent {
+struct StartWalkIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "산책 시작"
     static let isDiscoverable: Bool = false
 
@@ -57,9 +59,8 @@ struct StartWalkIntent: LiveActivityIntent, ForegroundContinuableIntent {
         NativeStart.reloadWidget()
         if !ok {
             // '항상 허용'이 아니라 뒤에서 시작하지 못했다: 앱을 열어 시작한다
-            throw needsToContinueInForegroundError("앱에서 산책을 시작해요") {
-                await MainActor.run { NativeStart.openStart?() }
-            }
+            if let e = NativeStart.foreground?(self) { throw e }
+            await MainActor.run { NativeStart.openStart?() }   // 이어 가기를 못 청하면 다음에 앱을 열 때 시작한다
         }
         return .result()
     }
