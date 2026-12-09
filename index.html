@@ -6103,7 +6103,7 @@ $("w-body").addEventListener("click",function(e){
   var b=e.target.closest("[data-dk]"); if(!b||curWalk==null)return;
   wDelOne(curWalk,b.dataset.dk,+b.dataset.di,b.dataset.dt);
 });
-$("w-undo-b").addEventListener("click",function(){ var f=WDU.fn; wUndoHide(); if(f)f(); });
+$("w-undo-b").addEventListener("click",function(){ var f=WDU.fn; wUndoHide(); WDU.last=0; if(f)f(); });   // 되돌린 뒤 바로 다른 줄을 지울 수 있게
 $("wsheet").addEventListener("click",function(e){if(e.target===this){this.classList.remove("on");wUndoHide();}});
 $("w-del").addEventListener("click",function(){
   if(curWalk==null)return;
