@@ -25,7 +25,7 @@ enum NativeStart {
     }
 
     /// 산책 카드 값이 바뀌었을 때 위젯을 다시 그리게 한다. 횟수, 끝남, 링 모양이 바뀌면 바로,
-    /// 거리와 링 값만 바뀌었으면 1분에 한 번까지(아이폰이 위젯 다시 그리기 횟수를 아끼게 한다)
+    /// 거리와 링 값만 바뀌었으면 5분에 한 번까지(뒤에서 위치를 받는 동안은 위젯 다시 그리기 한도에서 빠지지 않는다, 애플 문서)
     private static var lastKey = ""
     private static var lastAt = Date.distantPast
     private static let lock = NSLock()
@@ -35,7 +35,7 @@ enum NativeStart {
         lock.lock()
         let now = Date()
         let hard = key != lastKey
-        let go = hard || (now.timeIntervalSince(lastAt) >= 60 && soft != lastSoft)
+        let go = hard || (now.timeIntervalSince(lastAt) >= 300 && soft != lastSoft)
         if go { lastKey = key; lastSoft = soft; lastAt = now }
         lock.unlock()
         if go { reloadWidget() }
