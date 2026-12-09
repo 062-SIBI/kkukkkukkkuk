@@ -2322,7 +2322,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
   <!-- 홈 -->
   <div class="view on" id="v-home">
     <div class="bar"><span class="km-hd"><button type="button" class="km-ava" id="hdr-ava" aria-label="강아지 프로필"></button><h1 id="hdr">꾹꾹이</h1></span><span class="sub" id="today"></span></div>
-    <div class="apkbar" id="privbar" hidden><span>개인정보처리방침이 바뀌어요. 30일 뒤부터 사용 통계에 산책 끝 신호와 새 길 권하기가 더해져요</span><span class="pb"><a href="privacy/" target="_blank" rel="noopener">보기</a><button type="button" id="privok">확인</button></span></div>
+    <div class="apkbar" id="privbar" hidden><span id="privtx">개인정보처리방침이 바뀌어요. 30일 뒤부터 사용 통계에 산책 끝 신호와 새 길 권하기가 더해져요</span><span class="pb"><a href="privacy/" target="_blank" rel="noopener">보기</a><button type="button" id="privok">확인</button></span></div>
     <div class="apkbar" id="apkbar" hidden><span>앱 새 버전이 나왔어요</span><a id="apkget" href="https://github.com/062-SIBI/kkukkkukkkuk/releases/latest/download/kkukkkuki.apk">받기</a></div>
     <div class="light none" id="light">
       <div class="dot" id="l-dot"><svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/></svg></div>
@@ -3297,8 +3297,10 @@ function statsOn(){ return !!HACKLE_KEY&&!statsOffNow(); }
 /* 0.5.0: 처리방침 15절(처리 항목이 늘면 30일 전에 알림)을 코드로 지킨다.
    새 통계 항목(산책 끝 신호, 새 길 권하기)은 이 폰에 바뀐 방침을 알린 날부터 30일 뒤에 보낸다.
    새로 시작한 사용자는 첫 화면에서 지금 방침에 동의하므로 바로 보낸다(at:0).
-   PRIV_VER는 privacy/index.html의 판 번호와 같게 둔다(지금 3판). */
+   PRIV_VER는 새 통계 항목의 30일 대기에만 쓴다(3판에서 늘어난 항목). 처리 항목이 늘지 않은 판은 올리지 않는다.
+   12/9: 방침 판을 알리는 띠는 PRIV_NOTE로 따로 센다(4판, 12/17 시행, 위치 '항상 허용' 안내). 올려도 통계 30일 대기는 다시 시작하지 않는다. */
 var PRIV_VER=3, PRIV_WAIT=30*864e5, PRIV_NEW={walk_endsig:1,newroute_nudge:1};
+var PRIV_NOTE=4, PRIV_NOTE_TX="개인정보처리방침이 12월 17일부터 바뀌어요. 아이폰 위젯으로 산책을 시작할 때 위치 '항상 허용'을 묻는 내용을 적었어요";
 function privNewOk(){ var p=S.priv; return !!(p&&p.v>=PRIV_VER&&(p.at===0||Date.now()-p.at>=PRIV_WAIT)); }
 function hkHost(u){ try{return /(^|\.)hackle\.io$/i.test(new URL(String((u&&u.url)||u),location.href).hostname);}catch(e){return false;} }
 /* 끈 동안 핵클로 가는 요청은 여기서 막는다. SDK는 끄는 순간 대기열을 보내고 못 보낸 것을 다시 보내려 해서 SDK 설정만 믿지 않는다. */
@@ -4108,7 +4110,7 @@ function step(n){document.querySelectorAll(".step").forEach(function(s){s.classL
   $("st"+n).classList.add("on");window.scrollTo(0,0);}
 document.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){step(+b.dataset.go);});});
 document.querySelectorAll("[data-sso]").forEach(function(b){b.addEventListener("click",function(){
-  S.user={via:b.dataset.sso,at:Date.now()};S.priv={v:PRIV_VER,at:0,ok:1};save();
+  S.user={via:b.dataset.sso,at:Date.now()};S.priv={v:PRIV_VER,at:0,ok:1,n:PRIV_NOTE};save();
   hkOpen();   // 3.17: 처음 켠 사람의 앱 열기는 동의한 뒤에 한 번
   step(2);});});
 var avaSel="🐕";
@@ -4331,9 +4333,13 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 function privNotice(){
   var bar=$("privbar"); if(!bar)return;
   if(!S.priv||!(S.priv.v>=PRIV_VER)){ var t=Date.now(); patchSaved(function(s){ s.priv={v:PRIV_VER,at:t}; }); }   // 처음 알린 때를 적어 둔다(30일을 여기서 센다)
-  bar.hidden=!!(S.priv&&(S.priv.at===0||S.priv.ok));
+  var old=!(S.priv&&(S.priv.at===0||S.priv.ok));   // 3판 띠를 아직 확인하지 않음(통계 30일 안내)
+  var note=!old&&!(S.priv&&S.priv.n>=PRIV_NOTE);   // 3판은 끝났고 새 판(4판) 띠는 아직
+  if(note&&$("privtx"))$("privtx").textContent=PRIV_NOTE_TX;
+  bar.hidden=!(old||note); bar.dataset.k=old?"old":"note";   // 3판 띠를 확인한 사람에게는 다음에 켤 때 4판 띠를 한 번 더 보인다
 }
-$("privok").addEventListener("click",function(){ patchSaved(function(s){ if(s.priv)s.priv.ok=1; }); $("privbar").hidden=true; });
+$("privok").addEventListener("click",function(){ var k=$("privbar").dataset.k; patchSaved(function(s){ if(s.priv){ if(k==="note")s.priv.n=PRIV_NOTE; else s.priv.ok=1; } }); $("privbar").hidden=true;
+  if(k==="old")setTimeout(privNotice,400); });   // 3판을 확인하면 4판 띠를 바로 이어 보인다(시행 7일 전 알림을 놓치지 않게)
 /* 0.4.3: 끝내기를 못 누른 채 5시간이 지난 산책(enterMain). 0.5.2: 아이폰은 산책 카드 눌림을 받은 뒤 wgTake가, 새 산책을 시작하면 startWalk가 부른다 */
 function liveHas(lw){ return !!lw.resumedAt||!!((lw.kkuks||[]).length||(lw.poops||[]).length||(lw.sniffs||[]).length||(lw.dist||0)>=50); }
 function liveExpire(lw){
