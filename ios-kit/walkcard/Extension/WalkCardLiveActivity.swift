@@ -46,10 +46,10 @@ private func walkStartMs(_ c: ActivityViewContext<WalkActivityAttributes>) -> Do
 
 private func kmText(_ km: Double) -> String { String(format: "%.1fkm", km) }
 
-/// 이 칸이 지금 '되돌리기'인가: 마지막으로 누른 칸이고 5초가 아직 안 지났다
-private func undoId(_ s: WalkActivityAttributes.ContentState, _ key: String) -> String? {
-    guard s.lastKind == key, let id = s.lastId, let until = s.lastUntil, until > Date() else { return nil }
-    return id
+/// 방금 누른 칸인가: 마지막으로 누른 칸이고 흰 테두리 시간이 아직 안 지났다(12/9 A안, 되돌리기 없음)
+private func justTapped(_ s: WalkActivityAttributes.ContentState, _ key: String) -> Bool {
+    guard s.lastKind == key, s.lastId != nil, let until = s.lastUntil, until > Date() else { return false }
+    return true
 }
 
 /// 멈춘 걸은 시간(끝난 카드, 오래된 카드)
@@ -100,7 +100,7 @@ private struct Ring: View {
     }
 }
 
-/// 버튼 한 칸: 칸 전체가 그 색이고 안에 아이콘만(B안). 누른 칸이면 흰 테두리와 '되돌리기'(워치는 화살표만).
+/// 버튼 한 칸: 칸 전체가 그 색이고 안에 아이콘만(B안). 방금 누른 칸은 잠깐 흰 테두리(12/9 A안: 되돌리기로 바뀌지 않음).
 /// 이름은 화면에서 빼고 보이스오버 이름에만 남긴다. 이번 산책 횟수는 아이콘 옆 숫자로 보인다(작가 피드백 12/1, 워치 스마트 스택은 칸이 좁아 빼고). 칸 크기가 정해져 있어 글씨는 고정 크기로 쓴다
 @available(iOS 17.0, *)
 private struct TapCell: View {
@@ -111,30 +111,19 @@ private struct TapCell: View {
 
     var body: some View {
         let st = context.state, n = count(st, kind.key), ws = walkStartMs(context)
-        if let id = undoId(st, kind.key) {
-            Button(intent: UndoTapIntent(tapId: id, kind: kind.key, walkStart: ws)) {
-                cell(marked: true) {
-                    Image(systemName: "arrow.uturn.backward").font(.system(size: small ? 12 : 16, weight: .heavy))
-                    if !small {
-                        Text("되돌리기").font(.system(size: 15, weight: .heavy))
-                    }
+        // 12/9 A안: 누른 칸이 되돌리기로 바뀌지 않는다. 한 번 누르면 한 번 기록(잘못 누른 것은 앱의 기록 카드에서 지운다).
+        // 방금 누른 칸은 잠깐 흰 테두리만 보인다
+        Button(intent: RecordTapIntent(kind: kind.key, walkStart: ws)) {
+            cell(marked: justTapped(st, kind.key)) {
+                Image(kind.icon).renderingMode(.original).resizable().scaledToFit()
+                    .frame(width: small ? 18 : 32, height: small ? 18 : 32)
+                if !small {
+                    Text("\(n)").font(.system(size: 26, weight: .bold).monospacedDigit())
                 }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(kind.name) 기록 되돌리기")
-        } else {
-            Button(intent: RecordTapIntent(kind: kind.key, walkStart: ws)) {
-                cell(marked: false) {
-                    Image(kind.icon).renderingMode(.original).resizable().scaledToFit()
-                        .frame(width: small ? 18 : 32, height: small ? 18 : 32)
-                    if !small {
-                        Text("\(n)").font(.system(size: 26, weight: .bold).monospacedDigit())
-                    }
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(kind.name) 기록, 이번 산책 \(n)번")
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(kind.name) 기록, 이번 산책 \(n)번")
     }
 
     private func cell<C: View>(marked: Bool, @ViewBuilder content: () -> C) -> some View {

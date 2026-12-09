@@ -28,7 +28,8 @@ enum CardActs {
         return (live, mine.contains { $0.activityState == .stale })
     }
 
-    /// 보이는 횟수를 바로 by만큼 바꾼다. lastId가 있으면 그 칸을 5초 동안 체크와 되돌리기로 보이고, 없으면 비운다.
+    /// 보이는 횟수를 바로 by만큼 바꾼다. lastId가 있으면 그 칸을 잠깐(markSec) 흰 테두리로 보이고, 없으면 비운다(12/9 A안: 되돌리기 칸 없음).
+    static let markSec: TimeInterval = 1.5
     /// 어느 쪽이든 앞 눌림의 되돌리기 여유(recent)는 끝난다
     static func bump(walkStart: Double, kind: String, by: Int, lastId: String?) async {
         guard let a = live(walkStart) else { return }
@@ -42,7 +43,7 @@ enum CardActs {
         if let id = lastId {
             st.lastKind = kind
             st.lastId = id
-            st.lastUntil = Date().addingTimeInterval(5)
+            st.lastUntil = Date().addingTimeInterval(markSec)
         } else {
             st.lastKind = nil
             st.lastId = nil
@@ -52,7 +53,7 @@ enum CardActs {
         await a.update(ActivityContent(state: st, staleDate: a.content.staleDate))
     }
 
-    /// 되돌리기 칸이 아직 그 눌림의 것이면 비운다(눌림 5초 뒤). 비운 눌림은 2초 동안 recent로 기억한다
+    /// 흰 테두리 칸이 아직 그 눌림의 것이면 비운다(눌림 markSec 뒤). 비운 눌림은 2초 동안 recent로 기억한다
     static func clearLast(walkStart: Double, id: String) async {
         guard let a = live(walkStart), a.content.state.lastId == id else { return }
         var st = a.content.state

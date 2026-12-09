@@ -5639,8 +5639,9 @@ function recordPee(p,at,wid){   // wid: 아이폰 산책 카드의 눌림 아이
     else{var ns={lat:p.lat,lng:p.lng,n:1,first:Date.now(),last:Date.now()};S.spots.push(ns);
       sp={add:ns,was:!!W.newSpot,set:ns.last};W.newSpot=true;tail=", 새 꾹자리예요";}}
   var k={t:at||Date.now(),lat:p?p.lat:null,lng:p?p.lng:null};
-  if(wid){ k.wid=wid; if(sp)k.sp={f:kmSpotId(sp.f||sp.add),l:sp.f?sp.last:null,t:sp.set}; }   // 카드 되돌리기가 이 자리(지도 번호)에서 이 꾹 몫만 뺀다
-  W.kkuks.push(k);
+  if(wid)k.wid=wid;
+  W.kkuks.push(k);   // 12/9: 꾹을 먼저 넣는다. 아래 kmSpotId가 새 꾹자리 번호를 매기며 중간 저장을 하는데, 그때 꾹 없이 눌림 아이디(wgIds)만 저장되면 앱이 꺼진 뒤 그 눌림을 다시 받아도 건너뛰어 꾹이 빠졌다
+  if(wid&&sp)k.sp={f:kmSpotId(sp.f||sp.add),l:sp.f?sp.last:null,t:sp.set};   // 카드 되돌리기가 이 자리(지도 번호)에서 이 꾹 몫만 뺀다
   S.live=W;var okS=persistLive();tick();widgetPush();
   if(at)return;                                   // 위젯에서 누른 건 앱이 나중에 받는다. 되돌리기 바를 띄우지 않는다
   undoShow("pee","꾹 "+W.kkuks.length+"번째"+(okS?tail:", 저장 못 했어요"),function(){

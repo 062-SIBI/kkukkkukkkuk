@@ -38,14 +38,9 @@ enum CardMath {
     /// 같은 산책인가: 시작 시각(ms)을 반올림해 같을 때(웹 walkByStart와 같은 규칙. Date를 거친 작은 오차는 반올림이 지운다)
     static func sameWalk(_ a: Double, _ b: Double) -> Bool { a.rounded() == b.rounded() }
 
-    /// 같은 칸이 아직 체크(5초)인데 또 눌림이 왔다: 두 번 전달된 것으로 보고 한 번만 남긴다
-    static func isRepeat(lastKind: String?, lastUntil: Date?, kind: String, at: Date) -> Bool {
-        guard lastKind == kind, let until = lastUntil else { return false }
-        return until > at
-    }
-
-    /// 이 산책의 가장 최근 눌림(되돌린 것은 빼고)이 같은 종류이고 2초 안이다: 두 번 전달된 것으로 본다.
-    /// 카드 체크로 못 가리는 경우(그사이 산책이 끝남)를 막는다. 사이에 다른 칸을 눌렀으면 새 기록이다(꾹, 킁킁, 꾹)
+    /// 이 산책의 가장 최근 눌림(되돌린 것은 빼고)이 같은 종류이고 repeatMs 안이다: 두 번 전달된 것으로 본다.
+    /// 12/9 A안: 2초에서 0.5초로 줄였다. 같은 칸을 잇달아 누른 것은 따로 기록한다(손가락으로 0.5초 안에 두 번은 드물다)
+    static let repeatMs: Double = 500
     static func queueRepeat(_ taps: [Tap], kind: String, walkStart: Double, at: Date) -> Bool {
         let atMs = at.timeIntervalSince1970 * 1000
         let undone = Set(taps.compactMap { $0.type == "undo" ? $0.ref : nil })
@@ -53,7 +48,7 @@ enum CardMath {
             .filter { $0.type != "undo" && sameWalk($0.ws, walkStart) && !undone.contains($0.id) && $0.t <= atMs }
             .max { $0.t < $1.t }
         guard let l = last else { return false }
-        return l.type == kind && atMs - l.t < 2000
+        return l.type == kind && atMs - l.t < repeatMs
     }
 
     /// 되돌리기는 카드가 지금 그 눌림의 체크를 보일 때만 받는다(늦게 닿은 되돌리기는 2초 여유).
