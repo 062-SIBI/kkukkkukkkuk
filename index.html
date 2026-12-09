@@ -1103,6 +1103,8 @@ body.pwc-on .toast{top:calc(70px + env(safe-area-inset-top,0px));bottom:auto;bac
 #pwc .pw-save{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--pacc);color:var(--pon);
   font-weight:800;font-size:calc(15px*var(--fs,1));transition:transform 140ms var(--pease),opacity 140ms var(--pease)}
 #pwc .pw-save:active{transform:scale(.97)}
+#pwc .pw-loc{margin-top:6px;font-size:calc(12.5px*var(--fs,1));line-height:1.4;opacity:.8}
+#pwc .pw-loc.on{opacity:1;font-weight:700}
 #pwc .pw-save:disabled{opacity:.6}
 #pwc .pw-save svg{width:18px;height:18px}
 #pwc .pw-stage{position:relative;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding-block:4px}
@@ -2695,7 +2697,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
         <button class="pw-ib warn" id="pw-selDel" type="button" aria-label="스티커 떼기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg></button>
         <button class="pw-ib" id="pw-selDone" type="button" aria-label="선택 끝내기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10"/></svg></button>
       </div>
-      <div class="pw-ask" id="pw-ask" hidden><p><span class="sn">공유하면 이 그림이 이 산책의 PWC 기록으로 남아요.</span> <span class="sn">한 산책에 한 장이에요.</span></p><div><button class="pw-mini" id="pw-ask-no" type="button">더 고치기</button><button class="pw-cta" id="pw-ask-go" type="button">공유하기</button></div></div>
+      <div class="pw-ask" id="pw-ask" hidden><p><span class="sn">공유하면 이 그림이 이 산책의 PWC 기록으로 남아요.</span> <span class="sn">한 산책에 한 장이에요.</span></p><p class="pw-loc" id="pw-loc" hidden></p><div><button class="pw-mini" id="pw-ask-no" type="button">더 고치기</button><button class="pw-cta" id="pw-ask-go" type="button">공유하기</button></div></div>
     </div>
     <div class="pw-bar" id="pw-bar">
       <div class="pw-modes" id="pw-modes" role="group" aria-label="카드 모양"></div>
@@ -6906,12 +6908,31 @@ function projRoute(pts){
   if(cur.length) segs.push(cur);
   segs=segs.filter(function(s){return s.length>1;});
   if(!segs.length) return null;
+  var ends=[segs[0][0],segs[segs.length-1][segs[segs.length-1].length-1]];
+  segs=routeTrim(segs,ROUTE_CUT);
+  if(!segs.length) return null;
   // 모서리 두 번 깎기(차이킨)
   segs=segs.map(function(s){ for(var it=0;it<2&&s.length>2;it++){ var o=[s[0]];
       for(var i=0;i<s.length-1;i++){ var a=s[i],b=s[i+1]; o.push([a[0]*0.75+b[0]*0.25,a[1]*0.75+b[1]*0.25],[a[0]*0.25+b[0]*0.75,a[1]*0.25+b[1]*0.75]); }
       o.push(s[s.length-1]); s=o; } return s; });
-  return {segs:segs, la0:la0, ln0:ln0, kx:kx, ky:ky};
+  return {segs:segs, la0:la0, ln0:ln0, kx:kx, ky:ky, ends:ends};
 }
+/* 12/9 R22(디자인 수정표 P0): 카드에 얹는 걸은 길은 시작과 끝 100m를 빼고 그린다(집 근처가 드러나지 않게). 짧은 길은 앞뒤 20%씩만 뺀다.
+   길의 꾹 점도 시작점과 끝점에서 100m 안이면 그리지 않는다(drawMarks). 지도 그림은 원래 넣지 않는다 */
+var ROUTE_CUT=100;
+function routeTrim(segs,cut){
+  var L=0; segs.forEach(function(sg){ for(var i=1;i<sg.length;i++)L+=Math.hypot(sg[i][0]-sg[i-1][0],sg[i][1]-sg[i-1][1]); });
+  var c=Math.min(cut,L*0.2);
+  function head(list){ var out=[], left=c;
+    list.forEach(function(sg){ if(left<=0){ out.push(sg); return; }
+      for(var i=1;i<sg.length;i++){ var a=sg[i-1], b=sg[i], d=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        if(d>=left){ var t=d?left/d:0, q=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]; left=0; var rest=[q].concat(sg.slice(i)); if(rest.length>1)out.push(rest); return; }
+        left-=d; } });
+    return out; }
+  function rev(list){ return list.slice().reverse().map(function(sg){ return sg.slice().reverse(); }); }
+  return rev(head(rev(head(segs))));
+}
+try{ window.__kkPw={routeTrim:routeTrim}; }catch(e){}   // 자동 시험용(앱은 쓰지 않는다)
 function routeFit(R,box,rot){
   var a=(rot||0)*Math.PI/180, ca=Math.cos(a), sa=Math.sin(a);
   function rr(p){ return [p[0]*ca-p[1]*sa, p[0]*sa+p[1]*ca]; }
@@ -6933,8 +6954,11 @@ function strokeRoute(c,segs,col,lw,glow){
   c.restore();
 }
 function drawMarks(c,fit,lw){
-  c.save();
-  E.D.pee.forEach(function(k){ var q=fit.geo(k.lat,k.lng); c.beginPath(); c.arc(q[0],q[1],lw*0.85,0,Math.PI*2); c.fillStyle=BLUE; c.fill(); c.lineWidth=lw*0.32; c.strokeStyle='#FFFFFF'; c.stroke(); });
+  c.save(); var R=E.D.route;
+  E.D.pee.forEach(function(k){
+    if(R&&R.ends){ var m=[(k.lng-R.ln0)*R.kx,-(k.lat-R.la0)*R.ky];   // 시작점과 끝점 100m 안의 꾹은 그리지 않는다(R22)
+      if(R.ends.some(function(e){ return Math.hypot(m[0]-e[0],m[1]-e[1])<ROUTE_CUT; }))return; }
+    var q=fit.geo(k.lat,k.lng); c.beginPath(); c.arc(q[0],q[1],lw*0.85,0,Math.PI*2); c.fillStyle=BLUE; c.fill(); c.lineWidth=lw*0.32; c.strokeStyle='#FFFFFF'; c.stroke(); });
   c.restore();
 }
 
@@ -7970,7 +7994,14 @@ function pnOut(V,first){ var id=String(V.w.start); if(PN.out[id]) return; var tk
 }
 function pnAsk(){ var sv=PN.kind==='save', p=$('pw-ask').querySelector('p'), a=p&&p.firstElementChild, go=$('pw-ask-go');
   var t=sv?'저장하면 이 그림이 이 산책의 PWC 기록으로 남아요.':'공유하면 이 그림이 이 산책의 PWC 기록으로 남아요.', g=sv?'저장하기':'공유하기';
-  if(a&&a.textContent!==t) a.textContent=t; if(go.textContent!==g) go.textContent=g; }
+  if(a&&a.textContent!==t) a.textContent=t; if(go.textContent!==g) go.textContent=g;
+  /* 12/9 R22: 그림에 들어가는 위치를 보내기 전에 한 줄로 보인다(동네 이름, 코스 이름, 걸은 길 모양). 없으면 '위치는 들어가지 않아요' */
+  var D=E.D||{}, route=E.routeOn&&D.route, li=[];
+  if(D.place) li.push("동네 이름 '"+D.place+"'");
+  if(D.course&&(E.layers||[]).some(function(L){ return L.kind==='sticker'&&L.key==='course'; })) li.push("코스 이름 '"+D.course+"'");   // 코스 이름은 그 스티커를 붙였을 때만 그림에 들어간다
+  if(route) li.push('걸은 길 모양(지도 없이, 시작과 끝 100m는 빼고)');
+  var lt=li.length?'그림에 들어가는 위치: '+li.join(', ')+'. 빼려면 더 고치기를 눌러요.':'그림에 위치는 들어가지 않아요.', le=$('pw-loc');
+  if(le){ if(le.textContent!==lt) le.textContent=lt; le.hidden=false; le.classList.toggle('on',li.length>0); } }
 /* underUI()가 줄들을 정한 뒤에 부른다: 찍은 뒤의 다시 찍기와 꾸미기, 찍기 전에는 저장과 공유 숨김, 보기와 묻는 동안에는 이름 줄 숨김(묻는 줄에 자리를 내준다) */
 function pnUI(L,live,noPic,v,ask){
   var off=ask||v; if((off||live)&&DECO) decoSet(false);
