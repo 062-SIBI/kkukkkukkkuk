@@ -4345,7 +4345,7 @@ function liveExpire(lw){
   if(lw.anc&&lw.anc.t>last)last=lw.anc.t;
   var any=liveHas(lw);   // 이어 걷던 산책은 원래 저장돼 있던 기록이라 버리지 않는다
   if(any){
-    lw.end=last; delete lw.resumedAt; delete lw.segNext; delete lw.anc; delete lw.tip; lw.autoEnd=1;
+    lw.end=last; delete lw.resumedAt; delete lw.segNext; delete lw.anc; delete lw.tip; delete lw.tipAt; lw.autoEnd=1;
     beta("walks");beta("walkTaps",lw.taps||1);if(NATIVE)beta("walksApp");
     try{ var hl2=hardLv(dayOf(lw.start)).lv[HARD_SL.indexOf(slotOf(lw.start))]; if(hl2)lw.hard=hl2; }catch(e){}   // 고침 5
     var gdl=gaugeDetail(lw); lw.gauge=gdl.ready?gdl.score:null; lw.slot=gdl.slot;
@@ -5121,7 +5121,7 @@ function tick(){
       : (W.gaps?"끊긴 구간 "+W.gaps+"곳 · 그 사이 경로는 비어 있어요":"");
   }
   // 고침 6: GPS 알림 줄이 비어 있을 때만 그 자리에 '그거 아세요?' 한 줄. 문장은 TIPS에서만 가져온다(저장된 글자를 화면에 넣지 않는다)
-  var tp=$("gtip"); poopChip();   // 고침 19: 굳기 고르기(링 옆 단추)를 켜고 끈다. 보완: 줄을 차지하지 않아 '그거 아세요?' 한 줄은 예전처럼 보인다
+  tipNext(); var tp=$("gtip"); poopChip();   // 고침 19: 굳기 고르기(링 옆 단추)를 켜고 끈다. 보완: 줄을 차지하지 않아 '그거 아세요?' 한 줄은 예전처럼 보인다
   if(tp){ var tip=wn.textContent?null:tipById(W.tip);
     if(tip&&tp.getAttribute("data-id")!==tip.id){ tp.setAttribute("data-id",tip.id); tp.innerHTML="<b>그거 아세요?</b>"+tip.t; }
     tp.hidden=!tip; wn.hidden=!!tip; }
@@ -5427,9 +5427,18 @@ function tipPick(now){     // 이번 산책에 보일 줄의 id. 본 순서를 S
   S.tips={seen:seen.slice(-40)};
   return best.id;
 }
+/* 12/9(06 11/26 결정): '그거 아세요?' 한 줄을 산책 중 1분마다 바꾼다. 고르는 법은 tipPick 그대로(날씨에 맞는 줄 먼저, 가장 오래 안 본 줄) */
+var TIP_EVERY=60000;
+function tipNext(){
+  if(!W)return; var now=Date.now();
+  if(W.tipAt==null){ W.tipAt=now; return; }
+  if(now-W.tipAt<TIP_EVERY)return;
+  W.tipAt=now; try{ var id=tipPick(now); if(id)W.tip=id; }catch(e){}
+}
 function begin(w){
   W=w;lastSave=0;G100.at=0;   // 고침 19: 이어 걷기와 다시 켠 산책도 100인 채로 10분을 새로 센다(Codex 1차)
   if(!tipById(W.tip)){ try{ W.tip=tipPick(Date.now()); }catch(e){ W.tip=null; } }   // 고침 6: 이 산책의 한 줄(다시 켜도 같은 줄, 이어 걷기는 새 줄)
+  W.tipAt=Date.now();   // 12/9(06 11/26 결정): 한 줄은 1분마다 바꾼다(tipNext)
   tab("walk");startGPS();tick();headListen();
   clearInterval(timer);timer=setInterval(tick,1000);
   holdScreen();
@@ -5531,7 +5540,7 @@ function endWalk(){
   beta("walks");beta("walkTaps",W.taps||1);if(NATIVE)beta("walksApp");
   hk("walk_end",{minutes:Math.round((W.end-W.start)/60000),km:Math.round((W.dist||0)/100)/10,
     kkuk:(W.kkuks||[]).length,poop:(W.poops||[]).length,gauge:(g==null?-1:g),resumed:!!W.resumedAt});
-  delete W.anc; delete W.tip;   // 고침 6: 한 줄 팁은 화면용이라 기록에 남기지 않는다
+  delete W.anc; delete W.tip; delete W.tipAt;   // 고침 6: 한 줄 팁은 화면용이라 기록에 남기지 않는다
   // 꾹꾹로는 자동으로 만들지 않는다. 기록에서 불러와 직접 다듬어 만든다.
   try{kmFogWalk(W);}catch(e){}
   S.walks.unshift(W);
