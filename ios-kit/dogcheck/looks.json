@@ -1,0 +1,6 @@
+{
+  "def": null,
+  "black": {"coat":"black","snout":90,"leg":10,"ear":"flop","tail":"curl","fur":"full","waist":1},
+  "cream": {"coat":"cream","snout":50,"leg":50,"ear":"semi","tail":"down","fur":"thin","waist":0},
+  "brown": {"coat":"brown","snout":50,"leg":50,"ear":"up","tail":"up","fur":"mid","waist":0}
+}
