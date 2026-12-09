@@ -191,7 +191,7 @@ private struct Dots: View {
 }
 
 /// 숫자 없는 링 안의 강아지. ring이 nil이면 링 없이 회색 테두리(산책 안 할 때), -1이면 점선(기준을 배우는 중)
-private struct DogRing: View {
+struct DogRing: View {
     @Environment(\.colorScheme) private var scheme
     let ring: Double?
     let look: DogLook?
@@ -350,7 +350,7 @@ private struct StartTap<Content: View>: View {
 // MARK: - 산책 중
 
 /// 중간과 큰 위젯의 산책 중 모습(큰 위젯은 아래에 '그거 아세요?')
-private struct WalkingMedium: View {
+struct WalkingMedium: View {
     let w: WalkSnap
     let tip: String?
 
@@ -385,7 +385,7 @@ private struct WalkingMedium: View {
 }
 
 /// 작은 위젯의 산책 중 모습: 시간과 거리, 링이 위, 색 칸 셋이 아래
-private struct WalkingSmall: View {
+struct WalkingSmall: View {
     let w: WalkSnap
     var body: some View {
         VStack(spacing: 8) {
@@ -414,7 +414,7 @@ private struct WalkingSmall: View {
 
 // MARK: - 산책 끝(5분)
 
-private struct EndedMedium: View {
+struct EndedMedium: View {
     let w: WalkSnap
     let tip: String?
     var body: some View {
@@ -446,7 +446,7 @@ private struct EndedMedium: View {
     }
 }
 
-private struct EndedSmall: View {
+struct EndedSmall: View {
     let w: WalkSnap
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -493,7 +493,7 @@ private struct TipBlock: View {
     }
 }
 
-private struct StartMedium: View {
+struct StartMedium: View {
     let tip: String?
     var body: some View {
         VStack(spacing: 10) {
@@ -523,7 +523,7 @@ private struct StartMedium: View {
     }
 }
 
-private struct StartSmall: View {
+struct StartSmall: View {
     var body: some View {
         StartTap {
             VStack(spacing: 8) {
@@ -542,7 +542,7 @@ private struct StartSmall: View {
 // MARK: - 잠금 화면
 
 /// 잠금 화면 동그라미: 링 안 강아지. 산책 중이면 누르면 앱(위젯 주소), 아니면 산책 시작
-private struct LockCircle: View {
+struct LockCircle: View {
     let w: WalkSnap?
     var body: some View {
         let face = ZStack {
@@ -569,7 +569,7 @@ private struct LockCircle: View {
 }
 
 /// 잠금 화면 네모: 산책 중이면 시간, 거리, 단추 셋. 아니면 강아지와 '산책 시작'
-private struct LockRect: View {
+struct LockRect: View {
     let w: WalkSnap?
     var body: some View {
         if let w = w, !w.ended {
@@ -623,7 +623,7 @@ private struct LockPill: View {
 }
 
 /// 날짜 위 한 줄: '산책 중 12:34 꾹 3' 또는 '꾹꾹이 산책 시작'
-private struct LockInline: View {
+struct LockInline: View {
     let w: WalkSnap?
     var body: some View {
         if let w = w, !w.ended {

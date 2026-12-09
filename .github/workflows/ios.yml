@@ -35,6 +35,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # 위젯 모습 확인: WalkStartWidget.swift를 작은 시뮬레이터 앱으로 빌드해 위젯 크기 PNG로 찍는다(ios-kit/widgetcheck).
+  # 시안과 나란히 놓고 본다. 앱 빌드와 따로 돌고, 실패해도 앱 빌드에는 상관없다
+  widgetcheck:
+    runs-on: macos-26
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: 위젯 그림 찍기
+        timeout-minutes: 25
+        run: bash ios-kit/widgetcheck/run.sh widgetcheck_out
+      - name: 위젯 그림 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: widgetcheck
+          path: widgetcheck_out
+          retention-days: 14
+          if-no-files-found: warn
+
   ios:
     runs-on: macos-26
     timeout-minutes: 60
