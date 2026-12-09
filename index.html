@@ -4338,7 +4338,8 @@ function privNotice(){
   if(note&&$("privtx"))$("privtx").textContent=PRIV_NOTE_TX;
   bar.hidden=!(old||note); bar.dataset.k=old?"old":"note";   // 3판 띠를 확인한 사람에게는 다음에 켤 때 4판 띠를 한 번 더 보인다
 }
-$("privok").addEventListener("click",function(){ var k=$("privbar").dataset.k; patchSaved(function(s){ if(s.priv){ if(k==="note")s.priv.n=PRIV_NOTE; else s.priv.ok=1; } }); $("privbar").hidden=true; });
+$("privok").addEventListener("click",function(){ var k=$("privbar").dataset.k; patchSaved(function(s){ if(s.priv){ if(k==="note")s.priv.n=PRIV_NOTE; else s.priv.ok=1; } }); $("privbar").hidden=true;
+  if(k==="old")setTimeout(privNotice,400); });   // 3판을 확인하면 4판 띠를 바로 이어 보인다(시행 7일 전 알림을 놓치지 않게)
 /* 0.4.3: 끝내기를 못 누른 채 5시간이 지난 산책(enterMain). 0.5.2: 아이폰은 산책 카드 눌림을 받은 뒤 wgTake가, 새 산책을 시작하면 startWalk가 부른다 */
 function liveHas(lw){ return !!lw.resumedAt||!!((lw.kkuks||[]).length||(lw.poops||[]).length||(lw.sniffs||[]).length||(lw.dist||0)>=50); }
 function liveExpire(lw){

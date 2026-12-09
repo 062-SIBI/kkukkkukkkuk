@@ -29,7 +29,7 @@
   for(d=0;d<8;d++){ walks.push(walk(d,7,32+d%3*4,1500+d*90,4+d%3,d%2,3,80+d%4*4,d<3)); if(d>0)walks.push(walk(d,19,28,1300+d*60,3,1,2,76+d%5*3,false)); }
   walks.sort(function(a,b){return b.start-a.start;});
   var S={ver:3,user:{via:"demo",at:now-9*D},dog:{ava:"🐕",name:"혜준이",kg:13.5,age:5,potty:"out"},walks:walks,spots:[],routes:[],live:null,
-         locOK:1,pkHint:1,priv:{v:3,at:0,ok:1},statsOff:1};
+         locOK:1,pkHint:1,priv:{v:3,at:0,ok:1,n:4},statsOff:1};
   try{ localStorage.setItem("kkuk.statsOff","1"); localStorage.setItem("kkuk.v3",JSON.stringify(S)); }catch(e){}
 
   function q(s){ return document.querySelector(s); }
