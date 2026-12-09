@@ -204,8 +204,13 @@ private struct DogRing: View {
         let w = max(3, size * 0.075)
         ZStack {
             Circle().fill(ringFill).padding(w / 2)
+            // 강아지가 링을 채우게 그림 틀을 링만큼 키우고 링 안쪽으로 자른다(그림 틀에는 둘레 여백이 있다)
             DogView(look: look, pose: pose, dark: scheme == .dark)
-                .padding(size * 0.17)
+                .frame(width: size * 1.0)
+                .offset(x: size * 0.035, y: pose == .lie ? -size * 0.07 : -size * 0.045)
+                .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.28), radius: size * 0.012)
+                .frame(width: size, height: size)
+                .clipShape(Circle().inset(by: w))
             if ended {
                 Circle().stroke(ink, lineWidth: w).padding(w / 2)
             } else if let v = ring {
@@ -307,8 +312,10 @@ private struct TapCellW: View {
 private struct CountLine: View {
     let w: WalkSnap
     let size: CGFloat
+    /// 항목 사이(글자 크기 배수)
+    var gap: CGFloat = 0.9
     var body: some View {
-        HStack(spacing: size * 0.9) {
+        HStack(spacing: size * gap) {
             ForEach(wkinds, id: \.key) { k in
                 HStack(spacing: size * 0.3) {
                     Circle().fill(k.color).frame(width: size * 0.6, height: size * 0.6)
@@ -349,35 +356,37 @@ private struct StartTap<Content: View>: View {
 
 // MARK: - 산책 중
 
-/// 중간과 큰 위젯의 산책 중 모습(큰 위젯은 아래에 '그거 아세요?')
+/// 중간과 큰 위젯의 산책 중 모습. 단추 칸은 위 줄 아래 남은 높이를 다 쓴다(시안 2-1처럼 위젯 높이의 절반 가까이).
+/// 큰 위젯은 모두 키우고 맨 아래에 '그거 아세요?' 칸
 private struct WalkingMedium: View {
     let w: WalkSnap
     let tip: String?
 
     var body: some View {
-        VStack(spacing: 10) {
+        let big = tip != nil
+        VStack(spacing: big ? 12 : 8) {
             HStack(alignment: .center, spacing: 8) {
                 Elapsed(w: w)
-                    .font(.system(size: 38, weight: .bold).monospacedDigit())
+                    .font(.system(size: big ? 44 : 38, weight: .bold).monospacedDigit())
                     .lineLimit(1).minimumScaleFactor(0.6)
-                    .frame(width: 128, alignment: .leading)
+                    .frame(width: big ? 146 : 128, alignment: .leading)
                 Text(kmText(w.km))
-                    .font(.system(size: 22, weight: .semibold).monospacedDigit())
+                    .font(.system(size: big ? 24 : 22, weight: .semibold).monospacedDigit())
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
-                DogRing(ring: w.ring, look: w.look, pose: w.pose, size: 56)
+                DogRing(ring: w.ring, look: w.look, pose: w.pose, size: big ? 68 : 54)
             }
             .foregroundColor(ink)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("산책 중, \(kmText(w.km))")
             HStack(spacing: 8) {
-                ForEach(wkinds, id: \.key) { k in TapCellW(kind: k, w: w, vertical: false, icon: 30, font: 30) }
+                ForEach(wkinds, id: \.key) { k in
+                    TapCellW(kind: k, w: w, vertical: false, icon: big ? 36 : 30, font: big ? 36 : 30)
+                }
             }
-            .frame(maxHeight: 64)
+            .frame(maxHeight: .infinity)
             if let tip = tip {
-                Spacer(minLength: 0)
                 TipBlock(tip: tip)
-                Spacer(minLength: 0)
             }
         }
         .widgetBackground(paper)
@@ -418,25 +427,28 @@ private struct EndedMedium: View {
     let w: WalkSnap
     let tip: String?
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("산책 끝").font(.system(size: 14, weight: .bold))
-                    HStack(alignment: .firstTextBaseline, spacing: 18) {
-                        Elapsed(w: w).font(.system(size: 34, weight: .bold).monospacedDigit())
-                        Text(kmText(w.km)).font(.system(size: 20, weight: .semibold).monospacedDigit())
+        let big = tip != nil
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: big ? 10 : 6) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("산책 끝").font(.system(size: big ? 16 : 14, weight: .bold))
+                        HStack(alignment: .firstTextBaseline, spacing: 18) {
+                            Elapsed(w: w).font(.system(size: big ? 44 : 34, weight: .bold).monospacedDigit())
+                            Text(kmText(w.km)).font(.system(size: big ? 24 : 20, weight: .semibold).monospacedDigit())
+                        }
+                        .lineLimit(1).minimumScaleFactor(0.7)
                     }
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
+                    DogRing(ring: nil, look: w.look, pose: .lie, size: big ? 84 : 56, ended: true)
                 }
-                Spacer(minLength: 0)
-                DogRing(ring: nil, look: w.look, pose: .lie, size: 56, ended: true)
+                CountLine(w: w, size: big ? 18 : 15)
+                Text("5분 뒤 '산책 시작'으로 돌아가요")
+                    .font(.system(size: big ? 14 : 12, weight: .medium))
+                    .foregroundColor(ink.opacity(0.55))
             }
-            CountLine(w: w, size: 15)
-            Text("5분 뒤 '산책 시작'으로 돌아가요")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(ink.opacity(0.55))
+            .frame(maxWidth: .infinity, maxHeight: big ? .infinity : nil, alignment: big ? .leading : .topLeading)
             if let tip = tip {
-                Spacer(minLength: 0)
                 TipBlock(tip: tip)
             }
         }
@@ -446,27 +458,22 @@ private struct EndedMedium: View {
     }
 }
 
+/// 작은 위젯의 산책 끝: 위에 시간과 거리, 오른쪽에 누운 강아지 링, 아래에 횟수 줄(중간 위젯 끝 모습을 줄인 것)
 private struct EndedSmall: View {
     let w: WalkSnap
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .top) {
-                Text("산책 끝").font(.system(size: 13, weight: .bold))
-                Spacer(minLength: 0)
-                DogRing(ring: nil, look: w.look, pose: .lie, size: 40, ended: true)
-            }
-            Elapsed(w: w).font(.system(size: 26, weight: .bold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
-            Text(kmText(w.km)).font(.system(size: 14, weight: .semibold)).foregroundColor(ink.opacity(0.55))
-            Spacer(minLength: 0)
-            HStack(spacing: 6) {
-                ForEach(wkinds, id: \.key) { k in
-                    HStack(spacing: 2) {
-                        Circle().fill(k.color).frame(width: 7, height: 7)
-                        Text("\(w.count(k.key))").font(.system(size: 14, weight: .bold).monospacedDigit())
-                    }
-                    .accessibilityLabel("\(k.name) \(w.count(k.key))번")
+        VStack(alignment: .leading, spacing: 0) {
+            Text("산책 끝").font(.system(size: 13, weight: .bold))
+            HStack(alignment: .center, spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Elapsed(w: w).font(.system(size: 26, weight: .bold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(kmText(w.km)).font(.system(size: 14, weight: .semibold)).foregroundColor(ink.opacity(0.55))
                 }
+                Spacer(minLength: 0)
+                DogRing(ring: nil, look: w.look, pose: .lie, size: 62, ended: true)
             }
+            Spacer(minLength: 0)
+            CountLine(w: w, size: 13, gap: 0.6)
         }
         .foregroundColor(ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -476,46 +483,50 @@ private struct EndedSmall: View {
 
 // MARK: - 산책 안 할 때
 
+/// 큰 위젯 맨 아래 '그거 아세요?' 칸(둥근 바탕 위 한두 줄)
 private struct TipBlock: View {
     let tip: String
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 6) {
             Text("그거 아세요?")
-                .font(.system(size: 12, weight: .bold))
+                .font(.system(size: 13, weight: .bold))
                 .foregroundColor(ink.opacity(0.55))
             Text(tip)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundColor(ink)
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(ringFill))
     }
 }
 
 private struct StartMedium: View {
     let tip: String?
     var body: some View {
-        VStack(spacing: 10) {
+        let big = tip != nil
+        VStack(spacing: 12) {
             StartTap {
-                HStack(spacing: 18) {
-                    DogRing(ring: nil, look: nil, pose: .stand, size: 104)
+                HStack(spacing: big ? 22 : 18) {
+                    DogRing(ring: nil, look: nil, pose: .stand, size: big ? 150 : 104)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("산책 시작").font(.system(size: 28, weight: .bold)).foregroundColor(ink)
-                        Text("누르면 바로 시작해요").font(.system(size: 13, weight: .medium)).foregroundColor(ink.opacity(0.55))
-                        Dots(size: 11).padding(.top, 4)
+                        Text("산책 시작").font(.system(size: big ? 32 : 28, weight: .bold)).foregroundColor(ink)
+                        Text("누르면 바로 시작해요").font(.system(size: big ? 15 : 13, weight: .medium)).foregroundColor(ink.opacity(0.55))
+                        Dots(size: big ? 13 : 11).padding(.top, 4)
                     }
                     Spacer(minLength: 0)
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("꾹꾹이 산책 시작")
             if let tip = tip {
-                Spacer(minLength: 0)
                 TipBlock(tip: tip)
-                Spacer(minLength: 0)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
