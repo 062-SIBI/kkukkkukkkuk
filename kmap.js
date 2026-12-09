@@ -33,9 +33,9 @@ var KM_WIN={morning:{land:"#C3D3EA",road:"#FFF8E8",roadc:"#748CAE",mainc:"#748CA
 var KM_NN={spring:{land:"#2A344E",road:"#5E6A8E",roadc:"#171E32",bld:"#4B4662"},summer:{land:"#233848",road:"#526C84",roadc:"#13202C",bld:"#454C5E"},autumn:{land:"#2F2F44",road:"#66617C",roadc:"#1B1B2B",bld:"#4F4558"},winter:{land:"#2B3E57",road:"#607898",roadc:"#172437",bld:"#4D4E66"}};
 /* 시간대는 시계가 아니라 해 뜨고 지는 시각으로 나눈다(겨울 17시는 이미 어두움). 위치는 쓰지 않고 서울(북위 37.57, 동경 126.98) 고정값과 날짜로 폰 안에서 계산한다.
    아침: 해 뜨기 30분 전부터 2시간 30분 뒤까지, 저녁: 해 지기 1시간 전부터 40분 뒤까지, 그 사이 낮, 나머지 밤 */
-function kmSun(d){
-  var rad=Math.PI/180,lat=37.57,lng=126.98;
-  var n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),g=2*Math.PI/365*(n-1);
+function kmSun(d){   // d: 한국 시각을 UTC 칸에 담은 날짜(kmTheme이 9시간을 더해 넘긴다). 기기 시간대와 상관없이 같은 값
+  var rad=Math.PI/180,lat=37.57,lng=126.98,y=d.getUTCFullYear(),yd=(y%4===0&&y%100!==0)||y%400===0?366:365;
+  var n=Math.floor((Date.UTC(y,d.getUTCMonth(),d.getUTCDate())-Date.UTC(y,0,1))/864e5)+1,g=2*Math.PI/yd*(n-1);
   var eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
   var dec=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
   var ha=Math.acos(Math.cos(90.833*rad)/(Math.cos(lat*rad)*Math.cos(dec))-Math.tan(lat*rad)*Math.tan(dec))/rad;
@@ -43,7 +43,7 @@ function kmSun(d){
   return {rise:noon-4*ha,set:noon+4*ha};
 }
 function kmTheme(t){
-  var d=new Date(t||Date.now()),m=d.getMonth()+1,mi=d.getHours()*60+d.getMinutes(),su=kmSun(d);
+  var d=new Date((t||Date.now())+9*36e5),m=d.getUTCMonth()+1,mi=d.getUTCHours()*60+d.getUTCMinutes(),su=kmSun(d);   // 계절과 시간대는 한국 시각으로(아스트라 검토: 기기 시간대가 다르면 같은 산책이 다른 칸이 되던 것)
   var se=m>=3&&m<=5?"spring":m>=6&&m<=8?"summer":m>=9&&m<=11?"autumn":"winter";
   var sl=mi>=su.rise-30&&mi<su.rise+150?"morning":mi>=su.rise+150&&mi<su.set-60?"day":mi>=su.set-60&&mi<su.set+40?"evening":"night";
   return {se:se,sl:sl,key:se+"-"+sl,name:{spring:"봄",summer:"여름",autumn:"가을",winter:"겨울"}[se]+" "+{morning:"아침",day:"낮",evening:"저녁",night:"밤"}[sl]};
