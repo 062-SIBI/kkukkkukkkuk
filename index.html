@@ -3300,7 +3300,7 @@ function statsOn(){ return !!HACKLE_KEY&&!statsOffNow(); }
    PRIV_VER는 새 통계 항목의 30일 대기에만 쓴다(3판에서 늘어난 항목). 처리 항목이 늘지 않은 판은 올리지 않는다.
    12/9: 방침 판을 알리는 띠는 PRIV_NOTE로 따로 센다(4판, 12/17 시행, 위치 '항상 허용' 안내). 올려도 통계 30일 대기는 다시 시작하지 않는다. */
 var PRIV_VER=3, PRIV_WAIT=30*864e5, PRIV_NEW={walk_endsig:1,newroute_nudge:1};
-var PRIV_NOTE=4, PRIV_NOTE_TX="개인정보처리방침이 12월 17일부터 바뀌어요. 위젯에서 산책을 시작할 때 위치 '항상 허용'을 묻는 내용을 적었어요";
+var PRIV_NOTE=4, PRIV_NOTE_TX="개인정보처리방침이 12월 17일부터 바뀌어요. 아이폰 위젯으로 산책을 시작할 때 위치 '항상 허용'을 묻는 내용을 적었어요";
 function privNewOk(){ var p=S.priv; return !!(p&&p.v>=PRIV_VER&&(p.at===0||Date.now()-p.at>=PRIV_WAIT)); }
 function hkHost(u){ try{return /(^|\.)hackle\.io$/i.test(new URL(String((u&&u.url)||u),location.href).hostname);}catch(e){return false;} }
 /* 끈 동안 핵클로 가는 요청은 여기서 막는다. SDK는 끄는 순간 대기열을 보내고 못 보낸 것을 다시 보내려 해서 SDK 설정만 믿지 않는다. */
