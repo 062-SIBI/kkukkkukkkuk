@@ -1234,6 +1234,9 @@ body.walking .toast{top:calc(78px + env(safe-area-inset-top,0px));bottom:auto}
 #v-walk .acts{position:relative}
 .undo{position:absolute;left:0;right:0;bottom:calc(100% + 8px);display:flex;align-items:center;gap:12px;padding:8px 8px 10px 16px;border-radius:16px;background:var(--ink);color:var(--ground);overflow:hidden;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .16s ease-out,transform .16s ease-out,visibility 0s linear .16s;z-index:5}
 .undo.on{opacity:1;visibility:visible;transform:none;transition:opacity .16s ease-out,transform .16s ease-out}
+.undo.wundo{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));top:auto;z-index:60;max-width:520px;margin:0 auto}   /* 12/9 C안: 산책 기록 창에서 한 건 지운 뒤 */
+.wdel{flex:0 0 auto;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--line);color:var(--clay);font:inherit;font-size:calc(13.5px*var(--fs,1));font-weight:700}
+.wdel:active{transform:scale(.97)}
 .undo .ud{width:12px;height:12px;border-radius:50%;flex:none;background:var(--sky)}
 .undo .um{flex:1;min-width:0;font-size:calc(14.5px*var(--fs,1));font-weight:600;line-height:1.35}
 .undo button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--ground);color:var(--ink);font:inherit;font-size:calc(13.5px*var(--fs,1));font-weight:700}
@@ -2642,6 +2645,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
     <button class="big ghost" id="w-del" style="margin-top:8px;color:var(--clay)">이 산책 지우기</button>
     <button class="big ghost" id="w-close" style="margin-top:8px">닫기</button>
   </div>
+  <div class="undo wundo" id="w-undo" role="status" aria-live="polite"><i class="ud"></i><span class="um" id="w-undo-m"></span><button type="button" id="w-undo-b">되돌리기</button><span class="up"></span></div>
 </div>
 
 <!-- 추천 길: 단골 꾹자리를 지나는 한 바퀴 -->
@@ -3164,7 +3168,7 @@ function wgUndo(w,ref){
   return hit;
 }
 function wgTake(evs){
-  var now=Date.now(), ack=[], gone={}, ch=[];
+  var now=Date.now(), ack=[], gone={}, ch=[], got=[];   // got: 걷는 중 산책에 이번에 받은 카드 기록(12/9 B안)
   function regauge(w){ if(w!==W&&w.end){ try{ var gd=gaugeDetail(w); w.gauge=gd.ready?gd.score:null; w.slot=gd.slot; }catch(e){} } }   // 끝난 산책의 꾹게이지(Codex PR #3과 같은 방법)
   function mark(w){ if(ch.indexOf(w)<0)ch.push(w);
     if(w!==W&&w.end&&w.autoEnd){ if(w.end0==null)w.end0=w.end; var en=w.end0;   // 자동으로 끝낸 산책: 처음 끝 시각과 남은 기록 중 늦은 것(늦게 온 눌림을 되돌리면 돌아온다)
@@ -3190,6 +3194,7 @@ function wgTake(evs){
       else if(ev.type==="sniff"){ if(live)recordSniff(p,t,id); else w.sniffs.push({t:t,lat:null,lng:null,wid:id}); }
       else if(ev.type==="poop")w.poops.push({t:t,f:0,odd:false,col:true,lat:p?p.lat:null,lng:p?p.lng:null,hd:null,qw:1,wid:id});   // 굳기 미확인
       else return;
+      if(live){ var gk={pee:"kkuks",sniff:"sniffs",poop:"poops"}[ev.type], ga=w[gk]; if(ga&&ga.length&&ga[ga.length-1].wid===id)got.push({k:gk,r:ga[ga.length-1]}); }
       mark(w);
     }catch(e){                                                         // 기록이 들어가기 전에 막히면 아이디를 남기지 않는다(큐에 남아 다음에 다시 온다)
       var has=ev.type==="undo"||["kkuks","poops","sniffs"].some(function(k){ return Array.isArray(w[k])&&w[k].some(function(r){ return r&&r.wid===id; }); });
@@ -3200,11 +3205,25 @@ function wgTake(evs){
   if(WG.end){ var we=walkByStart(WG.end.startedAt); if(we&&we!==W&&ch.indexOf(we)>=0)WG.end=wgEndOf(we); }   // 아직 안 보낸 끝 모습도 새 값으로
   if(W&&ch.indexOf(W)>=0)tick();
   if(ch.some(function(w){ return w!==W; })){ try{ renderLog(); renderHome(); }catch(e){} }
+  if(got.length&&W)try{ wgGotShow(W,got); }catch(e){}
   var changed=ch.length>0;
   if(!ack.length)return Promise.resolve(changed);
   if(W)S.live=W;
   if(!(W?persistLive():save()))return Promise.resolve(changed);       // 저장이 안 되면 ack하지 않는다(다음에 다시 온다)
   return NP.PaddWidget.ack({ids:ack}).then(function(){ return changed; },function(){ return changed; });
+}
+/* 12/9 B안(06): 앱으로 돌아왔을 때 카드(아일랜드, 잠금 화면, 위젯, 워치)에서 누른 것을 받았으면 7초 동안 알리고,
+   [하나 지우기]로 받은 것 가운데 마지막 한 건을 지운다(잘못 누른 것). 받은 기록에는 되돌리기 바를 따로 띄우지 않는다 */
+function wgGotShow(w,got){
+  var nm={kkuks:"꾹",sniffs:"킁킁",poops:"똥"}, kd={kkuks:"pee",sniffs:"sniff",poops:"poop"}, c={}, order=[];
+  got.forEach(function(g){ if(!c[g.k]){ c[g.k]=0; order.push(g.k); } c[g.k]++; });
+  var last=got[got.length-1];
+  undoShow(kd[last.k],"카드에서 "+order.map(function(k){ return nm[k]+" "+c[k]+"번"; }).join(", ")+" 받았어요",function(){
+    if(W!==w)return false;
+    var a=w[last.k], j=a?a.indexOf(last.r):-1; if(j<0)return false;
+    a.splice(j,1);
+    try{ if(last.k==="kkuks"&&last.r.lat!=null)wgSpotOut(w,last.r); if(last.k==="poops"&&PS.rec===last.r)poopClose(); }catch(e){}
+  },"하나 지우기");
 }
 function widgetDrain(force){
   if(!WG.on||(!W&&!IOS))return null;                    // 0.5.2: 아이폰 카드는 걷는 중이 아니어도 가져간다(앱이 뜰 때, 깨어날 때). 안드로이드는 예전처럼
@@ -5996,14 +6015,16 @@ function openWalk(id){
   function hm(t){var tt=new Date(t);return pad(tt.getHours())+':'+pad(tt.getMinutes());}
   function where(k){if(k.lat==null)return '위치 없음';var sp=kmSpotNear([k.lat,k.lng],10);return sp?esc(kmSpotName(sp)):'지도에 표시';}
   function sec(lbl,arr,row){return '<div class="dsec"><div class="lbl">'+lbl+'</div>'+(arr.length?arr.map(row).join(""):'<div class="empty">이날은 없었어요</div>')+'</div>';}
-  body+=sec('똥 '+ps.length+'회',ps,function(x){var kn=firmKnown(x), f=kn?(FIRM[x.f]||FIRM[3]):{n:'굳기 미확인'};   // 0.5.2: 위젯과 카드 똥
+  // 12/9 C안(06): 줄마다 [지우기]. 누르면 바로 지우고 아래에 되돌리기 바(wDelOne)
+  function del(key,i,nm){ return '<button type="button" class="wdel" data-dk="'+key+'" data-di="'+i+'" aria-label="'+nm+' '+(i+1)+'번째 기록 지우기">지우기</button>'; }
+  body+=sec('똥 '+ps.length+'회',ps,function(x,i){var kn=firmKnown(x), f=kn?(FIRM[x.f]||FIRM[3]):{n:'굳기 미확인'};   // 0.5.2: 위젯과 카드 똥
     return '<div class="row"><div class="ic k-poop">'+(kn?(IC['firm'+x.f]||IC.firm3):IC.poop)+'</div><div class="tx"><div class="a">'+f.n+
       (x.odd?' · <span style="color:var(--clay)">색 이상</span>':'')+'</div><div class="b">'+(x.col?'수거 완료':'수거 안 함')+'</div></div>'+
-      '<div class="rt">'+hm(x.t)+'</div></div>';});
+      '<div class="rt">'+hm(x.t)+'</div>'+del('poops',i,'똥')+'</div>';});
   if(ns)body+=sec('킁킁 '+ns.length+'곳',ns,function(k,i){
-    return '<div class="row"><div class="ic k-sniff">'+IC.nose+'</div><div class="tx"><div class="a">'+(i+1)+'번째</div><div class="b">산책 '+Math.max(0,Math.round((k.t-w.start)/60000))+'분째</div></div><div class="rt">'+hm(k.t)+'</div></div>';});
+    return '<div class="row"><div class="ic k-sniff">'+IC.nose+'</div><div class="tx"><div class="a">'+(i+1)+'번째</div><div class="b">산책 '+Math.max(0,Math.round((k.t-w.start)/60000))+'분째</div></div><div class="rt">'+hm(k.t)+'</div>'+del('sniffs',i,'킁킁')+'</div>';});
   body+=sec('꾹 '+ks.length+'회',ks,function(k,i){
-    return '<div class="row"><div class="ic k-pee">'+IC.pee+'</div><div class="tx"><div class="a">'+(i+1)+'번째</div><div class="b">'+where(k)+'</div></div><div class="rt">'+hm(k.t)+'</div></div>';});
+    return '<div class="row"><div class="ic k-pee">'+IC.pee+'</div><div class="tx"><div class="a">'+(i+1)+'번째</div><div class="b">'+where(k)+'</div></div><div class="rt">'+hm(k.t)+'</div>'+del('kkuks',i,'꾹')+'</div>';});
   $("w-body").innerHTML=body;
   $("wsheet").classList.add("on");
   kmWalkShow(w);
@@ -6012,11 +6033,55 @@ $("w-card").addEventListener("click",function(){
   var w=S.walks.filter(function(x){return x.start===curWalk;})[0];
   if(!w)return; $("wsheet").classList.remove("on"); pwcOpen(w);
 });
-$("w-close").addEventListener("click",function(){$("wsheet").classList.remove("on");});
+$("w-close").addEventListener("click",function(){$("wsheet").classList.remove("on");wUndoHide();});
+/* 12/9 C안(06): 끝난 산책에서 꾹, 킁킁, 똥 한 건을 바로 지우고 7초 동안 되돌리기 바를 띄운다.
+   꾹은 꾹자리에서도 그 꾹 몫만 뺀다(카드 되돌리기와 같은 wgSpotOut). 꾹게이지는 카드 눌림을 붙일 때처럼 다시 계산한다.
+   되돌리면 지운 자리에 다시 넣고, 그 사이 꾹자리가 바뀌지 않았으면 꾹자리와 꾹게이지도 지우기 전 값으로 돌린다.
+   끝난 지 5분이 안 된 산책이면 잠금 화면 카드와 위젯, 워치의 끝 모습 숫자도 맞춘다 */
+var WDU={t:0,fn:null};
+function wUndoHide(){ clearTimeout(WDU.t); WDU.fn=null; var u=$("w-undo"); if(u)u.classList.remove("on"); }
+function wUndoShow(kind,msg,fn){
+  var u=$("w-undo"),col={poops:"var(--coral)",sniffs:"var(--sun)",kkuks:"var(--sky)"}[kind]||"var(--sky)";
+  $("w-undo-m").textContent=msg; u.querySelector(".ud").style.background=col; u.querySelector(".up").style.background=col;
+  WDU.fn=fn; u.classList.remove("on"); void u.offsetWidth; u.classList.add("on");
+  clearTimeout(WDU.t); WDU.t=setTimeout(wUndoHide,7000);
+}
+function wAfter(w){
+  try{ renderLog(); renderHome(); }catch(e){}
+  if(!W&&w.end&&Date.now()-w.end<5*60000&&WG.on){ WG.end=wgEndOf(w); widgetPush(); }   // 끝 모습이 떠 있는 산책
+  if(curWalk===w.start&&$("wsheet").classList.contains("on"))openWalk(w.start);
+}
+function wDelOne(id,key,i){
+  var w=null; S.walks.forEach(function(x){ if(x&&x.start===id)w=x; });
+  if(!w||!Array.isArray(w[key])||!w[key][i])return;
+  var rec=w[key][i], sp0=JSON.stringify(S.spots), keep={g:w.gauge,s:w.slot,n:w.newSpot};
+  w[key].splice(i,1);
+  if(key==="kkuks"&&rec.lat!=null){ try{ wgSpotOut(w,rec); }catch(e){} }
+  try{ var gd=gaugeDetail(w); w.gauge=gd.ready?gd.score:null; w.slot=gd.slot; }catch(e){}
+  var sp1=JSON.stringify(S.spots);
+  if(save()===false){   // 저장이 안 되면 지우지 않은 것으로 돌린다(지운 것처럼 보였다가 다시 나타나지 않게)
+    w[key].splice(i,0,rec); S.spots=JSON.parse(sp0); w.gauge=keep.g; w.slot=keep.s; w.newSpot=keep.n;
+    toast("저장 못 해서 지우지 않았어요"); return; }
+  wAfter(w);
+  var nm={kkuks:"꾹",sniffs:"킁킁",poops:"똥"}[key];
+  wUndoShow(key,nm+" "+(i+1)+"번째 기록을 지웠어요",function(){
+    var a=w[key]; if(!Array.isArray(a)||S.walks.indexOf(w)<0)return;   // 그 사이 산책을 통째로 지웠으면 그대로
+    a.splice(Math.min(i,a.length),0,rec);
+    if(JSON.stringify(S.spots)===sp1){ S.spots=JSON.parse(sp0); w.gauge=keep.g; w.slot=keep.s; w.newSpot=keep.n; }
+    else{ try{ var gd=gaugeDetail(w); w.gauge=gd.ready?gd.score:null; w.slot=gd.slot; }catch(e){} }
+    save(); wAfter(w); toast("되돌렸어요");
+  });
+}
+$("w-body").addEventListener("click",function(e){
+  var b=e.target.closest("[data-dk]"); if(!b||curWalk==null)return;
+  wDelOne(curWalk,b.dataset.dk,+b.dataset.di);
+});
+$("w-undo-b").addEventListener("click",function(){ var f=WDU.fn; wUndoHide(); if(f)f(); });
 $("wsheet").addEventListener("click",function(e){if(e.target===this)this.classList.remove("on");});
 $("w-del").addEventListener("click",function(){
   if(curWalk==null)return;
   if(!confirm(pwcKept(curWalk)?"이 산책 기록과 남겨 둔 PWC 기록 그림을 지울까요?":"이 산책 기록을 지울까요?"))return;
+  wUndoHide();
   S.walks=S.walks.filter(function(x){return x.start!==curWalk;});save(); glForget(curWalk); pwcDrop(curWalk);   // 고침 17: 남긴 그림도 함께 지운다
   $("wsheet").classList.remove("on");renderLog();toast("지웠어요");
 });
