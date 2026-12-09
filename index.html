@@ -6054,21 +6054,21 @@ function wAfter(w){
 function wDelOne(id,key,i){
   var w=null; S.walks.forEach(function(x){ if(x&&x.start===id)w=x; });
   if(!w||!Array.isArray(w[key])||!w[key][i])return;
-  var rec=w[key][i], sp0=JSON.stringify(S.spots), keep={g:w.gauge,s:w.slot,n:w.newSpot};
+  var rec=w[key][i], sp0=JSON.stringify(S.spots), keep={g:w.gauge,n:w.newSpot};
   w[key].splice(i,1);
   if(key==="kkuks"&&rec.lat!=null){ try{ wgSpotOut(w,rec); }catch(e){} }
-  try{ var gd=gaugeDetail(w); w.gauge=gd.ready?gd.score:null; w.slot=gd.slot; }catch(e){}
+  try{ var gd=gaugeDetail(w); w.gauge=gd.ready?gd.score:null; }catch(e){}   // 시간대(slot)는 산책을 시작한 때 정한 값을 그대로 둔다
   var sp1=JSON.stringify(S.spots);
   if(save()===false){   // 저장이 안 되면 지우지 않은 것으로 돌린다(지운 것처럼 보였다가 다시 나타나지 않게)
-    w[key].splice(i,0,rec); S.spots=JSON.parse(sp0); w.gauge=keep.g; w.slot=keep.s; w.newSpot=keep.n;
+    w[key].splice(i,0,rec); S.spots=JSON.parse(sp0); w.gauge=keep.g; w.newSpot=keep.n;
     toast("저장 못 해서 지우지 않았어요"); return; }
   wAfter(w);
   var nm={kkuks:"꾹",sniffs:"킁킁",poops:"똥"}[key];
   wUndoShow(key,nm+" "+(i+1)+"번째 기록을 지웠어요",function(){
     var a=w[key]; if(!Array.isArray(a)||S.walks.indexOf(w)<0)return;   // 그 사이 산책을 통째로 지웠으면 그대로
     a.splice(Math.min(i,a.length),0,rec);
-    if(JSON.stringify(S.spots)===sp1){ S.spots=JSON.parse(sp0); w.gauge=keep.g; w.slot=keep.s; w.newSpot=keep.n; }
-    else{ try{ var gd=gaugeDetail(w); w.gauge=gd.ready?gd.score:null; w.slot=gd.slot; }catch(e){} }
+    if(JSON.stringify(S.spots)===sp1){ S.spots=JSON.parse(sp0); w.gauge=keep.g; w.newSpot=keep.n; }
+    else{ try{ var gd=gaugeDetail(w); w.gauge=gd.ready?gd.score:null; }catch(e){} }
     save(); wAfter(w); toast("되돌렸어요");
   });
 }
