@@ -111,7 +111,7 @@ private struct TapCell: View {
 
     var body: some View {
         let st = context.state, n = count(st, kind.key), ws = walkStartMs(context)
-        // 12/9 A안: 누른 칸이 되돌리기로 바뀌지 않는다. 한 번 누르면 한 번 기록(잘못 누른 것은 앱의 기록 카드에서 지운다).
+        // 12/9 A안: 누른 칸이 되돌리기로 바뀌지 않는다. 한 번 누르면 한 번 기록.
         // 방금 누른 칸은 잠깐 흰 테두리만 보인다
         Button(intent: RecordTapIntent(kind: kind.key, walkStart: ws)) {
             cell(marked: justTapped(st, kind.key)) {
