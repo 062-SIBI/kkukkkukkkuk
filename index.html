@@ -2707,8 +2707,8 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
   <section class="pw-panel" id="pw-panel" aria-label="꾸미기 도구">
     <div class="pw-decoh"><b>꾸미기</b><button class="pw-ib" id="pw-deco-x" type="button" aria-label="꾸미기 닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></button></div>
     <div class="pw-tabs" role="tablist">
-      <button role="tab" id="pw-t-photo" aria-selected="true" aria-controls="pw-p-photo" type="button">사진</button>
-      <button role="tab" id="pw-t-style" aria-selected="false" aria-controls="pw-p-style" type="button">스타일</button>
+      <button role="tab" id="pw-t-style" aria-selected="true" aria-controls="pw-p-style" type="button">스타일</button>
+      <button role="tab" id="pw-t-photo" aria-selected="false" aria-controls="pw-p-photo" type="button">사진</button>
       <button role="tab" id="pw-t-data" aria-selected="false" aria-controls="pw-p-data" type="button">기록</button>
       <button role="tab" id="pw-t-stk" aria-selected="false" aria-controls="pw-p-stk" type="button">스티커</button>
     </div>
@@ -2721,6 +2721,9 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
 
     <div class="pw-tabp" id="pw-p-style" role="tabpanel" aria-labelledby="pw-t-style" hidden>
       <div class="pw-row" id="pw-tpls"></div>
+      <p class="pw-lbl">배치</p>
+      <div class="pw-row" id="pw-lays"></div>
+      <p class="pw-note">숫자와 스티커는 눌러서 옮길 수 있어요.</p>
       <div id="pw-depth" hidden></div>
       <p class="pw-lbl">글자색</p>
       <div class="pw-row" id="pw-colors"></div>
@@ -7382,7 +7385,7 @@ function autoDepthOnly(){
 function addSticker(key){
   var g=geo(), n=E.layers.filter(function(L){return L.kind==='sticker';}).length;
   var SL=[[820,1110],[800,1300],[835,925],[290,1230],[560,1680],[300,980]], sl=SL[n%6];
-  var L={id:'stk'+Date.now(),kind:'sticker',key:key,x:0,y:0,s:0.8,r:(n%2?1:-1)*0.07,x0:sl[0],y0:Math.min(g.Y(sl[1]),g.H-90)};
+  var L={id:'stk'+Date.now(),kind:'sticker',key:key,x:0,y:0,s:0.8,r:stkTilt(n),x0:sl[0],y0:Math.min(g.Y(sl[1]),g.H-90)};
   E.layers.push(L); select(L); redraw(); toast('스티커를 붙였어요');
 }
 function hitTest(L,px,py){
@@ -7540,7 +7543,7 @@ document.addEventListener('visibilitychange',function(){
 
 /* ---------- 패널 ---------- */
 function btn(cls,html,on,click){ var b=document.createElement('button'); b.type='button'; b.className=cls; b.innerHTML=html; b.setAttribute('aria-pressed',on?'true':'false'); b.addEventListener('click',click); return b; }
-var TABS=['photo','style','data','stk'];
+var TABS=['style','photo','data','stk'];   // 작가 피드백 12/1 9번: 스타일이 먼저
 function showTab(k){ TABS.forEach(function(j){ $('pw-t-'+j).setAttribute('aria-selected',j===k?'true':'false'); $('pw-p-'+j).hidden=j!==k; }); }
 TABS.forEach(function(k){ $('pw-t-'+k).addEventListener('click',function(){ showTab(k); }); });
 var SVG_CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg>';
@@ -7553,7 +7556,34 @@ function buildThumbs(){
   box.appendChild(btn('pw-th','<i class="none">'+SVG_NONE+'</i>사진 없이',!E.photo&&!E.live,function(){ camStop(); usePhoto(null); }));
   E.photos.forEach(function(ph){ box.appendChild(btn('pw-th','<i style="background-image:url('+ph.thumb+')"></i>'+ph.name,E.photo===ph&&!E.live,function(){ camStop(); usePhoto(ph); })); });
 }
-function buildTpls(){ pnModes(); var box=$('pw-tpls'); box.innerHTML=''; TPL_ORDER.forEach(function(k){ var t=TPL[k]; box.appendChild(btn('pw-tpl'+(t.jost?' jost':''),t.name+'<small>'+t.sub+'</small>',E.tpl===k,function(){ setTpl(k); })); }); buildDepth(); }
+function buildTpls(){ pnModes(); var box=$('pw-tpls'); box.innerHTML=''; TPL_ORDER.forEach(function(k){ var t=TPL[k]; box.appendChild(btn('pw-tpl'+(t.jost?' jost':''),t.name,E.tpl===k,function(){ setTpl(k); })); }); buildLays(); buildDepth(); }   // 작가 피드백 12/1 10번: 작은 설명 글은 뺀다(누르면 안다)
+/* 작가 피드백 12/1 8번: 스타일마다 정해 둔 배치 셋. 첫째는 지금까지의 자리(사진이 있으면 머리에 맞춤)이고, 둘째와 셋째는 숫자 덩어리를 정한 자리로 옮긴다.
+   b: 숫자 덩어리 [가로 자리(l 왼쪽, c 가운데), 세로 자리(카드 틀 위에서 아래까지의 비율 0~1, 덩어리 가운데 기준), 크기, 기울기(도)]. 첫째는 null(그대로).
+   s: 스티커 자리 [가로, 세로(250~1590 눈금)]. 'auto'는 숫자 덩어리가 놓인 뒤 위와 아래 가운데 더 넓은 빈 곳 오른쪽에(사진이 있으면 첫 배치의 숫자는 머리에 맞춰 움직인다). 스티커는 타투에서만 기울인다. 고른 뒤에도 숫자와 스티커는 끌어서 옮긴다 */
+var LAYS={
+  photo:[{n:'아래',b:null,s:'auto'},{n:'위',b:['l',0.2,1,0],s:[[790,1250],[790,1400]]},{n:'가운데',b:['c',0.5,1,0],s:[[260,520],[800,1360]]}],
+  done:[{n:'머리 뒤',b:null,s:'auto'},{n:'위',b:['l',0.37,1,0],s:[[260,1300],[720,1300]]},{n:'아래',b:['l',0.76,1,0],s:[[260,560],[720,560]]}],
+  depth:[{n:'머리 뒤',b:null,s:'auto'},{n:'가운데',b:['c',0.5,1,0],s:[[260,560],[800,1300]]},{n:'아래',b:['l',0.7,1,0],s:[[260,520],[740,520]]}],
+  tattoo:[{n:'기울임',b:null,s:'auto'},{n:'반듯',b:['c',0.5,1,0],s:[[820,420],[230,1480]]},{n:'크게',b:['c',0.5,1.25,-14],s:[[830,420],[240,1480]]}]
+};
+function stkTilt(i){ return E.tpl==='tattoo'?(i%2?1:-1)*0.07:0; }
+function buildLays(){ var box=$('pw-lays'); if(!box) return; box.innerHTML=''; var a=LAYS[E.tpl]||[];
+  a.forEach(function(o,i){ var b=btn('pw-tpl'+(TPL[E.tpl].jost?' jost':''),esc(o.n),(E.lay||0)===i,function(){ setLay(i); }); b.setAttribute('aria-label','배치 '+o.n); box.appendChild(b); }); }
+function setLay(i){
+  var o=(LAYS[E.tpl]||[])[i]; if(!o) return; E.lay=i; E.touched=false; if(E.photo) E.photo.composed=false;
+  framePhoto(); resetLayers(true); autoPlace();
+  var L=blockLayer(), g=geo();
+  if(L&&o.b){ var bb=blockOf(ctx,g); if(bb){ bb=bb.bb; L.s=o.b[2]; L.r=o.b[3]*Math.PI/180;
+    var w=bb.w*L.s, h=bb.h*L.s, cy=g.T+(g.B-g.T)*o.b[1], cx=o.b[0]==='c'?CW/2:72+w/2;
+    L.x=cx-(bb.x+bb.w/2); L.y=clamp(cy-(bb.y+bb.h/2),g.T-bb.y-(h-bb.h)/2+10,g.H-60-(bb.y+bb.h)-(h-bb.h)/2); } }
+  var spots=o.s;
+  if(spots==='auto'){ var ob=L&&blockOf(ctx,g), top=g.Y(560), bot=g.Y(1300);
+    if(ob){ var t0=ob.bb.y+L.y-ob.bb.h*(L.s-1)/2, t1=t0+ob.bb.h*L.s, up=t0-g.Y(400), dn=g.Y(1420)-t1;
+      if(up>=dn){ top=Math.max(g.Y(400),(g.Y(400)+t0)/2-g.F(80)); bot=top+g.F(150); } else { top=Math.min(g.Y(1270),(t1+g.Y(1420))/2-g.F(80)); bot=top+g.F(150); } }
+    spots=[[790,top],[790,bot]].map(function(q){ return [q[0],250+(q[1]-g.T)/g.k]; }); }
+  var n=0; E.layers.forEach(function(S){ if(S.kind!=='sticker') return; var sl=spots[n%spots.length]; S.x=0; S.y=0; S.x0=sl[0]; S.y0=Math.min(g.Y(sl[1]),g.H-90); S.r=stkTilt(n); n++; });
+  buildLays(); redraw(true);
+}
 function buildDepth(){
   var row=$('pw-depth'), t=TPL[E.tpl], st=segState();
   if(E.live){ row.hidden=!t.depth; row.innerHTML=t.depth?'<p class="pw-note">'+IC_INFO+'<span>점선에 '+esc(E.D.dog)+' 머리 꼭대기를 맞춰 찍으면 숫자가 머리 뒤로 들어가요.</span></p>':''; return; }
@@ -7653,8 +7683,8 @@ function buildStickers(){
 /* 자리 다시 잡기. 앱 카메라로 구도를 잡고 찍은 사진은 숫자를 옮기지 않는다 */
 function relayout(){ if(E.photo&&E.photo.composed){ autoDepthOnly(); } else { framePhoto(); autoPlace(); } }
 function heroFor(k){ var h=E.heroBy[k]||TPL[k].hero; return (h==='dist'&&!E.D.hasDist)?'time':h; }
-function setTpl(k){ E.tpl=k; E.hero=heroFor(k); E.depth=null; E.touched=false; if(E.photo) E.photo.composed=false; prefSave(); framePhoto(); resetLayers(true); autoPlace(); buildTpls(); buildColors(); buildData(); redraw(true); kickSeg(); }
-$('pw-reset').addEventListener('click',function(){ E.touched=false; if(E.photo) E.photo.composed=false; framePhoto(); resetLayers(false); autoPlace(); redraw(true); toast('처음 배치로 돌렸어요'); });
+function setTpl(k){ E.tpl=k; E.lay=0; E.hero=heroFor(k); E.depth=null; E.touched=false; var sn=0; E.layers.forEach(function(L){ if(L.kind==='sticker')L.r=stkTilt(sn++); }); if(E.photo) E.photo.composed=false; prefSave(); framePhoto(); resetLayers(true); autoPlace(); buildTpls(); buildColors(); buildData(); redraw(true); kickSeg(); }
+$('pw-reset').addEventListener('click',function(){ E.lay=0; E.touched=false; if(E.photo) E.photo.composed=false; framePhoto(); resetLayers(false); autoPlace(); buildLays(); redraw(true); toast('처음 배치로 돌렸어요'); });
 $('pw-routeOn').addEventListener('change',function(){ E.routeOn=this.checked; var has=E.layers.some(function(L){return L.kind==='route';});
   if(E.routeOn&&!has) E.layers.unshift({id:'route',kind:'route',x:0,y:0,s:1,r:0}); if(!E.routeOn){ E.marks=false; E.layers=E.layers.filter(function(L){return L.kind!=='route';}); } buildData(); select(null); redraw(); });
 $('pw-marks').addEventListener('change',function(){ E.marks=this.checked; if(E.marks&&!E.layers.some(function(L){return L.kind==='route';})){ E.routeOn=true; E.layers.unshift({id:'route',kind:'route',x:0,y:0,s:1,r:0}); } buildData(); redraw(); });
@@ -8013,7 +8043,7 @@ pwcOpen=function(w){
   Array.prototype.forEach.call($('pw-ratio').querySelectorAll('button'),function(x){ x.setAttribute('aria-pressed',x.dataset.v===E.ratio?'true':'false'); });
   $('pw-bgOff').checked=false; cv.height=geo().H;
   OPEN=true; $('pwc').classList.add('on'); document.body.classList.add('pwc-on'); beta('cardOpen'); hk('card_view',{card:E.tpl});
-  sub(); showTab('photo'); buildThumbs(); buildColors(); buildData(); buildStickers(); framePhoto(); resetLayers(false); autoPlace(); buildTpls(); segChip();
+  sub(); showTab('style'); buildThumbs(); buildColors(); buildData(); buildStickers(); framePhoto(); resetLayers(false); autoPlace(); buildTpls(); segChip();
   requestAnimationFrame(fit);
   $('pw-load').hidden=!!E.fontsOK;
   facesFor().then(function(){ E.fontsOK=true; $('pw-load').hidden=true; if(E.w===w&&OPEN){ buildStickers(); if(!E.touched&&!(E.photo&&E.photo.composed)) autoPlace(); redraw(true); } });
