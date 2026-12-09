@@ -2507,7 +2507,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
           <div class="tut-k"><b>우리 아이의 평소</b><span><span class="sn">걸은 거리, 마킹, 노즈워크, 배변 습관,</span> <span class="sn">산책하는 시간대와 횟수까지 배웁니다.</span></span></div>
           <div class="tut-k"><b>날씨와 안전</b><span><span class="sn">덥고 춥고 비 오는 날엔 기준을 낮춰</span> <span class="sn">무리하지 않게 합니다.</span></span></div>
         </div>
-        <p class="tut-dark"><span class="sn">그래서 꾹게이지는 우리 아이만을 위한 PADD의 새로운 산책 기준입니다.</span> <span class="sn">85를 넘으면 안심하고 끝내도 됩니다.</span></p>
+        <p class="tut-dark"><span class="sn">그래서 꾹게이지는 우리 아이만을 위한 PADD의 새로운 산책 기준입니다.</span> <span class="sn">85를 넘으면 평소만큼 걸은 거예요.</span></p>
         <p class="tut-small"><span class="sn">꾹꾹이를 쓰면 쓸수록 꾹게이지는</span> <span class="sn">우리 아이에게 더 꼭 맞아집니다.</span> <span class="sn">더 정확한 기준이 되도록</span> <span class="sn">PADD도 연구를 이어 가겠습니다.</span></p>
       </section>
     </div>
@@ -3081,6 +3081,7 @@ function nativeInit(){
 function notifAsk(cb){
   if(!NATIVE||!NP.LocalNotifications||S.notifAsked){if(cb)cb();return;}
   S.notifAsked=1;save();
+  toast("산책 중 기록 알림을 보이려고 알림을 물어요. 거절해도 기록은 돼요",4500);   // 12/9 R27: 묻기 전에 까닭 한 줄
   NP.LocalNotifications.requestPermissions().then(function(){if(cb)cb();},function(){if(cb)cb();});
 }
 
@@ -5627,7 +5628,7 @@ function undoHide(){ clearTimeout(UNDO.t); UNDO.fn=null; var u=$("undo"); if(u)u
 $("undo-b").addEventListener("click",function(e){
   var f=UNDO.fn,k=UNDO.k; tapMark(e); undoHide(); if(!f||!W)return;   // 보완: 고치기로 창이 뜨거나 알림이 사라진 자리의 빠른 둘째 누름을 거르려고 자리를 적어 둔다
   if(f()===false)return;                          // 고치기(시트 다시 열기)는 지우지 않는다
-  S.live=W; save(); tick(); widgetPush(); toast({poop:"똥 기록을 지웠어요",sniff:"킁킁 기록을 지웠어요",pee:"꾹 기록을 지웠어요"}[k]||"지웠어요");
+  S.live=W; var ok=save(); tick(); widgetPush(); toast(({poop:"똥 기록을 지웠어요",sniff:"킁킁 기록을 지웠어요",pee:"꾹 기록을 지웠어요"}[k]||"지웠어요")+(ok?"":", 저장 못 했어요"));   // 12/9 R09
 });
 function recordPee(p,at,wid){   // wid: 아이폰 산책 카드의 눌림 아이디(카드의 되돌리기가 이 기록만 지운다)
   var tail="",sp=null;
@@ -5661,9 +5662,9 @@ function recordSniff(p,at,wid){
   var k={t:at||Date.now(),lat:p?p.lat:null,lng:p?p.lng:null};
   if(wid)k.wid=wid;
   W.sniffs.push(k);
-  S.live=W;save();tick();widgetPush();
+  S.live=W;var okS=save();tick();widgetPush();
   if(at)return;
-  undoShow("sniff",W.sniffs.length===1?"첫 킁킁 자리":"킁킁 "+W.sniffs.length+"곳째",function(){
+  undoShow("sniff",(W.sniffs.length===1?"첫 킁킁 자리":"킁킁 "+W.sniffs.length+"곳째")+(okS?"":", 저장 못 했어요"),function(){   // 12/9 R09: 저장이 안 됐으면 된 것처럼만 말하지 않는다(꾹, 똥과 같게)
     var i=W.sniffs.indexOf(k);if(i>=0)W.sniffs.splice(i,1);});
 }
 
@@ -5933,6 +5934,7 @@ function renderLog(){
     "발바닥 기준 "+th.warn+"°C 주의 / "+th.dang+"°C 위험, Moritz &amp; Henriques 접촉시간 곡선(사람 피부) 기반. "+
     "열사병 기준은 미국 기상청 Heat Index를 빌려온 것으로 강아지 대상 검증값이 아닙니다.";
   $("method").innerHTML+=
+    "<br><br><b>꾹게이지</b>: 우리 아이의 평소 산책과 견준 값이에요. 다른 강아지와 견주지 않고, 건강이나 안전을 판정하지 않습니다."+   // 12/9 R15
     "<br><br><b>산책과 몸무게</b>: 한 번에 10분 이하로 걷는 강아지는 1시간 넘게 걷는 강아지보다 "+
     "과체중인 경우가 <b>2.2배</b> 많았습니다(영국 11,154마리 설문, German 외 2017. 무엇이 원인인지는 가리지 못한 조사). "+
     "먹이를 25% 줄여 마른 몸을 유지한 래브라도는 <b>1.8년</b> 더 살았어요(24쌍, Kealy 외 2002).<br>"+
@@ -7498,6 +7500,7 @@ var video=$('pw-video');
 function camOK(){ return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&CAM.err!=='NotAllowedError'&&CAM.err!=='NotFoundError'&&CAM.err!=='none'; }
 function camStart(tap){
   if(CAM.on||CAM.starting) return;
+  if(tap&&!S.camOK) toast('카드에 넣을 사진을 찍으려고 카메라를 써요. 사진은 이 폰에만 남아요',4000);   // 12/9 R27: 처음 물을 때 까닭 한 줄
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){ CAM.err='none'; underUI(); return; }
   var my=++CAM.gen; CAM.starting=true; underUI();
   navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:CAM.facing}, width:{ideal:1920}, height:{ideal:1080}}})
@@ -7505,6 +7508,7 @@ function camStart(tap){
       if(!OPEN||my!==CAM.gen){ st.getTracks().forEach(function(t){ t.stop(); }); if(my===CAM.gen) CAM.starting=false; return; }
       CAM.stream=st; video.muted=true; video.setAttribute('playsinline',''); video.srcObject=st;
       st.getVideoTracks().forEach(function(t){ t.addEventListener('ended',function(){ if(CAM.stream===st) camStop(); }); });
+      if(!S.camOK){ S.camOK=1; save(true); }   // 한 번 허락받았으면 다음부터는 막 끝난 산책에서 저절로 켠다
       return video.play().then(function(){ if(my!==CAM.gen) return; CAM.starting=false; CAM.on=true; CAM.err=null; E.live=true; select(null); buildThumbs(); buildDepth(); redraw(true); });
     })
     // 앱 카메라가 안 되면(권한·기기) 누른 김에 휴대폰 기본 카메라를 연다
@@ -8018,8 +8022,8 @@ pwcOpen=function(w){
   $('pw-load').hidden=!!E.fontsOK;
   facesFor().then(function(){ E.fontsOK=true; $('pw-load').hidden=true; if(E.w===w&&OPEN){ buildStickers(); if(!E.touched&&!(E.photo&&E.photo.composed)) autoPlace(); redraw(true); } });
   underUI(); redraw(true); kickSeg();
-  // 막 끝난 산책이면 카메라부터. 그 자리에서 찍은 사진이 인증이다
-  if(!E.photo&&camOK()&&Date.now()-(w.end||w.start)<3*3600e3) camStart();
+  // 막 끝난 산책이면 카메라부터. 그 자리에서 찍은 사진이 인증이다. 12/9 R27: 카메라를 한 번 허락받은 뒤에만(처음에는 '찍기'를 누를 때 까닭과 함께 묻는다)
+  if(!E.photo&&camOK()&&S.camOK&&Date.now()-(w.end||w.start)<3*3600e3) camStart();
 };
 function pwcClose(){ decoSet(false); camStop(); CAM.resume=false; OPEN=false; askOff(); VSEQ++; viewOff(); $('pwc').classList.remove('on'); document.body.classList.remove('pwc-on'); E.sel=null; }
 $('pwc-close').addEventListener('click',pwcClose);
