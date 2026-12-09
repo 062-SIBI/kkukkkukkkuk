@@ -212,7 +212,7 @@ struct DogPainter {
     }
     func rrect(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ r: Double) -> Path {
         let rect = CGRect(x: f(x), y: f(y), width: f(w), height: f(h))
-        let rr = min(f(r), rect.width / 2, rect.height / 2)
+        let rr = min(CGFloat(f(r)), rect.width / 2, rect.height / 2)
         return Path(roundedRect: rect, cornerSize: CGSize(width: rr, height: rr), style: .circular)
     }
 
@@ -307,15 +307,16 @@ struct DogPainter {
 
     // 반원 호(각도가 커지는 쪽 = SVG sweep 1)
     func arc(_ p: inout Path, _ from: CGPoint, _ to: CGPoint, _ a0: Double, _ a1: Double) {
-        let cx = (from.x + to.x) / 2, cy = (from.y + to.y) / 2
+        let cx = Double(from.x + to.x) / 2, cy = Double(from.y + to.y) / 2
         let r = Double(hypot(to.x - from.x, to.y - from.y)) / 2
         let parts = 2, step = (a1 - a0) / Double(parts)
         let k = 4.0 / 3.0 * tan(step * .pi / 180 / 4)
         for i in 0..<parts {
             let s = (a0 + step * Double(i)) * .pi / 180, e = (a0 + step * Double(i + 1)) * .pi / 180
-            let p0 = CGPoint(x: cx + r * cos(s), y: cy + r * sin(s)), p3 = CGPoint(x: cx + r * cos(e), y: cy + r * sin(e))
-            let c1 = CGPoint(x: p0.x - k * r * sin(s), y: p0.y + k * r * cos(s))
-            let c2 = CGPoint(x: p3.x + k * r * sin(e), y: p3.y - k * r * cos(e))
+            let p0x = cx + r * cos(s), p0y = cy + r * sin(s), p3x = cx + r * cos(e), p3y = cy + r * sin(e)
+            let c1 = CGPoint(x: p0x - k * r * sin(s), y: p0y + k * r * cos(s))
+            let c2 = CGPoint(x: p3x + k * r * sin(e), y: p3y - k * r * cos(e))
+            let p3 = CGPoint(x: p3x, y: p3y)
             p.addCurve(to: i == parts - 1 ? to : p3, control1: c1, control2: c2)
         }
     }
