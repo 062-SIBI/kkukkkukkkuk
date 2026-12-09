@@ -24,6 +24,15 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
     private var setUp = false
 
     private static let needKey = "padd.nativeWalk.needAlways"
+    /// 위젯 단추가 앱을 열어 산책을 시작하라고 했다(웹이 consumeLaunch로 가져가면 지운다, 메인 스레드)
+    private var openStart = false
+    static let startNote = Notification.Name("padd.walkcard.openStart")
+
+    func takeOpenStart() -> Bool {
+        let v = openStart
+        openStart = false
+        return v
+    }
     private static let maxPts = 20000
 
     private var file: URL? {
@@ -40,6 +49,10 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
         setUp = true
         lm.delegate = self
         NativeStart.run = { await MainActor.run { NativeWalk.shared.begin() } }
+        NativeStart.openStart = {
+            NativeWalk.shared.openStart = true
+            NotificationCenter.default.post(name: NativeWalk.startNote, object: nil)
+        }
         load()
         if start > 0 {
             // 5시간 넘은 기록은 버린다(웹의 '끝내지 않은 산책' 규칙과 같다)
@@ -177,7 +190,14 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
         savedAt = Date()
         guard let f = file else { return }
         let o: [String: Any] = ["start": start, "meters": meters, "pts": pts]
-        if let d = try? JSONSerialization.data(withJSONObject: o) { try? d.write(to: f, options: .atomic) }
+        if let d = try? JSONSerialization.data(withJSONObject: o) {
+            try? d.write(to: f, options: .atomic)
+            // 걸은 길은 아이클라우드 백업에도 넣지 않는다(폰 밖으로 보내지 않음, 12/9)
+            var u = f
+            var v = URLResourceValues()
+            v.isExcludedFromBackup = true
+            try? u.setResourceValues(v)
+        }
     }
 
     private func load() {

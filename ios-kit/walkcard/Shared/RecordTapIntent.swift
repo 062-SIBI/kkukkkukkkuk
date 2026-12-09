@@ -38,6 +38,8 @@ struct RecordTapIntent: LiveActivityIntent {
             made.id = id
             await CardActs.bump(walkStart: ws, kind: kind, by: 1, lastId: id)
         }.value
+        // 홈 화면과 잠금 화면 위젯 숫자도 바로(12/9 시안 2-1, 아일랜드와 카드에서 누른 것도)
+        if made.id != nil { NativeStart.reloadWidget() }
         // 흰 테두리를 markSec 뒤 비운다. 따로 띄우지 않고 이 인텐트 안에서 기다린다(줄은 비워 둔 채라 그사이 다른 누름은 바로 돈다).
         // 12/9: 5.2초에서 줄였다(누른 칸이 되돌리기로 바뀌지 않으니 오래 남길 까닭이 없다)
         if let id = made.id {
