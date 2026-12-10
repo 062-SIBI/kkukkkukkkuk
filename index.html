@@ -1844,7 +1844,7 @@ body.walking .app{padding-bottom:16px}
 .set-row .val{flex:none;font-size:calc(12.5px*var(--fs,1));font-weight:600;color:var(--brand-deep);background:var(--panel-2);border-radius:99px;padding:5px 11px}
 .set-row[aria-pressed="false"] .val{color:var(--ink-3)}
 details.calib.setd{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;margin-top:0}
-/* 접힌 칸 안에 접힌 칸이 또 있을 때(시험용 도구 안의 바닥 온도 재기) 안쪽 표시가 바깥을 따라 펼친 모양이 되지 않게 */
+/* 접힌 칸 안에 접힌 칸이 또 있을 때(기록·측정 도구 안의 바닥 온도 재기) 안쪽 표시가 바깥을 따라 펼친 모양이 되지 않게 */
 details.calib:not([open])>summary::after{content:" ▾"}
 details.calib.setd>summary::after{content:none}
 #calib>summary{text-wrap:balance}
@@ -2220,7 +2220,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
     <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
     <h2>가입은 없어요</h2>
     <p class="lead">이메일도 비밀번호도 묻지 않아요.
-    기록은 <b>이 폰 안에만</b> 저장돼요. 걸은 길과 꾹자리는 서버로 보내지 않아요.</p>
+    기록은 <b>이 폰 안에만</b> 저장해요. 걸은 길과 꾹자리는 서버로 보내지 않아요.</p>
     <div class="card" style="margin-top:18px">
       <div style="font-size:calc(13.5px*var(--fs,1));color:var(--ink-2);line-height:1.75">
       대신 <b>폰을 바꾸거나 브라우저 기록을 지우면 사라져요.</b><br>
@@ -2249,7 +2249,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
     <button class="chk" id="f-brachy" aria-pressed="false">
       <span class="bx">✓</span>
       <span class="t"><b>코가 납작한 편이에요</b>
-      <span>퍼그, 불독, 시추처럼 코가 납작한 아이는 열사병 위험이 2.1배&nbsp;높아서 기준을 한&nbsp;단계 올려요.</span></span>
+      <span>퍼그, 불독, 시추처럼 코가 납작하면 더운 날 주의 안내를 한&nbsp;단계 일찍 보여 줘요.</span></span>
     </button>
     <div class="srcq potty">
       <div class="lbl2">배변은 어디서 해요? <span>고르면 안내가 더 정확해져요</span></div>
@@ -2262,17 +2262,17 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
         <b>우리 아이에 대해 조금 더</b>
         <span class="ar">▾</span>
       </button>
-      <p class="tiernote" id="f-tiernote"><span class="sn">안 적어도 돼요.</span> <span class="sn">적으면 <b>경고 문구가 바뀌어요.</b></span>
+      <p class="tiernote" id="f-tiernote"><span class="sn">안 적어도 돼요.</span> <span class="sn">적으면 <b>나이와 관절에 맞는 안내를 보여 줘요.</b></span>
       <span class="sn">산책 시간이나 거리를 계산해&nbsp;주지는 않아요.</span> <span class="sn">그걸 계산할 근거가 되는 연구가 아직&nbsp;없거든요.</span></p>
       <div id="f-morebox" style="display:none">
         <div class="field"><label for="f-age">나이 (살)</label>
           <input id="f-age" type="number" inputmode="numeric" step="1" min="0" max="25" placeholder="7">
-          <div class="hint" id="agehint"><span class="sn">12살이 넘으면 <b>더운 날 밖에 세워두는&nbsp;것</b>에&nbsp;대한 경고가 세져요.</span>
+          <div class="hint" id="agehint"><span class="sn">12살이 넘으면 <b>더운 날 밖에 세워두지 않도록</b> 홈에서 알려 드려요.</span>
           <span class="sn">산책량을 깎지는&nbsp;않아요.</span></div></div>
         <button class="chk" id="f-joint" aria-pressed="false">
           <span class="bx">✓</span>
           <span class="t"><b>다리·관절이 불편해요</b>
-          <span><span class="sn">관절염 진단을 받았거나 절뚝이는 편.</span> <span class="sn">한&nbsp;번에 길게보다 짧게 나누라는 안내가 붙어요.</span></span></span>
+          <span><span class="sn">관절염 진단을 받았거나 절뚝이는 편.</span> <span class="sn">한&nbsp;번에 길게보다 짧게 나눠 걷도록 안내해요.</span></span></span>
         </button>
       </div>
     </div>
@@ -2291,13 +2291,13 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
     <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
     <h2>왜 바닥 온도를<br>보게 하냐면</h2>
     <p class="lead">영국 1차 진료 기록에서 강아지 열사병의 원인을 따져봤더니,
-    원인이 적힌 879건 중 <b>652건(74%)이 운동 중</b>이었어요. 차 안이 아니라 <b>산책</b>이 가장 많았습니다.</p>
+    <b>운동 중(74%)</b>이 차 안(5.2%)보다 훨씬 많았어요.</p>
     <div class="card" style="margin-bottom:11px">
-      <div style="font-family:Hahmlet,serif;font-weight:700;font-size:calc(16px*var(--fs,1));margin-bottom:6px">초기에 알아채면 98%가 산다</div>
+      <div style="font-family:Hahmlet,serif;font-weight:700;font-size:calc(16px*var(--fs,1));margin-bottom:6px">가벼운 신호일 때 병원에 간 강아지는 <span class="nb">97.8%가 살았어요</span></div>
       <div style="font-size:calc(13px*var(--fs,1));color:var(--ink-2);line-height:1.6">
-      헐떡임·처짐 정도(경증)에서 병원에 가면 생존율 <b>97.8%</b>.<br>
-      토하거나 발작을 한 번 한 정도(중등증)면 <b>94.5%</b>.<br>
-      비틀거림, 발작 반복, 반응 없음(중증)까지 가면 <b>43.2%</b>로 떨어져요.</div>
+      헐떡임·처짐 정도(경증)에서 병원에 간 강아지의 생존율은 <span class="nb"><b>97.8%</b>였어요.</span><br>
+      토하거나 발작을 한 번 한 정도(중등증)에서는 <span class="nb"><b>94.5%</b>였어요.</span><br>
+      비틀거림, 발작 반복, 반응 없음(중증)에서는 <span class="nb"><b>43.2%</b>였어요.</span></div>
       <div class="src" style="margin-top:9px">Hall 외, Animals 2020;10:1324 (원인) ·
       Hall 외, Scientific Reports 2021;11:6828 (등급별 생존율) · VetCompass</div>
     </div>
@@ -2357,10 +2357,9 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
         <ol>
           <li><b>경증</b>: 격렬한 헐떡임, 처지거나 걷기 싫어함 <span class="g">생존 97.8%</span></li>
           <li><b>중등증</b>: 토함, 설사, 침 심하게 흘림, 한&nbsp;번 주저앉음, 발작&nbsp;1회 <span class="g">94.5%</span></li>
-          <li><b>중증</b>: 비틀거림, 발작&nbsp;2회&nbsp;이상, 반응 없음, 피&nbsp;섞인 구토나 설사 <span class="g">43.2%</span> → <b>바로 병원</b></li>
+          <li><b>중증</b>: 비틀거림, 발작&nbsp;2회&nbsp;이상, 반응 없음, 피&nbsp;섞인 구토나 설사 <span class="g">43.2%</span></li>
         </ol>
-        <div class="last">숫자는 등급별 생존율입니다. <b>발작을 한 번 했다고 43%가 되는 게 아니에요</b>.
-        반복되거나 비틀거림, 무반응이 같이 올 때가 중증입니다.<br>
+        <div class="last">숫자는 영국 진료 기록의 등급별 생존율이에요. <b>어느 신호든 보이면 바로 멈추고 동물병원에 연락하세요.</b><br>
         Hall 외, Scientific Reports 2021;11:6828(영국 1차 진료 856건)</div>
       </details>
       <div id="wintercard"></div>
@@ -2486,7 +2485,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
         <div class="src" style="margin-top:8px">체코와 독일 연구진이 강아지 70마리의 배변 1,893회를 관찰해
         <b>지자기장이 안정된 날엔 남북 방향으로 정렬해 싼다</b>고 보고했어요(Hart 외 2013, p=6.2×10⁻⁸).
         2021년 프랑스 공원 재현 연구는 실패했고요(Rouviere &amp; Ruxton).
-        <b>과학계도 아직 다투는 중</b>: 그래서 점수는 없고, 그냥 기록만 합니다.</div>
+        <b>과학계도 아직 다투는 중</b>: 그래서 점수는 없고, 그냥 기록만 해요.</div>
       </div>
     </div>
     <button type="button" id="setopen"><span>설정과 백업<small>기록 파일로 저장, 숨 세기, 근거</small></span><i aria-hidden="true">›</i></button>
@@ -2509,13 +2508,13 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
       <section class="tut-pg" data-pg="2" hidden>
         <span class="tut-tag">꾹게이지</span>
         <h2 id="tut-h2" tabindex="-1">꾹게이지는 거리와 시간만 재지 않습니다</h2>
-        <p class="tut-p"><span class="sn">PADD는 눈에 보이지 않는 반려견의 만족감을 보이게 만들어,</span> <span class="sn">보호자와 반려견의 산책을 더 좋게 만들고 싶습니다.</span></p>
+        <p class="tut-p"><span class="sn">PADD는 말로 하지 못하는 우리 아이의 산책을 기록으로 보이게 만들어,</span> <span class="sn">보호자와 반려견의 산책을 더 좋게 만들고 싶습니다.</span></p>
         <div class="tut-ks">
           <div class="tut-k"><b>첫 기준선</b><span>나이와 몸무게에 맞춰 시작합니다.</span></div>
           <div class="tut-k"><b>우리 아이의 평소</b><span><span class="sn">걸은 거리, 마킹, 노즈워크, 배변 습관,</span> <span class="sn">산책하는 시간대와 횟수까지 배웁니다.</span></span></div>
           <div class="tut-k"><b>날씨와 안전</b><span><span class="sn">덥고 춥고 비 오는 날엔 기준을 낮춰</span> <span class="sn">무리하지 않게 합니다.</span></span></div>
         </div>
-        <p class="tut-dark"><span class="sn">그래서 꾹게이지는 우리 아이만을 위한 PADD의 새로운 산책 기준입니다.</span> <span class="sn">85를 넘으면 평소만큼 채운 거예요.</span></p>
+        <p class="tut-dark"><span class="sn">그래서 꾹게이지는 우리 아이만을 위한 PADD의 새로운 산책 기준입니다.</span> <span class="sn">85를 넘으면 거의 평소만큼 채운 거예요.</span></p>
         <p class="tut-small"><span class="sn">꾹꾹이를 쓰면 쓸수록 꾹게이지는</span> <span class="sn">우리 아이에게 더 꼭 맞아집니다.</span> <span class="sn">더 정확한 기준이 되도록</span> <span class="sn">PADD도 연구를 이어 가겠습니다.</span></p>
       </section>
     </div>
@@ -2540,16 +2539,16 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
     </div>
     <input type="file" id="importfile" accept="application/json,.json" style="display:none">
     <p class="src" style="margin:9px 0 0"><span class="sn">폰을 바꾸거나 <span class="web-i">브라우저 기록을 지우면</span><span class="app-i">앱을 지우면</span> <b>기록이 사라져요.</b></span>
-    <span class="sn">가끔 파일로 저장해&nbsp;두세요.</span> <span class="sn">기록을 받아 두는 서버가 없어서 이 기기에만 저장돼요.</span></p>
+    <span class="sn">가끔 파일로 저장해&nbsp;두세요.</span> <span class="sn">기록을 받아 두는 서버가 없어서 이 기기에만 저장해요.</span></p>
     <div class="set-h">더 보기</div>
     <button class="set-row" id="tut-again" type="button"><span>사용법 다시 보기<small>단추 셋과 꾹게이지 안내를 다시 봐요</small></span><i aria-hidden="true">›</i></button>
     <details class="calib setd" id="srr">
       <summary><span>잘 때 숨 세기<small>30초 동안 숨을 세서 기록해요</small></span><i aria-hidden="true">›</i></summary>
       <div class="body">
         <p class="src" style="margin:4px 0 12px">강아지가 <b>깊이 잠들었을 때</b>, 가슴이 한 번
-        오르내릴 때마다 아래 버튼을 누르세요. 30초를 재서 1분 값으로 바꿔드립니다.<br>
-        건강한 강아지는 평균 <b>13회/분</b>이고, 잘 때 <b>25회/분</b>을 넘는 일은 드물어요.
-        잘 때 호흡수가 <b>며칠에 걸쳐 올라가면</b> 심장 문제의 신호일 수 있어요.</p>
+        오르내릴 때마다 아래 버튼을 누르세요. 30초를 재서 1분 값으로 바꿔 드려요.<br>
+        한 연구에서 건강한 강아지 114마리가 잘 때 쉰 숨은 1분에 평균 <b>13회</b>였고, 평균이 23회를 넘은 강아지는 없었어요.
+        <b>며칠에 걸쳐 늘면</b> 동물병원에 이 기록을 보여 주세요.</p>
         <div id="srr-live" style="display:none;text-align:center;padding:6px 0 2px">
           <div id="srr-clock" class="mono" style="font-size:30px;font-weight:600;color:var(--brand-deep)">30.0</div>
           <div class="src">남은 시간 · 탭한 횟수 <b id="srr-n">0</b></div>
@@ -2559,7 +2558,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
         <div id="srr-hist" style="margin-top:8px"></div>
         <p class="src" style="margin-top:11px">기준: Rishniw 외 2012(건강한 강아지 114마리, 평균 13회/분),
         Ohad 외 2013(심장병 초기 190마리도 대부분 25회 미만), ACVIM 심장 가이드라인 2019(집에서 호흡수 세기 권고).
-        진단이 아니라 <b>기록</b>입니다. 25회를 계속 넘거나 며칠에 걸쳐 올라가면 병원에 이 기록을 보여주세요.</p>
+        진단이 아니라 <b>기록</b>입니다. 25회를 계속 넘거나 며칠에 걸쳐 올라가면 동물병원에 이 기록을 보여 주세요.</p>
       </div>
     </details>
     <details class="calib setd" id="methodbox">
@@ -2568,15 +2567,15 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
     </details>
     <button class="set-row" id="awakeopt" type="button" aria-pressed="false" hidden><span>산책 중 화면 켜 두기<small>켜 두면 배터리가 더 닳아요</small></span><span class="val" id="awakeval">꺼짐</span></button>
     <button class="set-row" id="statsopt" type="button" aria-pressed="true" hidden><span>사용 통계 보내기<small>위치와 이름은 보내지 않아요</small></span><span class="val" id="statsval">켜짐</span></button>
-    <p class="src" id="statsnote" hidden><span class="sn">앱을 고치려고 산책 수, 시간, 거리 같은 숫자와 기기 종류(브라우저, 화면&nbsp;<span class="nb">크기)를</span> 핵클(분석 도구)로 보냅니다.</span> <span class="sn">위치와 경로, 강아지 이름과 사진은 보내지&nbsp;않고 끄면 바로 멈춰요.</span> <a href="privacy/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;text-underline-offset:3px">처리방침 보기</a></p>
+    <p class="src" id="statsnote" hidden><span class="sn">앱을 고치려고 산책 수, 시간, 거리 같은 숫자와 기기 종류(브라우저, 화면&nbsp;<span class="nb">크기)를</span> 핵클(분석 도구)로 보내요.</span> <span class="sn">위치와 경로, 강아지 이름과 사진은 보내지&nbsp;않고 끄면 바로 멈춰요.</span> <a href="privacy/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;text-underline-offset:3px">처리방침 보기</a></p>
     <details class="calib setd" id="toolbox">
-      <summary><span>시험용 도구<small>GPS 기록, 써 본 기록 보내기, 바닥 온도 재기</small></span><i aria-hidden="true">›</i></summary>
+      <summary><span>기록·측정 도구<small>GPS 기록, 써 본 기록 보내기, 바닥 온도 재기</small></span><i aria-hidden="true">›</i></summary>
       <div class="body">
         <button class="big ghost" id="gpsexport" type="button">GPS 기록 내보내기</button>
         <p class="src" style="margin-top:6px">최근 산책의 GPS 원본 점이에요. 폰 안에만 있고, 누를 때만 파일로 만들어요.</p>
         <button class="big ghost" id="betarep" type="button" style="margin-top:9px">써 본 기록 보내기</button>
     <details class="calib" id="calib">
-      <summary>바닥 온도 재기 · 적외선 온도계로 계수 맞추기</summary>
+      <summary>바닥 온도 재기 · 적외선 온도계로 보정값 맞추기</summary>
       <div class="body">
         <div class="now" id="c-now">위치·날씨를 먼저 받아야 해요</div>
         <div class="seg2" id="c-surf">
@@ -2592,14 +2591,14 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
           <input id="c-val" type="number" inputmode="decimal" step="0.1" placeholder="잰 온도 °C" aria-label="실측 노면 온도">
           <button id="c-add">기록</button>
         </div>
-        <div class="fit" id="c-fit">아직 기록이 없어요. 같은 코스에서 <b>시간대를 바꿔가며 8~15번</b> 재면 계수가 잡힙니다.</div>
+        <div class="fit" id="c-fit">아직 기록이 없어요. 같은 코스에서 <b>시간대를 바꿔가며 8~15번</b> 재면 보정값을 셈해요.</div>
         <div class="mini2">
           <button id="c-apply">보정값 적용</button>
           <button id="c-csv">CSV 복사</button>
           <button id="c-undo">마지막 지우기</button>
           <button id="c-clear">전부 지우기</button>
         </div>
-        <p class="src" style="margin-top:11px">양지 아스팔트 기록만 계수 계산에 써요. 그늘, 보도블록, 흙은 참고용으로 따로 모아요.<br>
+        <p class="src" style="margin-top:11px">양지 아스팔트 기록만 보정값 셈에 써요. 그늘, 보도블록, 흙은 참고용으로 따로 모아요.<br>
         온도계는 노면에서 5~10cm 띄우고, 같은 지점을 3번 재서 중간값을 넣으세요.</p>
       </div>
     </details>
@@ -2623,9 +2622,9 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
     </div>
     <button class="chk odd" id="odd" aria-pressed="false">
       <span class="bx">✓</span>
-      <span class="t"><b>색이 이상해요</b><span>검거나 붉은 기가 돌아요</span></span>
+      <span class="t"><b>색이 평소와 달라요</b><span>검거나 붉은 기가 돌아요</span></span>
     </button>
-    <div class="warnbox" id="bloodwarn">검거나 붉은 변은 소화기 출혈 신호일 수 있어요. <b>사진을 찍어 병원에 보여주세요.</b> 이 앱은 진단하지 않습니다.</div>
+    <div class="warnbox" id="bloodwarn">검거나 붉은 변이 보이면 <b>사진을 찍어 동물병원에 보여 주세요.</b> 이 앱은 진단하지 않습니다.</div>
     <span class="poopt" id="poop-left" aria-hidden="true"></span>
     <div class="poopfoot"><button class="big ghost" id="poopundo">되돌리기</button><button class="big" id="poopclose">닫기</button></div>
   </div>
@@ -2775,7 +2774,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
     <b>이때도 경로와 꾹자리는 기록하지 않아요.</b></p>
     <div class="cities" id="cities"></div>
     <div class="field" style="margin-top:14px"><label for="c-xy">또는 좌표 직접 입력</label>
-      <input id="c-xy" placeholder="예: 37.5533, 127.0410" autocomplete="off">
+      <input id="c-xy" placeholder="예: 37.5665, 126.9780" autocomplete="off">
       <div class="hint">가장 정확해요. 지도 앱에서 지금 자리를 길게 눌러 좌표를 복사해 붙여넣으세요</div></div>
     <button class="big" id="c-xy-go">이 좌표 쓰기</button>
     <button class="big ghost" id="c-close" style="margin-top:8px">닫기</button>
@@ -2805,7 +2804,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
 
       <p class="tiernote" id="e-lock" style="display:none;margin:9px 0 0">
       핀을 옮긴 뒤라 자르기를 잠갔어요. 자르기부터 하고 핀을 옮기거나,
-      <b>되돌리기</b>를 누르면 다시 열립니다.</p>
+      <b>되돌리기</b>를 누르면 다시 열려요.</p>
 
       <div class="trim">
         <label for="e-a">시작 자르기 <span class="mono" id="e-alab">0%</span></label>
@@ -2855,7 +2854,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
   <div class="in">
     <div class="grab"></div>
     <h3 style="font-size:calc(19px*var(--fs,1));margin-bottom:4px" id="d-title">프로필</h3>
-    <div class="km-prof"><button type="button" class="km-ava" id="d-photo" aria-label="강아지 사진 고르기"><span id="d-ava"></span></button><div class="t"><b>강아지 사진</b><span><span class="sn">얼굴이 잘 보이는 사진 한&nbsp;장이면&nbsp;돼요.</span> <span class="sn">이 폰 안에만 저장돼요.</span></span><div class="row"><button type="button" id="d-photo-b">사진 넣기</button><button type="button" id="d-photo-x" hidden>지우기</button></div></div><input type="file" id="d-file" accept="image/*" hidden></div>
+    <div class="km-prof"><button type="button" class="km-ava" id="d-photo" aria-label="강아지 사진 고르기"><span id="d-ava"></span></button><div class="t"><b>강아지 사진</b><span><span class="sn">얼굴이 잘 보이는 사진 한&nbsp;장이면&nbsp;돼요.</span> <span class="sn">이 폰 안에만 저장해요.</span></span><div class="row"><button type="button" id="d-photo-b">사진 넣기</button><button type="button" id="d-photo-x" hidden>지우기</button></div></div><input type="file" id="d-file" accept="image/*" hidden></div>
     <details class="setd kcset" id="d-look">
       <summary><span>캐릭터 꾸미기<small>산책 화면의 강아지를 우리 아이처럼 바꿔요</small></span><i aria-hidden="true">›</i></summary>
       <div class="body">
@@ -2868,7 +2867,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
         <div class="srcq"><div class="lbl2">꼬리 털</div><div class="chips" id="k-fur" role="group" aria-label="꼬리 털"><button type="button" aria-pressed="false" data-v="full">풍성하게</button><button type="button" aria-pressed="false" data-v="mid">보통</button><button type="button" aria-pressed="false" data-v="thin">얇게</button></div></div>
         <div class="srcq"><div class="lbl2">몸통</div><div class="chips" id="k-waist" role="group" aria-label="몸통"><button type="button" aria-pressed="false" data-v="0">핫도그</button><button type="button" aria-pressed="false" data-v="1">허리 들어감</button></div></div>
         <button type="button" class="big ghost" id="k-reset" style="margin-top:16px">기본형으로</button>
-        <p class="kcnote">저장을 눌러야 바뀌어요. 이 폰 안에만 저장돼요.</p>
+        <p class="kcnote">저장을 눌러야 바뀌어요. 이 폰 안에만 저장해요.</p>
       </div>
     </details>
     <p class="tiernote" style="margin-bottom:13px">체중과 코 길이는 <b>위험 기준</b>을 정해요.
@@ -2881,7 +2880,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
     <button class="chk" id="d-brachy" aria-pressed="false">
       <span class="bx">✓</span>
       <span class="t"><b>코가 납작한 편이에요</b>
-      <span>퍼그, 불독, 시추처럼 코가 납작한 아이는 열사병 위험이 2.1배&nbsp;높아서 기준을 한&nbsp;단계 올려요.</span></span>
+      <span>퍼그, 불독, 시추처럼 코가 납작하면 더운 날 주의 안내를 한&nbsp;단계 일찍 보여 줘요.</span></span>
     </button>
     <div class="srcq potty" style="margin-top:13px">
       <div class="lbl2">배변은 어디서 해요? <span>선택</span></div>
@@ -2905,7 +2904,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
     <button class="chk" id="d-joint" aria-pressed="false">
       <span class="bx">✓</span>
       <span class="t"><b>다리·관절이 불편해요</b>
-      <span>짧게 나눠 걸으라는 안내가 붙어요</span></span>
+      <span>짧게 나눠 걷도록 안내해요</span></span>
     </button>
     <button class="big" id="d-save" style="margin-top:14px">저장</button>
     <button class="big ghost" id="d-close" style="margin-top:8px">닫기</button>
@@ -3094,7 +3093,7 @@ function nativeInit(){
 function notifAsk(cb){
   if(!NATIVE||!NP.LocalNotifications||S.notifAsked){if(cb)cb();return;}
   S.notifAsked=1;save();
-  toast("산책 중 기록 알림을 보이려고 알림을 물어요. 거절해도 기록은 돼요",4500);   // 12/9 R27: 묻기 전에 까닭 한 줄
+  toast("산책 중 알림줄에 '산책 기록 중'을 띄우려고 알림 권한을 물어요. 거절해도 기록은 돼요",4500);   // 12/9 R27: 묻기 전에 까닭 한 줄
   NP.LocalNotifications.requestPermissions().then(function(){if(cb)cb();},function(){if(cb)cb();});
 }
 
@@ -3317,7 +3316,7 @@ function alwaysAsk(){
 }
 
 /* ══ 베타 기록 ══════════════════════════════════════════════════
-   서버가 없으니 이 기기 안에서만 센다. 보낼 땐 사람이 '써 본 기록 보내기'(기록 탭의 설정과 백업, 시험용 도구)로 직접 보낸다.
+   서버가 없으니 이 기기 안에서만 센다. 보낼 땐 사람이 '써 본 기록 보내기'(기록 탭의 설정과 백업, 기록·측정 도구)로 직접 보낸다.
    세는 것: 산책당 탭 수(꾹·💩 기록 탭은 뺌), PWC 기록 열람·공유, 주머니 모드, 알게 된 곳. 위치는 안 센다. */
 function beta(k,n){S.beta=S.beta||{since:Date.now()};S.beta[k]=(S.beta[k]||0)+(n==null?1:n);}
 
@@ -3462,7 +3461,7 @@ function betaSend(){
   if(NATIVE&&NP.Share){NP.Share.share({title:"꾹꾹이 써 본 기록",text:t,dialogTitle:"써 본 기록 보내기"}).catch(function(){});return;}
   if(navigator.share){navigator.share({text:t}).catch(function(){});return;}
   if(navigator.clipboard&&navigator.clipboard.writeText)
-    navigator.clipboard.writeText(t).then(function(){toast("복사했어요 · 카톡에 붙여넣어 보내 주세요");},function(){toast("복사를 못 했어요");});
+    navigator.clipboard.writeText(t).then(function(){toast("복사했어요 · 카톡에 붙여넣어 보내 주세요");},function(){toast("복사하지 못했어요. 한 번 더 눌러 주세요");});
   else toast("이 브라우저에선 보낼 수 없어요");
 }
 
@@ -3687,7 +3686,7 @@ function whyPicked(x,all){
   var others=all.filter(function(y){return y.r.id!==x.r.id;});
   function best(f){return others.every(function(y){return f(x)>=f(y);});}
   if(x.pr!=null&&x.pr>=0.75&&best(function(y){return y.pr==null?0:y.pr;}))
-    return "이 길에서 똥이 제일 잘 나와요";
+    return "이 길에서 똥 기록이 가장 잦아요";
   if(x.sh>=0.5&&best(function(y){return y.sh;}))return "지금 그늘이 제일 많아요";
   if(best(function(y){return y.sp/y.km;})&&x.sp>=3)return "꾹자리가 촘촘한 길이에요";
   if(best(function(y){return -y.t;}))return "지금 바닥이 제일 시원해요";
@@ -3706,7 +3705,7 @@ function renderPick(){
   if(!all.length){
     if(S.routes.length){
       el.innerHTML='<div class="pick warn"><div class="k">오늘의 꾹꾹로</div>'+
-        '<div class="why" style="margin-top:8px">지금 자리에서 3km 안에 저장된 꾹꾹로가 없어요.<br>여기서 걷고 새로 만들면 됩니다.</div></div>';
+        '<div class="why" style="margin-top:8px">지금 자리에서 3km 안에 저장된 꾹꾹로가 없어요.<br>여기서 걷고 새로 만들면 돼요.</div></div>';
     } else el.innerHTML="";
     setStartBtn(false);return;
   }
@@ -3714,7 +3713,7 @@ function renderPick(){
   var x=all[0];
   if(x.score<=0){                                   // 전부 위험
     el.innerHTML='<div class="pick warn"><div class="k">오늘의 꾹꾹로</div>'+
-      '<div class="why" style="margin-top:8px">지금은 어느 길도 안전하지 않아요. 위 시각을 기다리세요.</div></div>';
+      '<div class="why" style="margin-top:8px">지금은 저장한 길 모두 걷기에 더울 것으로 보여요. 위 시각을 봐 주세요.</div></div>';
     setStartBtn(false);
     return;
   }
@@ -3723,7 +3722,7 @@ function renderPick(){
     '<div class="n">'+esc(x.r.name)+'<span>'+(x.far!=null?(x.far<100?'바로 여기':farLabel(x.far)+' 거리')+' · ':'')+x.km.toFixed(2)+'km</span></div>'+
     '<div class="why">'+whyPicked(x,all)+'</div>'+
     '<div class="meta">'+(x.alt<3?"해 없음":"그늘 "+Math.round(x.sh*100)+"%")+' · 노면 '+x.t+'°C'+
-      (x.pr!=null?', 똥 성공률 '+Math.round(x.pr*100)+'%':'')+
+      (x.pr!=null?', 똥 기록 '+Math.round(x.pr*100)+'%':'')+
       (x.sp?', 꾹자리 '+x.sp+'곳':'')+
       (all.length>1?'<br>내 꾹꾹로 '+all.length+'개 중에서 골랐어요':'')+
     '</div>'+
@@ -3819,9 +3818,9 @@ function renderWinter(c){
         '<li>다녀와서 귀 뒤, 겨드랑이, 발가락 사이를 훑어주세요</li>'+
         '<li>붙어 있으면 손으로 떼지 말고 핀셋으로 머리 쪽을 잡아 빼거나 병원으로</li>'+
       '</ul>'+
-      '<div class="why">SFTS(사람도 감염)는 4~11월에 몰립니다. 국내 실외견 440마리 조사에서 바베시아 양성은 5.2%였어요.<br>'+
+      '<div class="why">SFTS(사람도 감염)는 4~11월에 몰려요. 국내 실외견 440마리 조사에서 바베시아 양성은 5.2%였어요.<br>'+
       '질병관리청 참진드기 감시(2023), Suh 외 2017. "길 가운데로"는 미국 CDC 권고.'+
-      ' 위험 점수가 아니라 계절 안내입니다.</div>'+
+      ' 위험 점수가 아니라 계절 안내예요.</div>'+
       '</div>';
     return;
   }
@@ -3837,18 +3836,18 @@ function renderWinter(c){
       '<li>발가락 사이에 눈이 뭉치면 빼주세요</li>'+
       '<li>떨거나 발을 자꾸 들면 돌아오세요</li>'+
     '</ul>'+
-    '<div class="why"><b>겨울은 위험 점수를 매기지 않습니다.</b> 강아지가 몇 도부터 위험한지에 대한 '+
-    '숫자 근거를 찾지 못했어요. 수의사회 권고도 "추운 날"이라고만 합니다. '+
-    '없는 숫자를 만들지 않으려고 안내만 둡니다. 다만 한파특보 수준으로 추운 시간대(영하\u00a012도 이하)는 덜\u00a0걸어도 링이 차요. '+
+    '<div class="why"><b>겨울은 위험 점수를 매기지 않아요.</b> 강아지가 몇 도부터 위험한지에 대한 '+
+    '숫자 근거를 찾지 못했어요. 수의사회 권고도 "추운 날"이라고만 해요. '+
+    '없는 숫자를 만들지 않으려고 안내만 둬요. 다만 한파특보 수준으로 추운 시간대(영하\u00a012도 이하)는 덜\u00a0걸어도 링이 차요. '+
     '이\u00a0온도는 위험선이 아니라 기상청 한파주의보 기준을 빌린 값이에요.<br>'+
-    '소금 섭취 수치(체중 1kg에 2~3g부터 증상)는 Osweiler 외 2011과 머크 수의 매뉴얼 기준이고 동료심사 원저는 아닙니다.</div>'+
+    '소금 섭취 수치(체중 1kg에 2~3g부터 증상)는 Osweiler 외 2011과 머크 수의 매뉴얼 기준이고 동료심사 원저는 아니에요.</div>'+
     '</div>';
 }
 function renderTip(c){
   var t=$("l-tip"), d=S.dog||{};
   var msg=null;
   if(d.age!=null&&d.age>=12&&c.gHeat>=1){
-    msg="<b>"+d.age+"살</b>이면 더운 날 <b>세워두는 것</b>이 걷는 것보다 위험해요 · 그늘 없는 데 묶어두거나 차에 두지 마세요";
+    msg="<b>"+d.age+"살</b>이면 더운 날 <b>그늘 없는 데 묶어두거나 차에 두지 마세요</b>";
   } else if(d.joint){
     msg="다리가 불편하면 한 번에 길게보다 <b>짧게 여러 번</b>이 좋아요";
   }
@@ -4016,7 +4015,7 @@ function renderHomeIn(){
     $("l-tip").style.display="none"; $("wintercard").innerHTML="";
     $("sig").style.display="";
     $("pickcard").innerHTML="";setStartBtn(false);
-    $("homenote").innerHTML='<span class="sn">위치 없이도 꾹·똥 기록은 됩니다.</span> <span class="sn">나가기 전에 <b>손등을 바닥에 5초</b>\u00a0대보세요.</span>';
+    $("homenote").innerHTML='<span class="sn">위치 없이도 꾹·똥 기록은 할 수 있어요.</span> <span class="sn">나가기 전에 <b>손등을 바닥에 5초</b>\u00a0대보세요.</span>';
     return;
   }
   var d=new Date(),now=d.getHours(),c=gradeAt(d,now);
@@ -4048,7 +4047,7 @@ function renderHomeIn(){
     if(sc>bs){bs=sc;best=hh;bestTm=tm;}
   }
   if(c.g>0&&safeFrom!=null){when.style.display="";
-    when.innerHTML=(safeTm?"내일 ":"")+"<b>"+safeFrom+"시</b>부터 괜찮아져요";}
+    when.innerHTML=(safeTm?"내일 ":"")+"<b>"+safeFrom+"시</b>부터 덜 더울 것으로 보여요";}
   else if(c.g===0&&best!=null&&bs>0&&!bestTm&&c.sun>=pawTh().warn-6){when.style.display="";   // 지금 안전하면 내일 시간은 권하지 않고, 바닥이 선선하면 오늘 다른 시간도 권하지 않는다
     when.innerHTML="더 좋은 시간은 "+(bestTm?"내일 ":"")+"<b>"+best+"시</b>예요";}
   else when.style.display="none";
@@ -4068,7 +4067,7 @@ function renderHomeIn(){
   $("sig").style.display=c.g>0?"":"none";
   renderPick();
   $("homenote").innerHTML=(S.manual
-      ? "<b>"+esc(S.manual.label||"직접 넣은 좌표")+"</b> 기준이에요(GPS 아님). 경로와 꾹자리는 기록되지 않아요. "+
+      ? "<b>"+esc(S.manual.label||"직접 넣은 좌표")+"</b> 기준이에요(GPS 아님). 경로와 꾹자리는 기록하지 않아요. "+
         "<b id=\"chgloc\" style=\"cursor:pointer;text-decoration:underline\">동네 바꾸기</b> · "+
         "<b id=\"regps\" style=\"cursor:pointer;text-decoration:underline\">GPS 다시</b><br>"
       : "")+
@@ -4095,15 +4094,25 @@ function dist(a,b){var R=6371000,p=Math.PI/180;
   return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
 var LOCERR=null;   // 왜 위치를 못 받았는지
 var LOCWAIT=false;  // 0.5.0: 위치를 받아오는 중(앱을 열 때, 위치 허용하기를 눌렀을 때). 이 동안 홈 카드는 '확인 중'이다
+/* 위치를 못 받은 까닭을 사람 말과 할 일로. LOCERR 값(시험이 보는 값)은 그대로 두고 괄호에 붙인다 */
+function locWhy(e){
+  return /권한 거부/.test(e)?["위치 권한이 꺼져 있어요","설정에서 켜거나 동네를 직접 골라 주세요"]
+    : /못 잡음/.test(e)?["위치를 잡지 못했어요","하늘이 보이는 곳에서 다시 눌러 주세요"]
+    : /시간 초과|아직 못 받음/.test(e)?["위치를 받는 데 오래 걸렸어요","다시 눌러 주세요"]
+    : /응답 없음/.test(e)?["브라우저가 위치에 답하지 않았어요","동네를 직접 골라 주세요"]
+    : /기능 없음/.test(e)?["이 기기에서 위치 기능을 찾지 못했어요","동네를 직접 골라 주세요"]
+    : [e,"다시 눌러 주세요"];
+}
 function diagText(){
-  if(IOS)return (LOCERR||"위치를 아직 못 받았어요")+" · 설정의 꾹꾹이에서 위치를 '앱을 사용하는 동안'으로 골라 주세요";
+  if(IOS){ var iw=LOCERR?locWhy(LOCERR):["위치를 아직 못 받았어요",""];
+    return iw[0]+" · "+((!LOCERR||/권한 거부/.test(LOCERR))?"설정의 꾹꾹이에서 위치를 '앱을 사용하는 동안'으로 골라 주세요":iw[1])+(LOCERR&&iw[0]!==LOCERR?" ("+LOCERR+")":""); }
   var inIframe=false; try{inIframe=(window.self!==window.top);}catch(e){inIframe=true;}
   var parts=[];
   parts.push(inIframe?"이 앱이 다른 페이지 안에 들어가 있어요(iframe)":"단독 페이지");
   parts.push(window.isSecureContext?"보안 연결 OK":"보안 연결 아님");
   if(!navigator.geolocation)parts.push("이 브라우저에 위치 기능 없음");
-  if(LOCERR)parts.push(LOCERR);
-  if(inIframe)parts.push("→ 이 경우 아이폰 설정을 켜도 위치가 전달되지 않습니다");
+  if(LOCERR){ var lw=locWhy(LOCERR); parts.push(lw[0]+(lw[1]?". "+lw[1]:"")+(lw[0]!==LOCERR?" ("+LOCERR+")":"")); }
+  if(inIframe)parts.push("→ 이 경우 아이폰 설정을 켜도 위치가 전달되지 않아요");
   return parts.join(" · ");
 }
 /* 아이폰 앱: 위치 한 점을 플러그인으로 받는다. 권한 창은 '앱을 사용하는 동안' 하나만 뜬다.
@@ -4176,7 +4185,7 @@ function checkDog(){
     var th=c==="small"?{w:48,d:54}:c==="large"?{w:44,d:50}:{w:46,d:52};
     var br=$("f-brachy").getAttribute("aria-pressed")==="true";
     $("sizehint").innerHTML="<b>"+nm+"</b> · <span class=\"bnb\">바닥 "+th.w+"°C부터 주의,</span> <span class=\"bnb\">"+th.d+"°C부터 위험</span>"+
-      ((br||kg>=50)?"<br>열사병 기준을 한 단계 올렸어요":"");
+      ((br||kg>=50)?"<br>더운 날 주의 안내를 한 단계 일찍 보여 줘요":"");
   }
 }
 $("f-name").addEventListener("input",checkDog);
@@ -4191,9 +4200,9 @@ $("f-joint").addEventListener("click",function(){
 $("f-age").addEventListener("input",function(){
   var a=parseInt(this.value,10);
   $("agehint").innerHTML = (a>=12)
-    ? "<b>"+a+"살</b> · 더운 날 <b>그늘 없는 곳에 묶어두거나 차에 두는 것</b>을 더 세게 말립니다.<br>"+
-      "산책 자체는 오히려 어린 강아지보다 위험이 낮게 나와요. 그래서 산책량은 깎지 않아요."
-    : '<span class="sn">12살이 넘으면 <b>더운 날 밖에 세워두는\u00a0것</b>에\u00a0대한 경고가 세져요.</span> <span class="sn">산책량을 깎지는\u00a0않아요.</span>';
+    ? "<b>"+a+"살</b> · 더운 날 <b>그늘 없는 곳에 묶어두거나 차에 두지 않도록</b> 홈에서 알려 드려요.<br>"+
+      "나이만으로 산책량을 줄이지는 않아요."
+    : '<span class="sn">12살이 넘으면 <b>더운 날 밖에 세워두지 않도록</b> 홈에서 알려 드려요.</span> <span class="sn">산책량을 깎지는\u00a0않아요.</span>';
 });
 $("dogNext").addEventListener("click",function(){
   var a=parseInt($("f-age").value,10);
@@ -4405,8 +4414,8 @@ function liveExpire(lw){
   var at=new Date(last),hh=at.getHours(),
       whenTxt=(at.toDateString()===new Date().toDateString()?"":(at.getMonth()+1)+"월 "+at.getDate()+"일 ")+(hh<12?"오전 ":"오후 ")+((hh%12)||12)+":"+pad(at.getMinutes());
   setTimeout(function(){
-    if(any)toast("지난 산책은 마지막 기록 시각("+whenTxt+")에 끝난 걸로 저장했어요. 끝내기를 제때 눌러 주시면 꾹게이지가 더 정확해져요.",7000);
-    else toast("끝내기를 못 누른 빈 산책을 정리했어요",2500);
+    if(any)toast("지난 산책은 마지막 기록 시각("+whenTxt+")에 끝난 걸로 저장했어요.",7000);
+    else toast("기록이 없는 산책을 정리했어요",2500);
   },900);
 }
 function enterMain(){
@@ -4556,14 +4565,14 @@ function gaugeDetail(w){
   var sc=Math.round(parts.reduce(function(a,b){return a+b.r;},0)/parts.length*100);
   if(hl===2&&((w.kkuks||[]).length>0||(w.poops||[]).length>0))sc=100;   // 고침 5: 쉬만 등급은 꾹이나 똥이 있으면 다 찬다. 없으면 보통 날 계산 그대로
   /* 0.4.3 문구: 평소와 똑같이 걸어도 100점이라 예전엔 '넉넉'이 떴다. 항목을 1.5배에서 자른 평균이
-     1.10 이상이고 점수도 100일 때만 '넉넉', 아니면 '평소만큼'(11/5 꾹게이지 회의와 Codex 비교 검토) */
+     1.10 이상이고 점수도 100일 때만 '넉넉', 아니면 '평소만큼'(11/5 꾹게이지 회의와 Codex 비교 검토). 85~99는 '거의 평소만큼'(06 12/10 C15) */
   var avgRaw=raw.reduce(function(a,b){return a+b;},0)/raw.length;
   return {ready:true,score:Math.max(0,Math.min(100,sc)),parts:parts,avgRaw:avgRaw,B:B,slot:slot,hard:hl,
     bonusPoop:!B.poopCounts&&(w.poops||[]).length>0, bonusSpot:!!w.newSpot};
 }
 function gmsgOf(t,gd){var n=S.dog?S.dog.name:"우리 아이";
   if(gd&&gd.hard&&t>=85&&!(t>=100&&gd.avgRaw>=1.10))return "이 산책 몫은 다 채웠어요";   // 고침 5: 줄어든 몫을 채운 것이라 '평소만큼'이라고 하지 않는다
-  return (t>=100&&gd&&gd.avgRaw>=1.10)?"평소보다 넉넉했어요":t>=85?"평소만큼 했어요":t>=60?"평소에 가까워요":   // 고침 19(P01 11/14): 재촉하던 물음 대신 평소에 견준 말
+  return (t>=100&&gd&&gd.avgRaw>=1.10)?"평소보다 넉넉했어요":t>=100?"평소만큼 했어요":t>=85?"거의 평소만큼 했어요":t>=60?"평소에 가까워요":   // 고침 19(P01 11/14): 재촉하던 물음 대신 평소에 견준 말
          t>=30?n+" 아직 안 끝났대요":"이제 막 나왔네요";}
 /* 고침 19(P01 11/14 "평가받는 느낌", 06 "그래 좋아"): 산책 중 꾹게이지가 100인 채로 10분이 지나면 이제 쉬어도 된다고 말한다.
    10분은 저희가 정한 값이다 [가정]. 숫자와 계산은 그대로이고 기록에는 아무것도 남기지 않는다(앱을 다시 켜거나 이어 걸으면 새로 센다) */
@@ -4965,7 +4974,8 @@ function dayMsg(D){
   // 고침 4: 평소보다 적게 나간 날은 링이 덜 차도 걸은 양은 평소만큼일 수 있다. 그럴 때는 양을 따로 말한다(넉넉 판정과 같은 avgRaw).
   // 말은 "오늘 평소만큼 했어요"보다 길지 않게 쓴다(360px 폰에서 줄이 넘어가면 카드가 길어져 스크롤이 생긴다)
   if(D.usual&&D.outs<D.usual&&D.avgRaw>=0.85)return D.avgRaw>=1.10?"양은 평소보다 많아요":"양은 평소만큼이에요";
-  if(D.score>=85)return "오늘 평소만큼 했어요";
+  if(D.score>=100)return "오늘 평소만큼 했어요";
+  if(D.score>=85)return "거의 평소만큼 했어요";   // 06 12/10 C15: 85~99는 '거의'. '오늘'을 붙이면 390px에서도 두 줄이 되어 카드가 길어진다(위 주석)
   if(D.score>=50)return "오늘 평소의 절반은 넘었어요";
   return "오늘은 가볍게 걸었어요";
 }
@@ -5446,7 +5456,7 @@ var TIPS=[
   {id:"greet",        t:"2시간 만에 돌아와도 30분 때보다 더 반겨요"},              // Rehn, Keeling 2011 (12마리)
   {id:"sniff-rate",   t:"냄새 맡을 땐 1초에 4~7번 킁킁해요"},                     // Craven, Paterson, Settles 2010 J R Soc Interface (7마리 모두 4~7Hz), 12/9 06
   {id:"warm-sense",   t:"강아지는 약한 온기도 알아챌 수 있어요"},                  // Bálint 외 2020 Sci Rep (훈련 3마리, 뇌영상 13마리. 코끝으로 느낀다는 건 논문의 가설이라 빼고 씀), 12/9 06
-  {id:"sleep-breath", t:"잘 때 숨은 1분에 13번쯤이 보통이에요"},                   // Rishniw 외 2012 (114마리)
+  {id:"sleep-breath", t:"잘 때 숨은 1분에 평균 13번이었어요"},                   // Rishniw 외 2012 (114마리)
   {id:"dust-vet",     t:"먼지가 많은 주엔 동물병원 방문이 늘어요"},                // Jarvis 외 2025 (영국 방문 약 700만 건)
   {id:"tick-grass",   t:"진드기의 절반은 풀밭에서 잡혀요", m:[4,11]},              // 질병관리청 2023년 참진드기 감시 (초지 48.2%)
   {id:"winter-less",  t:"겨울엔 강아지도 봄보다 덜 움직여요", m:[12,2]},           // O'Rourke 외 2025 (28,562마리, 봄 44.1분과 겨울 41.6분)
@@ -5786,10 +5796,10 @@ $("b-poop").addEventListener("click",function(e){
   poopOpen(rec);
 });
 /* 고침 19 보완(11/18 다시 검토, P1): 같은 자리를 빠르게 두 번 누른 둘째 누름 거르기.
-   첫 누름으로 창이 뜨거나 닫히면 둘째 누름이 그 자리에 새로 온 단추에 떨어졌다. 칩이나 알림의 고치기를 두 번 → 창의 단단, 색이 이상해요(고르지 않은 값이 저장돼
+   첫 누름으로 창이 뜨거나 닫히면 둘째 누름이 그 자리에 새로 온 단추에 떨어졌다. 칩이나 알림의 고치기를 두 번 → 창의 단단, 색이 평소와 달라요(고르지 않은 값이 저장돼
    묽은 변 경고가 달라진다). 좁은 폰에서 똥 단추를 두 번 → 창의 되돌리기(방금 기록이 지워짐). 닫기나 되돌리기를 두 번 → 아래의 꾹, 똥 단추(기록이 하나 생김).
    창을 열거나 닫은 손가락 누름의 자리를 적어 두고(tapMark), 그 자리에서 40px 안에 다시 온 손가락 누름을 받지 않는다(tapEcho). 창(#sheet, body 바로 아래)에서는 0.7초,
-   산책 화면(#v-walk)에서는 0.4초(창이 닫히면 아래 단추가 바로 보여서, 0.5초 뒤 일부러 누른 것까지 삼키지 않게 짧다). 색이 이상해요도 0.4초로 적는다(안내 글이 펼쳐지고 접히며 단추가 움직인다).
+   산책 화면(#v-walk)에서는 0.4초(창이 닫히면 아래 단추가 바로 보여서, 0.5초 뒤 일부러 누른 것까지 삼키지 않게 짧다). 색이 평소와 달라요도 0.4초로 적는다(안내 글이 펼쳐지고 접히며 단추가 움직인다).
    다른 자리의 누름은 바로 받고, 받은 누름이 단추에 닿았으면 적어 둔 자리를 지운다(tapUse: 일부러 다른 단추를 누른 뒤에는 처음 자리도 바로 눌린다. 글이나 빈 곳을 스친 누름은 지우지 않는다).
    글쇠로 누른 것, 앱이 대신 누른 것(뒤로 가기), 자리를 알 수 없는 누름(좌표 0,0)은 적지도 거르지도 지우지도 않는다. 시간은 폰 시계와 상관없는 값으로 잰다 */
 function monoNow(){ try{ return performance.now(); }catch(e){ return Date.now(); } }
@@ -5898,14 +5908,14 @@ function renderWalks(){
     rows.push('<div class="row"><div class="ic g">'+({morning:IC.sunrise,day:IC.sun,evening:IC.moon})[sl]+'</div>'+
       '<div class="tx"><div class="a">'+SLOTS[sl]+' 산책</div><div class="b">'+
       (B.ready? (B.dist/1000).toFixed(2)+'km, 꾹 '+(Math.round(B.kkuk*10)/10)+'회, 멈춤 '+ms2t(B.sniff)+
-                (B.poopCounts?' · 똥 채점':' · 똥 보너스')
+                (B.poopCounts?' · 똥 포함':' · 똥 보너스')
               : '기준 학습 중')+
       '</div></div><div class="rt">'+B.n+'회</div></div>');
   });
   bc.innerHTML = rows.length
     ? rows.join("")+
       '<div class="src" style="margin-top:9px"><span class="sn">꾹게이지 100점은 <b>'+esc(kmJosa(S.dog&&S.dog.name?S.dog.name:"우리 아이","이","가"))+
-      ' 그 시간대에 평소 하던\u00a0만큼</b>이에요.</span> <span class="sn">논문 배점이 아니라 자기 기록이 기준입니다.</span><br>'+
+      ' 그 시간대에 평소 하던\u00a0만큼</b>이에요.</span> <span class="sn">논문 배점이 아니라 자기 기록이 기준이에요.</span><br>'+
       '<span class="sn">처음 3번은 몸무게와 나이로 만든 임시 기준과 섞어요.</span> <span class="sn">똥은 배변 습관이 밖에서만이면 넣고 주로 집 안이면 빼요.</span> <span class="sn">그 밖에는 평소 절반 이상 싸는 시간대에만 넣어요.</span></div>'
     : '';
   // 고침 18: '내 기준선' 카드를 '{이름}의 평소 산책'으로 접어 목록 아래에 둔다. 기록이 없으면 칸을 숨긴다. 이름은 글자로만 넣는다
@@ -5972,8 +5982,8 @@ function renderPoop(){
   var run=0;for(var i=0;i<all.length;i++){if(!firmKnown(all[i]))continue;if(all[i].f<=2)run++;else break;}   // 2=묽음(4 단단, 3 보통). 굳기 미확인은 건너뛴다
   var odd=all.slice(0,5).filter(function(p){return p.odd;}).length;
   var note="";
-  if(run>=3)note='<span style="color:var(--clay)">묽은 변이 '+run+'회 연속이에요. 병원에 한번 보여주세요.</span>';
-  else if(odd)note='<span style="color:var(--clay)">최근 5회 중 '+odd+'번 색이 이상했어요.</span>';
+  if(run>=3)note='<span style="color:var(--clay)">묽은 변이 '+run+'회 연속이에요. 동물병원에 한번 보여 주세요.</span>';
+  else if(odd)note='<span style="color:var(--clay)">최근 5회 중 '+odd+'번 색이 평소와 달랐어요.</span>';
   else if(all.length){ var av=firmAvg(all.slice(0,14)); note='최근 '+Math.min(14,all.length)+'회 · '+(av?'평균 굳기 '+av:'굳기 미확인'); }
   $("firmnote").innerHTML=note;
   compassRose();
@@ -6058,7 +6068,7 @@ function openWalk(id){
   function del(key,i,nm){ var it=(w[key]||[])[i]; return '<button type="button" class="wdel" data-dk="'+key+'" data-di="'+i+'" data-dt="'+(it&&it.t!=null?it.t:'')+'" aria-label="'+nm+' '+(i+1)+'번째 기록 지우기">지우기</button>'; }
   body+=sec('똥 '+ps.length+'회',ps,function(x,i){var kn=firmKnown(x), f=kn?(FIRM[x.f]||FIRM[3]):{n:'굳기 미확인'};   // 0.5.2: 위젯과 카드 똥
     return '<div class="row"><div class="ic k-poop">'+(kn?(IC['firm'+x.f]||IC.firm3):IC.poop)+'</div><div class="tx"><div class="a">'+f.n+
-      (x.odd?' · <span style="color:var(--clay)">색 이상</span>':'')+'</div><div class="b">'+(x.col?'수거 완료':'수거 안 함')+'</div></div>'+
+      (x.odd?' · <span style="color:var(--clay)">색 다름</span>':'')+'</div><div class="b">'+(x.col?'수거 완료':'수거 안 함')+'</div></div>'+
       '<div class="rt">'+hm(x.t)+'</div>'+del('poops',i,'똥')+'</div>';});
   if(ns)body+=sec('킁킁 '+ns.length+'곳',ns,function(k,i){
     return '<div class="row"><div class="ic k-sniff">'+IC.nose+'</div><div class="tx"><div class="a">'+(i+1)+'번째</div><div class="b">산책 '+Math.max(0,Math.round((k.t-w.start)/60000))+'분째</div></div><div class="rt">'+hm(k.t)+'</div>'+del('sniffs',i,'킁킁')+'</div>';});
@@ -6128,7 +6138,7 @@ function wDelOne(id,key,i,t){
     fs.o=o; S.spots.splice(Math.min(fs.j,S.spots.length),0,o); }
   if(save()===false){   // 저장이 안 되면 지우지 않은 것으로 돌린다(지운 것처럼 보였다가 다시 나타나지 않게)
     w[key].splice(i,0,rec); spBack(); w.gauge=keep.g; w.newSpot=keep.n;
-    toast("저장 못 해서 지우지 않았어요"); return; }
+    toast("저장하지 못해서 지우지 않았어요. 폰의 빈 공간을 확인해 주세요"); return; }
   wAfter(w);
   var nm={kkuks:"꾹",sniffs:"킁킁",poops:"똥"}[key];
   wUndoShow(key,nm+" "+(i+1)+"번째 기록을 지웠어요",function(){
@@ -6187,9 +6197,9 @@ $("cities").addEventListener("click",function(e){
 });
 $("c-xy-go").addEventListener("click",function(){
   var m=($("c-xy").value||"").match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);
-  if(!m){toast("37.5533, 127.0410 처럼 넣어주세요");return;}
+  if(!m){toast("37.5665, 126.9780 처럼 넣어 주세요");return;}
   var la=+m[1],ln=+m[2];
-  if(la<-90||la>90||ln<-180||ln>180){toast("좌표 범위를 벗어났어요");return;}
+  if(la<-90||la>90||ln<-180||ln>180){toast("좌표를 다시 봐 주세요. 37.5665, 126.9780 처럼 넣어요");return;}
   applyManual(la,ln,null);
 });
 $("c-close").addEventListener("click",function(){$("csheet").classList.remove("on");});
@@ -6289,7 +6299,7 @@ function drawMap(){
     });
     mk.on("click",function(){
       if(ETOOL!=="del")return;
-      if(E.edit.length<=3){toast("점이 너무 적어요");return;}
+      if(E.edit.length<=3){toast("점이 모자라서 더 지울 수 없어요");return;}
       E.edit.splice(i,1); markEdited(); drawEditor();
     });
     MMARK.push(mk);
@@ -6405,7 +6415,7 @@ $("e-close").addEventListener("click",function(){$("esheet").classList.remove("o
 $("esheet").addEventListener("click",function(e){if(e.target===this)this.classList.remove("on");});
 $("e-save").addEventListener("click",function(){
   var keep=ePts();
-  if(keep.length<4){toast("너무 많이 잘랐어요");return;}
+  if(keep.length<4){toast("남은 점이 모자라요. 덜 잘라 주세요");return;}
   var nm=($("e-name").value.trim()||routeName()).slice(0,20);
   var used={};S.routes.forEach(function(r){used[r.name]=1;});
   if(used[nm]){for(var i=2;i<50;i++)if(!used[nm+" "+i]){nm=nm+" "+i;break;}}
@@ -6413,7 +6423,7 @@ $("e-save").addEventListener("click",function(){
   S.routes.unshift({id:id,name:nm,pts:keep,segs:segsOf(keep),dist:pathLen(keep),from:E.walk});
   S.routes=S.routes.slice(0,12);
   if($("e-main").getAttribute("aria-pressed")==="true")S.mainRoute=id;
-  if(!save()){toast("저장 공간이 꽉 찼어요");return;}
+  if(!save()){toast("저장하지 못했어요. 폰의 빈 공간을 확인해 주세요");return;}
   $("esheet").classList.remove("on");
   $("e-main").setAttribute("aria-pressed","false");
   renderLog();renderHome();
@@ -6458,8 +6468,8 @@ $("r-del").addEventListener("click",function(){
 function dAgeHint(){
   var a=parseInt($("d-age").value,10);
   $("d-agehint").innerHTML=(a>=12)
-    ? "<b>"+a+"살</b> · 더운 날 <b>세워두지 말라</b>는 줄이 홈에 붙어요. 산책량은 깎지 않아요."
-    : "12살이 넘으면 홈에 안내 한 줄이 붙어요. 그 밖에는 아무것도 바뀌지 않아요.";
+    ? "<b>"+a+"살</b> · 더운 날 <b>세워두지 않도록</b> 홈에서 알려 드려요. 나이만으로 산책량을 줄이지는 않아요."
+    : "12살이 넘으면 홈에서 안내 한 줄을 보여 줘요. 그 밖에는 아무것도 바뀌지 않아요.";
 }
 function dSizeHint(){
   var kg=parseFloat($("d-weight").value);
@@ -6468,7 +6478,7 @@ function dSizeHint(){
   var th=cl==="small"?{w:48,d:54}:cl==="large"?{w:44,d:50}:{w:46,d:52};
   var br=$("d-brachy").getAttribute("aria-pressed")==="true";
   $("d-sizehint").innerHTML="<b>"+nm+"</b> · <span class=\"bnb\">바닥 "+th.w+"°C부터 주의,</span> <span class=\"bnb\">"+th.d+"°C부터 위험</span>"+
-    ((br||kg>=50)?"<br>열사병 기준을 한 단계 올렸어요":"");
+    ((br||kg>=50)?"<br>더운 날 주의 안내를 한 단계 일찍 보여 줘요":"");
 }
 function openProfile(){
   var d=S.dog||{};
@@ -6496,7 +6506,7 @@ $("d-close").addEventListener("click",function(){$("dsheet").classList.remove("o
 $("dsheet").addEventListener("click",function(e){if(e.target===this)this.classList.remove("on");});
 $("d-save").addEventListener("click",function(){
   var nm=$("d-name").value.trim(), kg=parseFloat($("d-weight").value), a=parseInt($("d-age").value,10);
-  if(!nm||!(kg>0)){toast("이름과 체중은 있어야 해요");return;}
+  if(!nm||!(kg>0)){toast("강아지 이름과 체중을 넣어 주세요");return;}
   var before=S.dog?JSON.parse(JSON.stringify(S.dog)):null;
   if(!S.dog)S.dog={ava:"🐕"};
   S.dog.name=nm.slice(0,12); S.dog.kg=kg;
@@ -6538,7 +6548,7 @@ function renderParty(){
 $("p-like").addEventListener("click",function(){
   var on=!S.partyLike; S.partyLike=on?Date.now():null;
   hk("party_interest",{on:on});
-  if(!save())toast("저장 공간이 꽉 찼어요");
+  if(!save())toast("저장하지 못했어요. 폰의 빈 공간을 확인해 주세요");
   else if(on)toast("관심 고마워요");
   renderParty();
 });
@@ -6585,20 +6595,20 @@ function renderCalib(){
     : "위치·날씨를 먼저 받아야 해요";
   var f=calFit(), other=S.cal.length-f.n;
   if(!S.cal.length){
-    $("c-fit").innerHTML="아직 기록이 없어요. 같은 코스에서 <b>시간대를 바꿔가며 8~15번</b> 재면 계수가 잡힙니다.";
+    $("c-fit").innerHTML="아직 기록이 없어요. 같은 코스에서 <b>시간대를 바꿔가며 8~15번</b> 재면 보정값을 셈해요.";
   } else if(!f.ready){
-    $("c-fit").innerHTML="아스팔트, 양지, 낮 기록 <b>"+f.n+"</b>개. 최소 3개는 있어야 계수가 나와요"+
-      (other?"<br><span style=\"opacity:.7\">그 밖의 기록 "+other+"개는 적합에서 뺐어요(아스팔트, 양지, 낮만 씁니다)</span>":"");
+    $("c-fit").innerHTML="아스팔트, 양지, 낮 기록 <b>"+f.n+"</b>개. 최소 3개는 있어야 보정값이 나와요"+
+      (other?"<br><span style=\"opacity:.7\">그 밖의 기록 "+other+"개는 셈에서 뺐어요(아스팔트, 양지, 낮만 써요)</span>":"");
   } else {
     var better=f.mae<f.maeNow;
     $("c-fit").innerHTML=
-      "아스팔트, 양지, 낮 기록 <b>"+f.n+"</b>개 → 내 동네 계수 <b>K = "+f.k.toFixed(4)+"</b>"+
-      "<br>평균 오차, 새 계수 <b>"+f.mae.toFixed(1)+"°C</b> · 지금 쓰는 계수("+K_ROAD.toFixed(4)+") <b>"+f.maeNow.toFixed(1)+"°C</b>"+
+      "아스팔트, 양지, 낮 기록 <b>"+f.n+"</b>개 → 내 동네 보정값 <b>K = "+f.k.toFixed(4)+"</b>"+
+      "<br>평균 오차, 새 보정값 <b>"+f.mae.toFixed(1)+"°C</b> · 지금 쓰는 보정값("+K_ROAD.toFixed(4)+") <b>"+f.maeNow.toFixed(1)+"°C</b>"+
       "<br><span style=\"opacity:.8\">"+
-      (f.n<8 ? "8개는 넘겨야 믿을 만해요. 지금 적용하면 몇 번의 우연에 끌려갑니다."
-             : better ? "새 계수가 더 잘 맞아요. 적용해도 됩니다."
-                      : "새 계수가 더 낫지 않아요. 지금 값을 그대로 두세요.")+"</span>"+
-      (other?"<br><span style=\"opacity:.7\">그 밖의 기록 "+other+"개는 적합에서 뺐어요</span>":"");
+      (f.n<8 ? "8개는 넘겨야 믿을 만해요. 지금 적용하면 몇 번의 우연에 끌려가요."
+             : better ? "새 보정값이 더 잘 맞아요. 적용해도 돼요."
+                      : "새 보정값이 더 낫지 않아요. 지금 값을 그대로 두세요.")+"</span>"+
+      (other?"<br><span style=\"opacity:.7\">그 밖의 기록 "+other+"개는 셈에서 뺐어요</span>":"");
   }
 }
 press($("c-surf"),function(b){CSURF=b.dataset.v;});
@@ -6611,7 +6621,7 @@ $("c-add").addEventListener("click",function(){
   if(!now){toast("위치·날씨를 먼저 받아야 해요");return;}
   S.cal.push({t:now.t,air:now.air,sw:now.sw,wind:now.wind,surf:CSURF,sun:CSUN,meas:v});
   S.cal=S.cal.slice(-200);
-  if(!save()){toast("저장 공간이 꽉 찼어요");return;}
+  if(!save()){toast("저장하지 못했어요. 폰의 빈 공간을 확인해 주세요");return;}
   $("c-val").value="";
   renderCalib();
   toast(SURFN[CSURF]+"·"+(CSUN==="sun"?"양지":"그늘")+" "+v+"°C 기록 ("+S.cal.length+"개)");
@@ -6619,8 +6629,8 @@ $("c-add").addEventListener("click",function(){
 $("c-apply").addEventListener("click",function(){
   var f=calFit();
   if(!f.ready){toast("아스팔트, 양지, 낮 기록이 3개는 있어야 해요");return;}
-  if(f.n<8&&!confirm("기록이 "+f.n+"개예요. 8개는 넘겨야 믿을 만합니다. 그래도 적용할까요?"))return;
-  if(!(f.k>0.005&&f.k<0.12)){toast("계수가 상식 밖이에요 ("+f.k.toFixed(4)+") · 재보세요");return;}
+  if(f.n<8&&!confirm("기록이 "+f.n+"개예요. 8개는 넘겨야 믿을 만해요. 그래도 적용할까요?"))return;
+  if(!(f.k>0.005&&f.k<0.12)){toast("보정값이 쓸 수 있는 범위를 벗어났어요("+f.k.toFixed(4)+"). 다시 재 주세요");return;}
   S.K=f.k;K_ROAD=f.k;save();
   renderCalib();renderHome();
   toast("K = "+f.k.toFixed(4)+" 적용했어요");
@@ -6634,7 +6644,7 @@ $("c-csv").addEventListener("click",function(){
   var t=[head].concat(rows).join("\n");
   if(navigator.clipboard&&navigator.clipboard.writeText)
     navigator.clipboard.writeText(t).then(function(){toast("CSV "+S.cal.length+"줄 복사했어요");},
-                                          function(){toast("복사 실패");});
+                                          function(){toast("복사하지 못했어요. 한 번 더 눌러 주세요");});
   else toast("이 브라우저는 복사를 지원하지 않아요");
 });
 $("c-undo").addEventListener("click",function(){
@@ -6643,7 +6653,7 @@ $("c-undo").addEventListener("click",function(){
 });
 $("c-clear").addEventListener("click",function(){
   if(!S.cal.length){toast("지울 게 없어요");return;}
-  if(!confirm("실측 기록 "+S.cal.length+"개를 전부 지울까요? 적용한 계수는 그대로 남습니다."))return;
+  if(!confirm("실측 기록 "+S.cal.length+"개를 전부 지울까요? 적용한 보정값은 그대로 남아요."))return;
   S.cal=[];save();renderCalib();toast("실측 기록을 비웠어요");
 });
 
@@ -6670,7 +6680,7 @@ function srrHist(){
       return '<div title="'+r.rpm+'회" style="flex:1;height:'+pct+'%;border-radius:4px 4px 2px 2px;background:'+c+'"></div>';
     }).join("")+'</div>'+
     '<div class="src" style="margin-top:5px">최근 '+xs.length+'회 · 마지막 <b>'+
-    xs[xs.length-1].rpm+'회/분</b> · <span style="color:var(--moss)">초록 25 이하</span>, <span style="color:var(--amber)">노랑 25 초과</span></div>';
+    xs[xs.length-1].rpm+'회/분</b> · <span style="color:var(--amber)">노랑은 25회를 넘은 기록이에요</span></div>';
 }
 $("srr-tap").addEventListener("click",function(){
   var btn=this;
@@ -6686,12 +6696,12 @@ $("srr-tap").addEventListener("click",function(){
         SRRrun=null;
         btn.textContent="숨 세기 시작 (30초)";
         $("srr-live").style.display="none";
-        if(rpm<4){$("srr-result").innerHTML="탭이 너무 적어요. 깊이 잠들었을 때 다시 재보세요";return;}
+        if(rpm<4){$("srr-result").innerHTML="누른 횟수가 모자라요. 깊이 잠들었을 때 다시 세어 주세요";return;}
         S.srr.push({t:Date.now(),rpm:rpm}); S.srr=S.srr.slice(-60); save();
         var over=S.srr.slice(-2).filter(function(r){return r.rpm>25;}).length;
         $("srr-result").innerHTML="<b>"+rpm+"회/분</b> · "+
-          (rpm<=25?"25회 이하예요. 건강한 강아지 대부분이 이 안이에요":
-           over>=2?"두 번 연속 25회를 넘었어요. <b>이 기록을 병원에 보여주세요</b>":
+          (rpm<=25?"기록했어요. 아래 지난 기록과 견줘 보세요":
+           over>=2?"두 번 연속 25회를 넘었어요. <b>이 기록을 동물병원에 보여 주세요</b>":
                    "25회를 넘었어요. 얕게 잘 때는 높게 나올 수 있어요. 내일 다시 재보세요");
         srrHist();
         return;
@@ -6759,7 +6769,7 @@ function compassRose(){
     '<text x="8" y="104" font-size="13" fill="var(--ink-2)">W</text>'+
     '<text x="184" y="104" font-size="13" fill="var(--ink-2)">E</text>'+
     '</svg>'+
-    '<div class="src" style="text-align:center;margin-top:5px">기록된 똥 '+hs.length+'번 중 <b>'+ns+'번</b>이 남북 ±30° 안</div>';
+    '<div class="src" style="text-align:center;margin-top:5px">기록한 똥 '+hs.length+'번 중 <b>'+ns+'번</b>이 남북 ±30° 안</div>';
 }
 /* ── 동네 이름 (카드 한 줄: "9월 16일 저녁 · 강서구 화곡동") ──
    오픈스트리트맵 Nominatim 역지오코딩. 산책 한 번에 한 번, 좌표는 날씨와 같은 소수 셋째 자리(약 100m)로
@@ -6843,7 +6853,7 @@ function saveShare(b,name,text,title,key,chk){
         return NP.Share.share({title:title||name,text:text||undefined,files:[r.uri],dialogTitle:title||"공유"});})
       .then(function(r){return IOS?true:!!(r&&r.activityType);})   // 안드로이드는 고른 앱이 없어도 성공으로 답할 때가 있다(창을 띄운 채 홈에 다녀옴). 고른 앱이 있을 때만 끝낸 것으로 본다
       .catch(function(e){var m=String((e&&(e.message||e.errorMessage))||e);
-        if(!/cancel/i.test(m))toast("공유를 못 했어요");return false;});
+        if(!/cancel/i.test(m))toast("공유하지 못했어요. 한 번 더 눌러 주세요");return false;});
   }
   var f=null;try{f=new File([b],name,{type:b.type});}catch(e){}
   if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
@@ -7814,12 +7824,12 @@ function placeGet(w,lg){
       placeFill(w,'ko',function(){
         if(E.w!==w||!OPEN) return;
         if(w.place){ w.placeEnMiss=1; save(); toast('영어 이름이 없어 한글로 넣었어요'); }
-        else toast('동네 이름을 못 받았어요');
+        else toast('동네 이름을 받지 못했어요. 잠시 뒤 다시 눌러 주세요');
         refreshPlace();
       });
       return;
     }
-    toast('동네 이름을 못 받았어요'); refreshPlace();
+    toast('동네 이름을 받지 못했어요. 잠시 뒤 다시 눌러 주세요'); refreshPlace();
   });
 }
 function placeToggle(){
@@ -7841,10 +7851,10 @@ function buildData(){
   $('pw-walkid').innerHTML=esc(D.md+' '+D.dow)+' <span>'+D.start+'</span>~<span>'+D.end+'</span>'+(D.course?' · '+esc(D.course):(D.place?' · '+esc(D.place):''));
   buildPlace(); pwNameBuild();
   ORDER.forEach(function(k){ var st=ST[k]; var b=btn('pw-chip',st.lab+' <span class="n">'+st.v+(st.u?' km':'')+'</span>',E.hero===k,function(){ E.hero=k; E.heroBy[E.tpl]=k; buildData(); relayout(); selCheck(); redraw(true); });
-    if(allowed.indexOf(k)<0||(k==='dist'&&!D.hasDist)){ b.disabled=true; b.title=k==='dist'&&!D.hasDist?'거리가 기록되지 않은 산책이에요':(k==='dist'&&E.tpl==='depth'?'소수점이 머리에 가려져요':'이 카드에는 안 맞아요'); } hb.appendChild(b); });
+    if(allowed.indexOf(k)<0||(k==='dist'&&!D.hasDist)){ b.disabled=true; b.title=k==='dist'&&!D.hasDist?'거리 기록이 없는 산책이에요':(k==='dist'&&E.tpl==='depth'?'소수점이 머리에 가려져요':'이 카드에는 안 맞아요'); } hb.appendChild(b); });
   var sb=$('pw-stats'); sb.innerHTML='';
   ORDER.forEach(function(k){ if(k===E.hero) return; var st=ST[k], b=btn('pw-chip',st.lab+' <span class="n">'+st.v+(st.u?' km':'')+'</span>',E.show[k],function(){ E.show[k]=!E.show[k]; buildData(); selCheck(); redraw(); });
-    if(k==='dist'&&!D.hasDist){ b.disabled=true; b.title='거리가 기록되지 않은 산책이에요'; } sb.appendChild(b); });
+    if(k==='dist'&&!D.hasDist){ b.disabled=true; b.title='거리 기록이 없는 산책이에요'; } sb.appendChild(b); });
   var hasR=!!D.route; $('pw-routeOn').checked=E.routeOn&&hasR; $('pw-routeOn').disabled=!hasR; $('pw-marks').checked=E.marks&&hasR; $('pw-marks').disabled=!hasR||!D.pee.length;
   $('pw-noroute').hidden=hasR;
 }
@@ -8110,7 +8120,7 @@ $('pw-ask-go').addEventListener('click',function(){
   /* 보내기 시작: 묻는 줄을 접는다. 보내는 동안 '더 고치기'를 누르거나, 늦게 끝난 공유가 그 사이 새로 띄운 물음을 접는 일이 없게 한다 */
   b0.disabled=true; askOff(); underUI();
   if(ready){ go(ready); return; }
-  cvs.toBlob(function(b){ if(!b){ fin(); toast('카드를 못 만들었어요'); return; }
+  cvs.toBlob(function(b){ if(!b){ fin(); toast('카드를 만들지 못했어요. 한 번 더 눌러 주세요'); return; }
     if(my!==VSEQ){ fin(); return; }   // 그림을 만드는 사이에 화면을 닫았거나 다른 산책을 열었다: 보내지 않는다
     E.blob=b; E.bkey=k; go(b); },png?'image/png':'image/jpeg',0.93);
 });
@@ -8276,8 +8286,8 @@ $("importfile").addEventListener("change",function(){
   var r=new FileReader();
   r.onload=function(){
     var j;
-    try{ j=JSON.parse(r.result); }catch(e){ toast("이 파일은 꾹꾹이 기록이 아니에요"); return; }
-    if(!j||typeof j!=="object"||!("walks" in j)){ toast("이 파일은 꾹꾹이 기록이 아니에요"); return; }
+    try{ j=JSON.parse(r.result); }catch(e){ toast("꾹꾹이 기록 파일이 아니에요. '파일로 저장'으로 만든 파일을 골라 주세요"); return; }
+    if(!j||typeof j!=="object"||!("walks" in j)){ toast("꾹꾹이 기록 파일이 아니에요. '파일로 저장'으로 만든 파일을 골라 주세요"); return; }
     // 0.4.3: 'GPS 기록 내보내기' 파일도 walks가 있어 아래 검사를 지나간다. 백업('파일로 저장')이 아니므로 덮어쓰기 전에 막는다
     if(j.type==="gps"||Array.isArray(j.cols)){ toast("GPS 기록 파일은 백업이 아니에요 · '파일로 저장'으로 만든 파일을 골라 주세요",4000); return; }
     // 0.4.3: 모양이 틀린 백업(walks가 목록이 아님 등)으로 덮어쓰면 앱이 기록을 못 읽는다. 덮어쓰기 전에 검사한다
@@ -8295,7 +8305,7 @@ $("importfile").addEventListener("change",function(){
     if(j.dog&&j.dog.photo!=null&&!okPhoto(j.dog.photo))delete j.dog.photo;
     (j.routes||[]).forEach(function(r){ if(!Array.isArray(r.segs))r.segs=segsOf(r.pts); if(typeof r.dist!=="number")r.dist=pathLen(r.pts); });
     var nw=(j.walks||[]).length, nr=(j.routes||[]).length;
-    if(!confirm("산책 "+nw+"개 · 꾹꾹로 "+nr+"개를 가져옵니다.\n지금 이 기기의 기록은 덮어써집니다. 계속할까요?"))return;
+    if(!confirm("산책 "+nw+"개와 꾹꾹로 "+nr+"개를 가져와요.\n지금 이 기기의 기록은 모두 이 파일 내용으로 바뀌어요. 계속할까요?"))return;
     try{ localStorage.setItem(KEY,JSON.stringify(j)); }catch(e){ toast("저장 공간이 부족해요"); return; }
     rvBump();   // 다른 탭이 옛 기록으로 덮어쓰지 않게 알린다
     location.reload();
@@ -8315,7 +8325,7 @@ $("export").addEventListener("click",function(){
   }catch(e){
     if(navigator.clipboard&&navigator.clipboard.writeText)
       navigator.clipboard.writeText(t).then(function(){toast("클립보드에 복사했어요");},
-                                           function(){toast("저장 실패");});
+                                           function(){toast("저장하지 못했어요. 한 번 더 눌러 주세요");});
     else toast("이 브라우저에서는 저장할 수 없어요");
   }});
 $("gpsexport").addEventListener("click",function(){
@@ -9061,9 +9071,9 @@ function kmPhotoPick(file){
   im.onload=function(){var s0=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement("canvas");c.width=c.height=320;
     c.getContext("2d").drawImage(im,(im.naturalWidth-s0)/2,(im.naturalHeight-s0)/2,s0,s0,0,0,320,320);URL.revokeObjectURL(url);
     if(!S.dog)S.dog={};var old=S.dog.photo;S.dog.photo=c.toDataURL("image/jpeg",.82);
-    if(!save()){S.dog.photo=old;toast("저장 공간이 꽉 찼어요");return;}
+    if(!save()){S.dog.photo=old;toast("저장하지 못했어요. 폰의 빈 공간을 확인해 주세요");return;}
     kmAvaRender();[KMA,KMW,KML,KMR].forEach(function(k){if(k)k.draw();});toast(kmJosa(kmDog(),"이","가")+" 사진을 넣었어요");};
-  im.onerror=function(){URL.revokeObjectURL(url);toast("이 사진은 열 수 없어요");};
+  im.onerror=function(){URL.revokeObjectURL(url);toast("이 사진은 열 수 없어요. JPG나 PNG로 골라 주세요");};
   im.src=url;
 }
 if($("d-file")){
@@ -9138,7 +9148,7 @@ function kmAreaRender(){
     (R.length>3?'<button type="button" class="km-more" id="ka-more">'+(KMA_ALL?'접기':'꾹자리 '+R.length+'곳 다 보기')+'</button>':'');
   $("ka-reco").hidden=!kmHome();
   $("ka-reco-t").textContent="추천 길 만들기";
-  $("ka-note").textContent="다섯 번 이상 간 꾹자리는 크게, 색으로 보여요. 동네는 산책을 가장 많이 시작한 곳에서 1km 안이에요. 새 길은 처음 걸은 길만 셉니다.";
+  $("ka-note").textContent="다섯 번 이상 간 꾹자리는 크게, 색으로 보여요. 동네는 산책을 가장 많이 시작한 곳에서 1km 안이에요. 새 길은 처음 걸은 길만 세요.";
   kmAreaPickUI();
   if($("lv-map").classList.contains("on"))kmAreaMap();
 }
@@ -9372,7 +9382,7 @@ function kmRecoOpen(o){
   $("r-cards").innerHTML='<div class="km-wait">길을 찾는 중</div>';$("r-note").textContent="";
   $("kr-save").disabled=true;$("r-go").disabled=true;
   KMR.set({fog:true,home:h,stamps:kmRank().map(function(s){return {la:s.lat,ln:s.lng,n:s.n,id:kmSpotId(s)};}),cluster:false,pins:KMR_PINS});
-  KMR.ui.innerHTML='<span class="km-chip" id="r-hint">'+(KMR_PREF==="new"?"안개 낀 곳을 누르면 그쪽으로 길을 이어요":"지도를 누르면 핀이 찍혀요")+'</span>';
+  KMR.ui.innerHTML='<span class="km-chip" id="r-hint">'+(KMR_PREF==="new"?"안개 낀 곳을 누르면 그쪽으로 길을 이어요":"지도를 누르면 핀을 찍어요")+'</span>';
   if(KMR.mode==="flat"||!h){kmRecoBuild();return;}
   KMR_WAIT=true;KMR.view(h,14.2);                  // 집 둘레 지도 조각(14단계)을 받은 뒤 길을 만든다
   setTimeout(function(){if(KMR_WAIT){KMR_WAIT=false;kmRecoBuild();}},9000);
@@ -9402,15 +9412,15 @@ function kmRecoShow(refit){
       '<b>'+r.title+'</b><span class="m"><em>'+km(r.dist)+'</em>km <em>'+Math.max(1,Math.round(r.dist/pace*60))+'</em>분</span>'+
       '<span class="cs">'+chips.join("")+'</span></button>';}).join(""):
     '<div class="km-wait">'+(KMR_PINS.length?"핀까지 이어지는 길을 못 찾았어요. 핀을 길 가까이 옮겨 주세요.":"경로가 남은 산책이 아직 없어요. 한 번 걸으면 길을 만들 수 있어요.")+'</div>';
-  var m=new Date().getMonth()+1,note=KMR_PINS.length?"핀은 끌어서 옮기고 누르면 지워져요. 파란 구간은 처음 가는 길이에요.":
-    "지도를 누르면 가고 싶은 곳에 핀이 찍혀요. 큰길 옆은 피하고 인도와 공원, 강가를 먼저 골라요.";
+  var m=new Date().getMonth()+1,note=KMR_PINS.length?"핀은 끌어서 옮기고 누르면 지워요. 파란 구간은 처음 가는 길이에요.":
+    "지도를 누르면 가고 싶은 곳에 핀을 찍어요. 큰길 옆은 피하고 인도와 공원, 강가를 먼저 골라요.";
   if(m>=4&&m<=11)note+=" 봄부터 가을까지는 풀숲 길을 줄여요.";
   if(m===12||m<=2)note+=" 겨울엔 제설제가 있을 수 있으니 산책 뒤 발을 닦아 주세요.";
   if(KMR_PREF==="new"&&!KMR_PINS.length&&!(L[0]&&L[0].kind==="new"))note="집 둘레에서 새 길 한 바퀴를 찾지 못했어요. 안개 낀 곳을 눌러 핀을 찍으면 그쪽으로 이어요. "+note;   // 0.4.5
   if(KMR.fallback)note="지도를 받지 못해 "+kmJosa(kmDog(),"이","가")+" 걸어 본 길로만 이었어요."+(KMR_PREF==="new"?" 안개 낀 곳을 눌러 핀을 찍어 보세요.":"");
   if(L.miss&&L.miss.length)note="핀 "+L.miss.length+"곳은 길에서 너무 멀어 뺐어요. "+note;
   $("r-note").textContent=note;
-  var h=$("r-hint");if(h)h.textContent=KMR_PINS.length?"끌면 옮기고 누르면 지워요":(KMR_PREF==="new"?"안개 낀 곳을 누르면 그쪽으로 길을 이어요":"지도를 누르면 핀이 찍혀요");
+  var h=$("r-hint");if(h)h.textContent=KMR_PINS.length?"끌면 옮기고 누르면 지워요":(KMR_PREF==="new"?"안개 낀 곳을 누르면 그쪽으로 길을 이어요":"지도를 누르면 핀을 찍어요");
   $("kr-save").disabled=!cur;$("r-go").disabled=!cur||!!W;
   var stamps=kmRank().map(function(s){return {la:s.lat,ln:s.lng,n:s.n,id:kmSpotId(s)};});
   KMR.set({fog:true,guide:cur?cur.pts:null,guideNew:cur?cur.nw:null,alts:L.filter(function(r,i){return i!==KMR_SEL;}).map(function(r){return r.pts;}),
@@ -9440,7 +9450,7 @@ function kmRecoSave(){
     via:(r.wps||[]).filter(function(w){return w.sid!=null;}).map(function(w){return w.sid;})});
   S.routes=S.routes.slice(0,12);
   S.recoStat=S.recoStat||{};S.recoStat[r.kind]=(S.recoStat[r.kind]||0)+1;   // 고른 종류를 세어 다음에 먼저 보여 준다(폰 안)
-  if(!save()){S.routes.shift();S.recoStat[r.kind]--;toast("저장 공간이 꽉 찼어요");return null;}
+  if(!save()){S.routes.shift();S.recoStat[r.kind]--;toast("저장하지 못했어요. 폰의 빈 공간을 확인해 주세요");return null;}
   renderRoutes();return id;
 }
 $("r-cards").addEventListener("click",function(e){var b=e.target.closest("[data-i]");if(!b)return;KMR_SEL=+b.dataset.i;kmRecoShow(true);});
