@@ -4200,6 +4200,7 @@ $("f-joint").addEventListener("click",function(){
 /* 06 12/11: 나이 글은 코드에 맞게. provBase와 같은 나이 기준(10살부터 거리 0.75, 1살까지 0.85)이다.
    기록이 쌓이면(끝낸 산책 3번, baseline의 NEED) 몸무게와 나이 공식은 빠지고 그 강아지의 기록으로 잡는다 */
 function ageDistNote(a){
+  if(!(a>=0&&a<=25))a=NaN;   // 12/11 검토: 0~25살 밖은 저장 때 비워져(age null) provBase가 보정하지 않는다. 안 적었을 때 글로
   var r=' <span class="sn">기록이 쌓이면 나이와 상관없이 평소 기록으로 맞춰요.</span>';
   return a>=10 ? '<span class="sn">처음 기준 거리를 25% 낮게 잡고,</span>'+r
        : a<=1 ? '<span class="sn">처음 기준 거리를 15% 낮게 잡고,</span>'+r
@@ -4207,7 +4208,7 @@ function ageDistNote(a){
 }
 $("f-age").addEventListener("input",function(){
   var a=parseInt(this.value,10);
-  $("agehint").innerHTML = (a>=12)
+  $("agehint").innerHTML = (a>=12&&a<=25)
     ? "<b>"+a+"살</b> · 더운 날 <b>그늘 없는 곳에 묶어두거나 차에 두지 않도록</b> 홈에서 알려 드려요.<br>"+ageDistNote(a)
     : '<span class="sn">12살부터 <b>더운 날 밖에 세워두지 않도록</b> 홈에서 알려 드려요.</span> '+ageDistNote(a);
 });
@@ -6474,7 +6475,7 @@ $("r-del").addEventListener("click",function(){
    헤더의 이름을 누르면 열린다. 온보딩에서 건너뛴 "추가 작성"을 여기서 마저 채운다. */
 function dAgeHint(){
   var a=parseInt($("d-age").value,10);
-  $("d-agehint").innerHTML=(a>=12)
+  $("d-agehint").innerHTML=(a>=12&&a<=25)
     ? "<b>"+a+"살</b> · 더운 날 <b>세워두지 않도록</b> 홈에서 알려 드려요. "+ageDistNote(a)
     : "12살부터 홈에서 안내 한 줄을 보여 줘요. "+ageDistNote(a);
 }
