@@ -3001,10 +3001,10 @@ function save(soft){   // soft===true: 자리가 모자라도 GPS 원본을 비�
     if(rvWalkGone(n)){ if(!RV_DROP){ RV_DROP=true; setTimeout(dropWalk,0); } return false; }   // 다른 탭이 이미 끝낸 산책
     if(n&&typeof n==="object"&&Array.isArray(n.walks))rvMerge(n);
   }
-  try{localStorage.setItem(KEY,JSON.stringify(S));rvBump();return true;}catch(e){
+  try{localStorage.setItem(KEY,JSON.stringify(S));rvBump();ntFlush();return true;}catch(e){
   if(soft===true)return null;
   /* 0.4.3: 꽉 찼으면 GPS 원본 점(시험용)부터 비우고 한 번 더. 본 기록이 먼저다 */
-  try{ if(localStorage.getItem(GPSK)!=null||localStorage.getItem(GPSK+".live")!=null){ glDrop(); localStorage.setItem(KEY,JSON.stringify(S)); rvBump(); return true; } }catch(e2){}
+  try{ if(localStorage.getItem(GPSK)!=null||localStorage.getItem(GPSK+".live")!=null){ glDrop(); localStorage.setItem(KEY,JSON.stringify(S)); rvBump(); ntFlush(); return true; } }catch(e2){}
   return false;}}
 RV=rvRead();   // 기록보다 번호를 먼저 읽는다(그 사이 다른 탭이 쓰면 오래된 쪽으로 판정돼 안전하다)
 var S=load()||{ver:3,user:null,dog:null,walks:[],spots:[],routes:[],live:null};
@@ -3290,15 +3290,22 @@ function widgetLaunch(){
    5시간 넘었거나 강아지 등록 전이면 버린다. 이미 걷는 중이면(같은 산책) 넘겨받을 것 없이 끝낸다 */
 function nativeTake(r){
   var ws=+r.start, done=function(){ try{ NP.PaddWidget.nativeDone({start:ws}).catch(function(){}); }catch(e){} };
+  if(WG.ntw===ws||(W&&W.start===ws)||S.walks.some(function(x){ return x&&x.start===ws; })){   // 끝내 저장한 뒤 nativeDone이 닿기 전에 앱이 꺼졌어도 다시 시작하지 않는다(12/10 아스트라 2차)   // 12/10 Codex P0(#30): 이미 넘겨받은 산책(저장 못 한 채 끝냈어도). 새로 시작하지 않고, 저장이 되면 ntFlush가 한 번만 아이폰 쪽 기록을 지운다
+    WG.ntw=null;   // 점을 다 더하기 전의 중간 저장(gpsFix)에서 지우지 않게
+    /* 검토 반영(페이블, 아스트라 2차): 이어 걷기나 다시 켠 직후라 lastFix가 없어도, 제자리에 머물러 W.anc가 오래됐어도 이미 넣은 점(W.ntT: 아이폰 쪽 점 가운데 넣은 마지막 시각)은 다시 넣지 않는다 */
+    if(W&&W.start===ws){ var lt=Math.max(lastFix?lastFix.t:0,W.ntT||0,W.anc&&W.anc.t||0); (r.pts||[]).forEach(function(p){ if(!p||p.length<3||!(+p[0]>lt))return; W.ntT=Math.max(W.ntT||0,+p[0]);   // 아이폰 쪽이 그 사이 더 모은 점만
+      gpsFix({lat:+p[1],lng:+p[2],t:+p[0],acc:p[3]==null?null:+p[3],spd:(p[4]==null||+p[4]<0)?null:+p[4]}); }); S.live=W; }
+    WG.ntw=ws; persistLive(); return; }
   if(W||!S.user||!S.dog||!isFinite(ws)||Date.now()-ws>5*3600e3){ done(); return; }
   S.resume=null;delete S.locDefer;
   begin({start:ws,dist:0,sniff:0,pts:[],poops:[],kkuks:[],sniffs:[],newSpot:false,taps:1,route:null,widget:1});
-  (r.pts||[]).forEach(function(p){ if(!p||p.length<3)return;
+  (r.pts||[]).forEach(function(p){ if(!p||p.length<3)return; W.ntT=Math.max(W.ntT||0,+p[0]);   // 넣은 마지막 시각(같은 산책을 다시 받을 때 여기까지는 건너뛴다)
     gpsFix({lat:+p[1],lng:+p[2],t:+p[0],acc:p[3]==null?null:+p[3],spd:(p[4]==null||+p[4]<0)?null:+p[4]}); });
-  S.live=W;persistLive();tick();widgetPush();
+  S.live=W;var ok=persistLive();tick();widgetPush();
   hk("walk_start",{from_route:false});
-  done();
+  if(ok)done(); else WG.ntw=ws;   // 12/10 Codex P0(#30): 저장이 안 됐으면 아이폰 쪽 기록(nativewalk.json)을 남겨 둔다. 다음 저장이 되면 ntFlush가 지운다(앱이 그 전에 꺼지면 다음에 다시 넘겨받는다)
 }
+function ntFlush(){ try{ if(!WG||WG.ntw==null)return; var ws=WG.ntw; WG.ntw=null; NP.PaddWidget.nativeDone({start:ws}).catch(function(){}); }catch(e){} }   // 넘겨받은 산책이 걷는 중이든 끝냈든 저장에 들어갔다(끝내며 버린 짧은 산책이면 아이폰 쪽도 지우는 게 맞다)
 /* 위젯 단추를 눌렀는데 위치가 '항상 허용'이 아니어서 시작하지 못했다. 한 번 묻고, 아이폰 창을 더 띄울 수 없으면 설정을 연다 */
 function alwaysAsk(){
   setTimeout(function(){
@@ -5683,15 +5690,15 @@ function recordPee(p,at,wid){   // wid: 아이폰 산책 카드의 눌림 아이
   var tail="",sp=null;
   if(p){var f=null;
     for(var i=0;i<S.spots.length;i++)if(dist(S.spots[i],p)<=8){f=S.spots[i];break;}
-    if(f){sp={f:f,lat:f.lat,lng:f.lng,last:f.last};f.n++;f.last=Date.now();sp.set=f.last;
+    if(f){sp={f:f,lat:f.lat,lng:f.lng,last:f.last};f.n++;var nw=Date.now();f.last=(f.last>=nw&&f.last-nw<1000)?f.last+1:nw;sp.set=f.last;   // 12/10 검토 반영: 한꺼번에 받은 꾹도 마지막 방문 시각이 겹치지 않게(시계가 앞서 있던 값은 예전처럼 지금으로)
       f.lat=(f.lat*(f.n-1)+p.lat)/f.n;f.lng=(f.lng*(f.n-1)+p.lng)/f.n;
       tail=", 단골 자리예요";}
     else{var ns={lat:p.lat,lng:p.lng,n:1,first:Date.now(),last:Date.now()};S.spots.push(ns);
       sp={add:ns,was:!!W.newSpot,set:ns.last};W.newSpot=true;tail=", 새 꾹자리예요";}}
   var k={t:at||Date.now(),lat:p?p.lat:null,lng:p?p.lng:null};
   if(wid)k.wid=wid;
-  W.kkuks.push(k);   // 12/9: 꾹을 먼저 넣는다. 아래 kmSpotId가 새 꾹자리 번호를 매기며 중간 저장을 하는데, 그때 꾹 없이 눌림 아이디(wgIds)만 저장되면 앱이 꺼진 뒤 그 눌림을 다시 받아도 건너뛰어 꾹이 빠졌다
-  if(wid&&sp)k.sp={f:kmSpotId(sp.f||sp.add),l:sp.f?sp.last:null,t:sp.set};   // 카드 되돌리기가 이 자리(지도 번호)에서 이 꾹 몫만 뺀다
+  W.kkuks.push(k);   // 12/9: 꾹을 먼저 넣는다. (12/10부터 아래 kmSpotId는 중간 저장을 하지 않는다.) 예전에는 kmSpotId가 새 꾹자리 번호를 매기며 중간 저장을 했는데, 그때 꾹 없이 눌림 아이디(wgIds)만 저장되면 앱이 꺼진 뒤 그 눌림을 다시 받아도 건너뛰어 꾹이 빠졌다
+  if((wid||at)&&sp)k.sp={f:kmSpotId(sp.f||sp.add,1),l:sp.f?sp.last:null,t:sp.set};   // 카드 되돌리기가 이 자리(지도 번호)에서 이 꾹 몫만 뺀다. 12/10 Codex P0(#39): 안드로이드 위젯 꾹(at만 있음)도 [하나 지우기]가 같은 자리를 찾게
   S.live=W;var okS=persistLive();tick();widgetPush();
   if(at)return;                                   // 위젯에서 누른 건 앱이 나중에 받는다. 되돌리기 바를 띄우지 않는다
   undoShow("pee","꾹 "+W.kkuks.length+"번째"+(okS?tail:", 저장 못 했어요"),function(){
@@ -6103,15 +6110,22 @@ function wDelOne(id,key,i,t){
      번호가 없는 예전 꾹은 8m 안 첫 자리가 다른 자리일 수 있어(자리 가운데가 옮겨 감) 꾹자리를 건드리지 않는다.
      되돌릴 때는 꾹자리 전체가 아니라 그 한 자리만 지우기 전 값으로 돌린다 */
   if(key==="kkuks"&&rec.lat!=null&&rec.sp&&rec.sp.f!=null){ try{
-    try{ kmSpotIds(); }catch(e){}
+    try{ kmSpotIds(1); }catch(e){}   // 12/10 아스트라 2차: 번호만 매기고 저장은 아래 한 번(꾹을 뺀 채 자리 횟수만 그대로 저장되지 않게)
     var sf=null; S.spots.forEach(function(x){ if(!sf&&x&&x.id===rec.sp.f)sf=x; });
-    if(sf){ fs={o:sf,c:JSON.parse(JSON.stringify(sf)),j:S.spots.indexOf(sf)}; spotOut(w,rec,sf,rec.sp.l,rec.sp.t); }
+    if(sf){ fs={o:sf,c:JSON.parse(JSON.stringify(sf)),j:S.spots.indexOf(sf)}; spotOut(w,rec,sf,rec.sp.l,rec.sp.t);
+      fs.gone=S.spots.indexOf(sf)<0; fs.a=JSON.stringify(sf); }   // 12/10 Codex P0: 지운 뒤 모습. 되돌릴 때 그 사이(카드 되돌리기 등) 이 자리가 바뀌었는지 본다
   }catch(e){} }
   if(key!=="sniffs")wGaugeLess(w,function(back){ if(back)w[key].splice(i,1); else w[key].splice(i,0,rec); });   // 시간대(slot)는 산책을 시작한 때 정한 값을 그대로 둔다
   var g1=w.gauge; w.ed=Date.now();   // ed: 고친 때(다른 탭이 고치기 전 사본으로 덮지 않게, rvMerge)
-  function spBack(){ if(!fs)return; var j=S.spots.indexOf(fs.o);
-    if(j>=0){ for(var q in fs.c)fs.o[q]=fs.c[q]; }
-    else if(!S.spots.some(function(x){ return x&&x.id!=null&&x.id===fs.c.id; })){ fs.o=fs.c; S.spots.splice(Math.min(fs.j,S.spots.length),0,fs.c); } }
+  /* 12/10 Codex P0(#39): 그 사이 이 자리가 바뀌었으면(같은 자리 카드 꾹의 되돌리기를 받음 등) 지우기 전 사본으로 덮지 않고 지운 꾹 몫만 더한다.
+     그대로면 예전처럼 지우기 전 값 그대로(마지막 방문 시각까지) */
+  function spBack(){ if(!fs)return; var j=S.spots.indexOf(fs.o), o;
+    if(j>=0&&JSON.stringify(fs.o)===fs.a){ for(var q in fs.c)fs.o[q]=fs.c[q]; return; }
+    if(j>=0){ o=fs.o; o.n=(o.n||0)+1; o.lat=(o.lat*(o.n-1)+rec.lat)/o.n; o.lng=(o.lng*(o.n-1)+rec.lng)/o.n;
+      if(rec.sp.t!=null&&rec.sp.t>(o.last||0)){ rec.sp.l=o.last; o.last=rec.sp.t; } return; }   // 되살린 꾹이 가장 늦은 방문이면 마지막 방문으로. 다시 지울 때 돌아갈 값(sp.l)도 지금 자리 기준
+    if(S.spots.some(function(x){ return x&&x.id!=null&&x.id===fs.c.id; }))return;
+    o=fs.c; if(!fs.gone){ o.n=1; o.lat=rec.lat; o.lng=rec.lng; o.first=o.last=rec.sp.t||rec.t; rec.sp.l=null; }   // 그 사이 남은 꾹이 다 빠져 자리가 없어졌으면 지운 꾹 하나만 있는 자리로
+    fs.o=o; S.spots.splice(Math.min(fs.j,S.spots.length),0,o); }
   if(save()===false){   // 저장이 안 되면 지우지 않은 것으로 돌린다(지운 것처럼 보였다가 다시 나타나지 않게)
     w[key].splice(i,0,rec); spBack(); w.gauge=keep.g; w.newSpot=keep.n;
     toast("저장 못 해서 지우지 않았어요"); return; }
@@ -8930,12 +8944,12 @@ function kmCleared(){
 
 /* ══ 꾹자리 이름 ════════════════════════════════════════════════
    사용자가 붙인 이름(nm) → 지도에서 찾은 가까운 가게(앞)나 길 이름(an) → "꾹자리 N". 이름 찾기도 폰 안에서 한다. */
-function kmSpotIds(){                              // 꾹자리마다 겹치지 않는 번호(위젯에서 한꺼번에 받은 꾹은 만든 시각이 같을 수 있다)
+function kmSpotIds(q){                             // q: 저장은 부른 쪽이 한다(12/10 꾹 기록). 꾹자리마다 겹치지 않는 번호(위젯에서 한꺼번에 받은 꾹은 만든 시각이 같을 수 있다)
   var used={},ch=false;
   S.spots.forEach(function(s){var id=s.id||s.first||1;while(used[id])id++;if(s.id!==id){s.id=id;ch=true;}used[id]=1;});
-  if(ch)save();
+  if(ch&&!q)save();
 }
-function kmSpotId(s){if(!s.id)kmSpotIds();return s.id;}
+function kmSpotId(s,q){if(!s.id)kmSpotIds(q);return s.id;}
 function kmSpotName(s){
   if(s.nm)return s.nm;
   if(s.an){var same=S.spots.filter(function(x){return !x.nm&&x.an===s.an;});

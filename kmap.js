@@ -606,12 +606,12 @@ function kmCleared(){
 
 /* ══ 꾹자리 이름 ════════════════════════════════════════════════
    사용자가 붙인 이름(nm) → 지도에서 찾은 가까운 가게(앞)나 길 이름(an) → "꾹자리 N". 이름 찾기도 폰 안에서 한다. */
-function kmSpotIds(){                              // 꾹자리마다 겹치지 않는 번호(위젯에서 한꺼번에 받은 꾹은 만든 시각이 같을 수 있다)
+function kmSpotIds(q){                             // q: 저장은 부른 쪽이 한다(12/10 꾹 기록). 꾹자리마다 겹치지 않는 번호(위젯에서 한꺼번에 받은 꾹은 만든 시각이 같을 수 있다)
   var used={},ch=false;
   S.spots.forEach(function(s){var id=s.id||s.first||1;while(used[id])id++;if(s.id!==id){s.id=id;ch=true;}used[id]=1;});
-  if(ch)save();
+  if(ch&&!q)save();
 }
-function kmSpotId(s){if(!s.id)kmSpotIds();return s.id;}
+function kmSpotId(s,q){if(!s.id)kmSpotIds(q);return s.id;}
 function kmSpotName(s){
   if(s.nm)return s.nm;
   if(s.an){var same=S.spots.filter(function(x){return !x.nm&&x.an===s.an;});
