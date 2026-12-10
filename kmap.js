@@ -723,9 +723,9 @@ function kmPhotoPick(file){
   im.onload=function(){var s0=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement("canvas");c.width=c.height=320;
     c.getContext("2d").drawImage(im,(im.naturalWidth-s0)/2,(im.naturalHeight-s0)/2,s0,s0,0,0,320,320);URL.revokeObjectURL(url);
     if(!S.dog)S.dog={};var old=S.dog.photo;S.dog.photo=c.toDataURL("image/jpeg",.82);
-    if(!save()){S.dog.photo=old;toast("저장 공간이 꽉 찼어요");return;}
+    if(!save()){S.dog.photo=old;toast("저장하지 못했어요. 폰의 빈 공간을 확인해 주세요");return;}
     kmAvaRender();[KMA,KMW,KML,KMR].forEach(function(k){if(k)k.draw();});toast(kmJosa(kmDog(),"이","가")+" 사진을 넣었어요");};
-  im.onerror=function(){URL.revokeObjectURL(url);toast("이 사진은 열 수 없어요");};
+  im.onerror=function(){URL.revokeObjectURL(url);toast("이 사진은 열 수 없어요. JPG나 PNG로 골라 주세요");};
   im.src=url;
 }
 if($("d-file")){
@@ -800,7 +800,7 @@ function kmAreaRender(){
     (R.length>3?'<button type="button" class="km-more" id="ka-more">'+(KMA_ALL?'접기':'꾹자리 '+R.length+'곳 다 보기')+'</button>':'');
   $("ka-reco").hidden=!kmHome();
   $("ka-reco-t").textContent="추천 길 만들기";
-  $("ka-note").textContent="다섯 번 이상 간 꾹자리는 크게, 색으로 보여요. 동네는 산책을 가장 많이 시작한 곳에서 1km 안이에요. 새 길은 처음 걸은 길만 셉니다.";
+  $("ka-note").textContent="다섯 번 이상 간 꾹자리는 크게, 색으로 보여요. 동네는 산책을 가장 많이 시작한 곳에서 1km 안이에요. 새 길은 처음 걸은 길만 세요.";
   kmAreaPickUI();
   if($("lv-map").classList.contains("on"))kmAreaMap();
 }
@@ -1034,7 +1034,7 @@ function kmRecoOpen(o){
   $("r-cards").innerHTML='<div class="km-wait">길을 찾는 중</div>';$("r-note").textContent="";
   $("kr-save").disabled=true;$("r-go").disabled=true;
   KMR.set({fog:true,home:h,stamps:kmRank().map(function(s){return {la:s.lat,ln:s.lng,n:s.n,id:kmSpotId(s)};}),cluster:false,pins:KMR_PINS});
-  KMR.ui.innerHTML='<span class="km-chip" id="r-hint">'+(KMR_PREF==="new"?"안개 낀 곳을 누르면 그쪽으로 길을 이어요":"지도를 누르면 핀이 찍혀요")+'</span>';
+  KMR.ui.innerHTML='<span class="km-chip" id="r-hint">'+(KMR_PREF==="new"?"안개 낀 곳을 누르면 그쪽으로 길을 이어요":"지도를 누르면 핀을 찍어요")+'</span>';
   if(KMR.mode==="flat"||!h){kmRecoBuild();return;}
   KMR_WAIT=true;KMR.view(h,14.2);                  // 집 둘레 지도 조각(14단계)을 받은 뒤 길을 만든다
   setTimeout(function(){if(KMR_WAIT){KMR_WAIT=false;kmRecoBuild();}},9000);
@@ -1064,15 +1064,15 @@ function kmRecoShow(refit){
       '<b>'+r.title+'</b><span class="m"><em>'+km(r.dist)+'</em>km <em>'+Math.max(1,Math.round(r.dist/pace*60))+'</em>분</span>'+
       '<span class="cs">'+chips.join("")+'</span></button>';}).join(""):
     '<div class="km-wait">'+(KMR_PINS.length?"핀까지 이어지는 길을 못 찾았어요. 핀을 길 가까이 옮겨 주세요.":"경로가 남은 산책이 아직 없어요. 한 번 걸으면 길을 만들 수 있어요.")+'</div>';
-  var m=new Date().getMonth()+1,note=KMR_PINS.length?"핀은 끌어서 옮기고 누르면 지워져요. 파란 구간은 처음 가는 길이에요.":
-    "지도를 누르면 가고 싶은 곳에 핀이 찍혀요. 큰길 옆은 피하고 인도와 공원, 강가를 먼저 골라요.";
+  var m=new Date().getMonth()+1,note=KMR_PINS.length?"핀은 끌어서 옮기고 누르면 지워요. 파란 구간은 처음 가는 길이에요.":
+    "지도를 누르면 가고 싶은 곳에 핀을 찍어요. 큰길 옆은 피하고 인도와 공원, 강가를 먼저 골라요.";
   if(m>=4&&m<=11)note+=" 봄부터 가을까지는 풀숲 길을 줄여요.";
   if(m===12||m<=2)note+=" 겨울엔 제설제가 있을 수 있으니 산책 뒤 발을 닦아 주세요.";
   if(KMR_PREF==="new"&&!KMR_PINS.length&&!(L[0]&&L[0].kind==="new"))note="집 둘레에서 새 길 한 바퀴를 찾지 못했어요. 안개 낀 곳을 눌러 핀을 찍으면 그쪽으로 이어요. "+note;   // 0.4.5
   if(KMR.fallback)note="지도를 받지 못해 "+kmJosa(kmDog(),"이","가")+" 걸어 본 길로만 이었어요."+(KMR_PREF==="new"?" 안개 낀 곳을 눌러 핀을 찍어 보세요.":"");
   if(L.miss&&L.miss.length)note="핀 "+L.miss.length+"곳은 길에서 너무 멀어 뺐어요. "+note;
   $("r-note").textContent=note;
-  var h=$("r-hint");if(h)h.textContent=KMR_PINS.length?"끌면 옮기고 누르면 지워요":(KMR_PREF==="new"?"안개 낀 곳을 누르면 그쪽으로 길을 이어요":"지도를 누르면 핀이 찍혀요");
+  var h=$("r-hint");if(h)h.textContent=KMR_PINS.length?"끌면 옮기고 누르면 지워요":(KMR_PREF==="new"?"안개 낀 곳을 누르면 그쪽으로 길을 이어요":"지도를 누르면 핀을 찍어요");
   $("kr-save").disabled=!cur;$("r-go").disabled=!cur||!!W;
   var stamps=kmRank().map(function(s){return {la:s.lat,ln:s.lng,n:s.n,id:kmSpotId(s)};});
   KMR.set({fog:true,guide:cur?cur.pts:null,guideNew:cur?cur.nw:null,alts:L.filter(function(r,i){return i!==KMR_SEL;}).map(function(r){return r.pts;}),
@@ -1102,7 +1102,7 @@ function kmRecoSave(){
     via:(r.wps||[]).filter(function(w){return w.sid!=null;}).map(function(w){return w.sid;})});
   S.routes=S.routes.slice(0,12);
   S.recoStat=S.recoStat||{};S.recoStat[r.kind]=(S.recoStat[r.kind]||0)+1;   // 고른 종류를 세어 다음에 먼저 보여 준다(폰 안)
-  if(!save()){S.routes.shift();S.recoStat[r.kind]--;toast("저장 공간이 꽉 찼어요");return null;}
+  if(!save()){S.routes.shift();S.recoStat[r.kind]--;toast("저장하지 못했어요. 폰의 빈 공간을 확인해 주세요");return null;}
   renderRoutes();return id;
 }
 $("r-cards").addEventListener("click",function(e){var b=e.target.closest("[data-i]");if(!b)return;KMR_SEL=+b.dataset.i;kmRecoShow(true);});
