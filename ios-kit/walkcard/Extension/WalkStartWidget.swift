@@ -298,7 +298,7 @@ private struct TapCellW: View {
         let face = CellFace(kind: kind, n: n, vertical: vertical, icon: icon, font: font)
         Group {
             if #available(iOS 17.0, *), !w.stale {
-                Button(intent: RecordTapIntent(kind: kind.key, walkStart: w.walkStartMs)) { face }
+                Button(intent: RecordTapIntent(kind: kind.key, walkStart: w.walkStartMs, fromWidget: true)) { face }
                     .buttonStyle(.plain)
             } else {
                 face
@@ -586,7 +586,7 @@ private struct LockRect: View {
         if let w = w, !w.ended {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Elapsed(w: w).font(.system(size: 17, weight: .bold).monospacedDigit()).lineLimit(1)
+                    Elapsed(w: w).font(.system(size: 17, weight: .bold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
                         .frame(width: 62, alignment: .leading)
                     Text(kmText(w.km)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 }
@@ -624,7 +624,7 @@ private struct LockPill: View {
         .background(AccessoryWidgetBackground().clipShape(Capsule()))
         Group {
             if #available(iOS 17.0, *), !w.stale {
-                Button(intent: RecordTapIntent(kind: kind.key, walkStart: w.walkStartMs)) { face }.buttonStyle(.plain)
+                Button(intent: RecordTapIntent(kind: kind.key, walkStart: w.walkStartMs, fromWidget: true)) { face }.buttonStyle(.plain)
             } else {
                 face
             }

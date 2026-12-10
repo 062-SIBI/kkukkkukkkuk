@@ -14,20 +14,25 @@ struct RecordTapIntent: LiveActivityIntent {
 
     @Parameter(title: "종류") var kind: String
     @Parameter(title: "산책 시작") var walkStart: Double
+    /// 홈 화면과 잠금 화면 위젯의 단추(12/11 검토): 위젯 화면은 늦게 바뀔 수 있어 끝난 산책의 단추가 남아 있을 수 있다.
+    /// 그 산책의 카드가 지금 떠 있을 때만 받는다. 산책 카드와 아일랜드의 단추는 예전처럼 끝난 바로 뒤의 누름도 받는다
+    @Parameter(title: "위젯에서", default: false) var fromWidget: Bool
 
     init() {}
 
-    init(kind: String, walkStart: Double) {
+    init(kind: String, walkStart: Double, fromWidget: Bool = false) {
         self.kind = kind
         self.walkStart = walkStart
+        self.fromWidget = fromWidget
     }
 
     func perform() async throws -> some IntentResult {
-        let at = Date(), kind = self.kind, ws = self.walkStart
+        let at = Date(), kind = self.kind, ws = self.walkStart, fromWidget = self.fromWidget
         let made = TapIdBox()
         await CardChain.shared.run {
             let snap = CardActs.snapshot(ws)
             if snap.stale { return }   // 오래된 카드에서는 기록을 받지 않는다(워치에 옛 버튼이 남은 때)
+            if fromWidget && snap.live == nil { made.stray = true; return }   // 위젯에 남은 끝난 산책의 단추: 받지 않고 위젯만 다시 그린다
             let card = snap.live
             var seen = TapQueue.shared.pending() ?? []
             let ids = Set(seen.map { $0.id })
@@ -39,7 +44,7 @@ struct RecordTapIntent: LiveActivityIntent {
             await CardActs.bump(walkStart: ws, kind: kind, by: 1, lastId: id)
         }.value
         // 홈 화면과 잠금 화면 위젯 숫자도 바로(12/9 시안 2-1, 아일랜드와 카드에서 누른 것도)
-        if made.id != nil { NativeStart.reloadWidget() }
+        if made.id != nil || made.stray { NativeStart.reloadWidget() }
         // 흰 테두리를 markSec 뒤 비운다. 따로 띄우지 않고 이 인텐트 안에서 기다린다(줄은 비워 둔 채라 그사이 다른 누름은 바로 돈다).
         // 12/9: 5.2초에서 줄였다(누른 칸이 되돌리기로 바뀌지 않으니 오래 남길 까닭이 없다)
         if let id = made.id {
@@ -53,5 +58,6 @@ struct RecordTapIntent: LiveActivityIntent {
 /// 줄 안에서 만든 눌림 아이디를 줄 밖으로 꺼내는 상자
 private final class TapIdBox: @unchecked Sendable {
     var id: String?
+    var stray = false
 }
 #endif
