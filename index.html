@@ -5003,7 +5003,8 @@ function dayMsg(D){
   if(D.hard)return D.score>=85?ok(D.score>=100):D.score>=50?"오늘 몫의 절반은 넘었어요":"오늘은 가볍게 걸었어요";
   // 고침 4: 평소보다 적게 나간 날은 링이 덜 차도 걸은 양은 평소만큼일 수 있다. 그럴 때는 양을 따로 말한다(넉넉 판정과 같은 avgRaw).
   // 말은 한 줄에 들게 쓴다(360px 폰에서 줄이 넘어가면 카드가 길어져 스크롤이 생긴다). 강아지 대사는 넘치면 fitDn이 이름을 뺀다
-  if(D.usual&&D.outs<D.usual&&D.avgRaw>=0.85)return D.avgRaw>=1.10?"양은 평소보다 많아요":ok(D.avgRaw>=1);
+  var ar=Math.round(D.avgRaw*1e6)/1e6;   // 12/11 아스트라 P2: 세 비율의 평균이 딱 1이어도 0.9999999가 되어 '거의'로 나오지 않게 소수 여섯째 자리에서 맞춘다
+  if(D.usual&&D.outs<D.usual&&ar>=0.85)return ar>=1.10?"양은 평소보다 많아요":ok(ar>=1);
   if(D.score>=85)return ok(D.score>=100);
   if(D.score>=50)return "오늘 평소의 절반은 넘었어요";
   return "오늘은 가볍게 걸었어요";
