@@ -2267,8 +2267,8 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
       <div id="f-morebox" style="display:none">
         <div class="field"><label for="f-age">나이 (살)</label>
           <input id="f-age" type="number" inputmode="numeric" step="1" min="0" max="25" placeholder="7">
-          <div class="hint" id="agehint"><span class="sn">12살이 넘으면 <b>더운 날 밖에 세워두지 않도록</b> 홈에서 알려 드려요.</span>
-          <span class="sn">산책량을 깎지는&nbsp;않아요.</span></div></div>
+          <div class="hint" id="agehint"><span class="sn">12살부터 <b>더운 날 밖에 세워두지 않도록</b> 홈에서 알려 드려요.</span>
+          <span class="sn">10살부터는 처음 기준 거리를 25% 낮게 잡고,</span> <span class="sn">기록이 쌓이면 나이와 상관없이 평소 기록으로 맞춰요.</span></div></div>
         <button class="chk" id="f-joint" aria-pressed="false">
           <span class="bx">✓</span>
           <span class="t"><b>다리·관절이 불편해요</b>
@@ -3890,6 +3890,7 @@ function renderToday(){
       '<div class="s">'+j2(dayMsg(D),wl?'':(D.hard?(D.hard===2?'쉬만 해도 링이 차요':hardTx(D.why)[2]):(D.usual&&D.outs<D.usual?'평소엔 하루 '+D.usual+'번':(D.B.prov>0.01?'임시 기준':''))))+'</div>'+
       wl+'</div>'+
       (lastToday?'<button class="btn" data-card="'+w.start+'">PWC 기록</button>':'');
+    fitDn(el);   // 06 12/11 1안: 대사 줄이 넘치면 이름을 뺀다
   } else if(!ws||ws.off){
     // 산책 간격을 끈 경우: 시간 대신 오늘 하루 링이 비어 있다는 사실만
     el.innerHTML='<div class="ring paws">'+wishPawsSvg(0,1,true)+'</div>'+
@@ -3926,8 +3927,24 @@ document.addEventListener("visibilitychange",function(){ if(!document.hidden&&!W
 /* 0.5.0 고침 3: 홈이 스크롤 없이 한 화면에 들어오게, 산책 시작 단추 크기를 남은 자리에 맞춘다(120px에서 256px 사이).
    카드가 많아 120px로도 넘치면 그때만 스크롤된다. 펼친 '안전 정보' 안쪽은 세지 않는다(사용자가 펼친 것이라 스크롤이 맞다) */
 var FIT_RAF=0;
+/* 06 12/11(1안): 홈 카드의 강아지 대사는 그 줄이 한 줄을 넘으면 이름(.tdn)을 빼고 '거의 다 즐겼대요'만 보인다.
+   홈이 안 보일 때는 잴 수 없어 이름을 둔다. 홈이 보이거나 크기, 글꼴이 바뀌면 fitNow에서 다시 잰다 */
+function fitDn(root){
+  try{
+    if(!root)return;
+    Array.prototype.forEach.call(root.querySelectorAll(".tdn"),function(n){
+      n.style.display="";
+      var ln=n.closest(".l2")||n.parentElement, r=document.createRange(), ts=[];
+      r.selectNodeContents(ln);
+      Array.prototype.forEach.call(r.getClientRects(),function(q){ if(q.width>1)ts.push(q.top); });
+      ts.sort(function(a,b){return a-b;});
+      for(var i=1;i<ts.length;i++)if(ts[i]-ts[i-1]>4){ n.style.display="none"; break; }
+    });
+  }catch(e){}
+}
 function fitNow(){
   try{
+    fitDn($("todaycard"));
     var b=$("start"), home=$("v-home"), tabs=$("tabs");
     if(!b||!home||!tabs||!home.classList.contains("on")||!$("main").classList.contains("on"))return;
     if(b.classList.contains("ghost")){ b.style.removeProperty("--sd"); return; }
@@ -3948,6 +3965,7 @@ function fitNow(){
 function fitStart(){ if(FIT_RAF)return; FIT_RAF=requestAnimationFrame(function(){ FIT_RAF=0; fitNow(); }); }
 try{ if(window.ResizeObserver)new ResizeObserver(fitStart).observe($("v-home")); }catch(e){}
 window.addEventListener("resize",fitStart);
+try{ if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",fitStart); }catch(e){}   // 글꼴(Jua)이 늦게 오면 대사 줄을 다시 잰다
 /* ══ 글자 크기(보통, 크게) 11/19 ══ 고른 값은 폰에만 남긴다(kkuk.fs). 저장소를 못 쓰는 브라우저에서는 켜 둔 동안만 간다 */
 function fsNow(){return document.documentElement.getAttribute("data-fs")==="big"?"big":"";}
 function fsSync(){var v=fsNow();Array.prototype.forEach.call(document.querySelectorAll(".fsseg button"),function(b){b.setAttribute("aria-pressed",(b.getAttribute("data-fs")||"")===v?"true":"false");});}
@@ -4197,12 +4215,20 @@ $("f-more").addEventListener("click",function(){
 });
 $("f-joint").addEventListener("click",function(){
   this.setAttribute("aria-pressed",this.getAttribute("aria-pressed")==="true"?"false":"true");});
+/* 06 12/11: 나이 글은 코드에 맞게. provBase와 같은 나이 기준(10살부터 거리 0.75, 1살까지 0.85)이다.
+   기록이 쌓이면(끝낸 산책 3번, baseline의 NEED) 몸무게와 나이 공식은 빠지고 그 강아지의 기록으로 잡는다 */
+function ageDistNote(a){
+  if(!(a>=0&&a<=25))a=NaN;   // 12/11 검토: 0~25살 밖은 저장 때 비워져(age null) provBase가 보정하지 않는다. 안 적었을 때 글로
+  var r=' <span class="sn">기록이 쌓이면 나이와 상관없이 평소 기록으로 맞춰요.</span>';
+  return a>=10 ? '<span class="sn">처음 기준 거리를 25% 낮게 잡고,</span>'+r
+       : a<=1 ? '<span class="sn">처음 기준 거리를 15% 낮게 잡고,</span>'+r
+       : '<span class="sn">10살부터는 처음 기준 거리를 25% 낮게 잡고,</span>'+r;
+}
 $("f-age").addEventListener("input",function(){
   var a=parseInt(this.value,10);
-  $("agehint").innerHTML = (a>=12)
-    ? "<b>"+a+"살</b> · 더운 날 <b>그늘 없는 곳에 묶어두거나 차에 두지 않도록</b> 홈에서 알려 드려요.<br>"+
-      "나이만으로 산책량을 줄이지는 않아요."
-    : '<span class="sn">12살이 넘으면 <b>더운 날 밖에 세워두지 않도록</b> 홈에서 알려 드려요.</span> <span class="sn">산책량을 깎지는\u00a0않아요.</span>';
+  $("agehint").innerHTML = (a>=12&&a<=25)
+    ? "<b>"+a+"살</b> · 더운 날 <b>그늘 없는 곳에 묶어두거나 차에 두지 않도록</b> 홈에서 알려 드려요.<br>"+ageDistNote(a)
+    : '<span class="sn">12살부터 <b>더운 날 밖에 세워두지 않도록</b> 홈에서 알려 드려요.</span> '+ageDistNote(a);
 });
 $("dogNext").addEventListener("click",function(){
   var a=parseInt($("f-age").value,10);
@@ -4571,8 +4597,9 @@ function gaugeDetail(w){
     bonusPoop:!B.poopCounts&&(w.poops||[]).length>0, bonusSpot:!!w.newSpot};
 }
 function gmsgOf(t,gd){var n=S.dog?S.dog.name:"우리 아이";
-  if(gd&&gd.hard&&t>=85&&!(t>=100&&gd.avgRaw>=1.10))return "이 산책 몫은 다 채웠어요";   // 고침 5: 줄어든 몫을 채운 것이라 '평소만큼'이라고 하지 않는다
-  return (t>=100&&gd&&gd.avgRaw>=1.10)?"평소보다 넉넉했어요":t>=100?"평소만큼 했어요":t>=85?"거의 평소만큼 했어요":t>=60?"평소에 가까워요":   // 고침 19(P01 11/14): 재촉하던 물음 대신 평소에 견준 말
+  /* 06 12/11: 85~99는 '{이름}는 거의 다 즐겼대요', 100은 '{이름}는 다 즐겼대요'(강아지 대사). 힘든 날(이 산책 몫)도 같은 말이라 따로 가르지 않는다.
+     '평소만큼'이라고 하지 않아 고침 5(줄어든 몫을 채운 것)와도 맞는다. 평소의 1.10배 이상이고 100이면 '넉넉'은 그대로 */
+  return (t>=100&&gd&&gd.avgRaw>=1.10)?"평소보다 넉넉했어요":t>=85?kmJosa(kmDog(),"은","는")+(t>=100?" 다 즐겼대요":" 거의 다 즐겼대요"):t>=60?"평소에 가까워요":   // 고침 19(P01 11/14): 재촉하던 물음 대신 평소에 견준 말
          t>=30?n+" 아직 안 끝났대요":"이제 막 나왔네요";}
 /* 고침 19(P01 11/14 "평가받는 느낌", 06 "그래 좋아"): 산책 중 꾹게이지가 100인 채로 10분이 지나면 이제 쉬어도 된다고 말한다.
    10분은 저희가 정한 값이다 [가정]. 숫자와 계산은 그대로이고 기록에는 아무것도 남기지 않는다(앱을 다시 켜거나 이어 걸으면 새로 센다) */
@@ -4968,14 +4995,17 @@ function dayScore(dk,liveWalk,refT){
     avgRaw:raw.reduce(function(a,b){return a+b;},0)/raw.length};
 }
 function dayMsg(D){
+  // 06 12/11: 85~99(양은 0.85~0.99)는 '{이름}는 거의 다 즐겼대요', 100(양은 1 이상)은 '{이름}는 다 즐겼대요'. 이 말은 innerHTML로 들어가 이름을 esc한다.
+  // 이름은 .tdn에 두어 줄이 넘치면 fitDn이 뺀다(06 1안: '거의 다 즐겼대요'만 남음)
+  var ok=function(full){return '<span class="tdn">'+esc(kmJosa(kmDog(),"은","는"))+' </span>'+(full?"다 즐겼대요":"거의 다 즐겼대요");};
   if(D.score>=100&&D.avgRaw>=1.10)return "오늘은 평소보다 넉넉했어요";
   // 고침 5: 힘든 날은 '평소'가 아니라 줄어든 '오늘 몫'에 견준 말로 쓴다
-  if(D.hard)return D.score>=100?"오늘 몫은 다 채웠어요":D.score>=85?"오늘 몫을 거의 채웠어요":D.score>=50?"오늘 몫의 절반은 넘었어요":"오늘은 가볍게 걸었어요";
+  if(D.hard)return D.score>=85?ok(D.score>=100):D.score>=50?"오늘 몫의 절반은 넘었어요":"오늘은 가볍게 걸었어요";
   // 고침 4: 평소보다 적게 나간 날은 링이 덜 차도 걸은 양은 평소만큼일 수 있다. 그럴 때는 양을 따로 말한다(넉넉 판정과 같은 avgRaw).
-  // 말은 "오늘 평소만큼 했어요"보다 길지 않게 쓴다(360px 폰에서 줄이 넘어가면 카드가 길어져 스크롤이 생긴다)
-  if(D.usual&&D.outs<D.usual&&D.avgRaw>=0.85)return D.avgRaw>=1.10?"양은 평소보다 많아요":"양은 평소만큼이에요";
-  if(D.score>=100)return "오늘 평소만큼 했어요";
-  if(D.score>=85)return "거의 평소만큼 했어요";   // 06 12/10 C15: 85~99는 '거의'. '오늘'을 붙이면 390px에서도 두 줄이 되어 카드가 길어진다(위 주석)
+  // 말은 한 줄에 들게 쓴다(360px 폰에서 줄이 넘어가면 카드가 길어져 스크롤이 생긴다). 강아지 대사는 넘치면 fitDn이 이름을 뺀다
+  var ar=Math.round(D.avgRaw*1e6)/1e6;   // 12/11 아스트라 P2: 세 비율의 평균이 딱 1이어도 0.9999999가 되어 '거의'로 나오지 않게 소수 여섯째 자리에서 맞춘다
+  if(D.usual&&D.outs<D.usual&&ar>=0.85)return ar>=1.10?"양은 평소보다 많아요":ok(ar>=1);
+  if(D.score>=85)return ok(D.score>=100);
   if(D.score>=50)return "오늘 평소의 절반은 넘었어요";
   return "오늘은 가볍게 걸었어요";
 }
@@ -6299,7 +6329,7 @@ function drawMap(){
     });
     mk.on("click",function(){
       if(ETOOL!=="del")return;
-      if(E.edit.length<=3){toast("점이 모자라서 더 지울 수 없어요");return;}
+      if(E.edit.length<=4){toast("점이 4개는 있어야 저장돼요");return;}   // 06 12/11: 저장(e-save)이 4개부터라 4개 밑으로는 지우지 않는다
       E.edit.splice(i,1); markEdited(); drawEditor();
     });
     MMARK.push(mk);
@@ -6467,9 +6497,9 @@ $("r-del").addEventListener("click",function(){
    헤더의 이름을 누르면 열린다. 온보딩에서 건너뛴 "추가 작성"을 여기서 마저 채운다. */
 function dAgeHint(){
   var a=parseInt($("d-age").value,10);
-  $("d-agehint").innerHTML=(a>=12)
-    ? "<b>"+a+"살</b> · 더운 날 <b>세워두지 않도록</b> 홈에서 알려 드려요. 나이만으로 산책량을 줄이지는 않아요."
-    : "12살이 넘으면 홈에서 안내 한 줄을 보여 줘요. 그 밖에는 아무것도 바뀌지 않아요.";
+  $("d-agehint").innerHTML=(a>=12&&a<=25)
+    ? "<b>"+a+"살</b> · 더운 날 <b>세워두지 않도록</b> 홈에서 알려 드려요. "+ageDistNote(a)
+    : "12살부터 홈에서 안내 한 줄을 보여 줘요. "+ageDistNote(a);
 }
 function dSizeHint(){
   var kg=parseFloat($("d-weight").value);
