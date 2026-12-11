@@ -26,10 +26,20 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         // 플러그인이 등록된 뒤(capacitorViewDidAppear)에 이 알림으로 다시 보내 준다(CAPSceneDelegateProxy)
         NotificationCenter.default.addObserver(self, selector: #selector(openedURL(_:)),
                                                name: Notification.Name.capacitorOpenURL, object: nil)
+        // 12/9: 위젯 '산책 시작'이 '항상 허용'이 아니어서 앱을 열었을 때(StartWalkIntent가 앱 앞으로 이어 감)
+        NotificationCenter.default.addObserver(self, selector: #selector(startAsked(_:)), name: NativeWalk.startNote, object: nil)
     }
 
     @objc private func openedURL(_ note: Notification) {
         guard let o = note.object as? [String: Any], let url = o["url"] as? URL, WalkLink.isStart(url) else { return }
+        markStart()
+    }
+
+    @objc private func startAsked(_ note: Notification) {
+        markStart()
+    }
+
+    private func markStart() {
         DispatchQueue.main.async {
             self.pendingStart = true
             print("[walkcard] launch start")
@@ -113,7 +123,8 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func consumeLaunch(_ call: CAPPluginCall) {
         // 한 번 가져가면 지운다(같은 누름으로 산책이 두 번 시작되지 않게)
         DispatchQueue.main.async {
-            let start = self.pendingStart
+            // 플러그인이 등록되기 전에 위젯 단추가 앱을 연 때는 NativeWalk에 남아 있다
+            let start = NativeWalk.shared.takeOpenStart() || self.pendingStart
             self.pendingStart = false
             // 12/4: 위젯에서 앱을 띄우지 않고 시작한 산책이 있으면 그것을 넘긴다(웹이 그 시작 시각으로 이어 받는다)
             var o: [String: Any] = ["action": start ? "start" : "", "needAlways": NativeWalk.shared.takeNeedAlways()]

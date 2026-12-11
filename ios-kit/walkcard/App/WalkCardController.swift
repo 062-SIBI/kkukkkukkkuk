@@ -85,6 +85,7 @@ final class WalkCardController {
                 st.at = now
                 own.started(ws: ws, id: cur.id)   // 앱이 다시 켜진 뒤 만난 카드도 우리 카드로 둔다(사용자가 지우면 다시 안 띄움)
                 await cur.update(ActivityContent(state: st, staleDate: stale))
+                NativeStart.reloadIfChanged(pee: st.pee, poop: st.poop, sniff: st.sniff, ended: false, ring: st.ring, km: st.km)
             } else {
                 // 이 산책에 띄운 카드를 사용자가 지웠으면 다시 띄우지 않는다
                 let liveIds = Set(all.filter { $0.activityState == .active || $0.activityState == .stale }.map { $0.id })
@@ -102,6 +103,7 @@ final class WalkCardController {
                         content: ActivityContent(state: st, staleDate: stale), pushType: nil)
                     own.started(ws: ws, id: a.id)
                     print("[walkcard] started \(a.id)")
+                    NativeStart.reloadWidget()
                 } catch {
                     print("[walkcard] start failed: \(error)")
                 }
@@ -122,6 +124,7 @@ final class WalkCardController {
                     await a.end(nil, dismissalPolicy: .immediate)
                 }
             }
+            NativeStart.reloadIfChanged(pee: st.pee, poop: st.poop, sniff: st.sniff, ended: true, ring: st.ring, km: st.km)
         } else {
             // 걷는 중이 아니고 끝 값도 없음: 걷는 중으로 남은 카드만 바로 지운다. 끝 모습은 5분 동안 그대로 둔다
             for a in all where a.activityState == .active || a.activityState == .stale {

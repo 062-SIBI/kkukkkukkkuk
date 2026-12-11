@@ -3281,7 +3281,7 @@ function widgetLaunch(){
   NP.PaddWidget.consumeLaunch().then(function(r){
     if(r&&r.action==="native"&&r.start){ nativeTake(r); return; }
     if(r&&r.action==="start"&&!W&&S.user&&S.dog)startWalk(null);
-    if(r&&r.needAlways&&IOS)alwaysAsk();
+    if(r&&r.needAlways&&IOS&&r.action!=="start")alwaysAsk();   // 12/11 검토: 위젯 단추가 앱을 열어 산책을 시작한 때는 묻지 않는다(confirm 창은 답할 때까지 웹을 멈춰서, 바로 주머니에 넣으면 걷는 동안 GPS 처리가 멈춘다)
   }).catch(function(){WG.on=false;});
 }
 /* 12/4(06 "위젯에서 앱을 열지 않고 시작"): 아이폰 위젯 단추가 앱을 띄우지 않고 시작한 산책을 이어 받는다.
