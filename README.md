@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="about/img/v5_home_1105.jpg" height="430" alt="홈 화면: 노면 온도와 오늘 꾹게이지">
+  <img src="about/img/home_1211.jpg" height="430" alt="홈 화면: 노면 온도와 오늘 꾹게이지">
   <img src="about/img/v5_walk_1105.jpg" height="430" alt="산책 중: 꾹게이지와 한 손 기록">
   <img src="about/img/card_done.jpg" height="430" alt="산책이 끝나면 남는 기록 카드">
 </p>
