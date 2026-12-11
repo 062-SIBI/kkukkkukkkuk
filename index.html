@@ -3280,8 +3280,11 @@ function widgetLaunch(){
   if(!WG.on)return;
   NP.PaddWidget.consumeLaunch().then(function(r){
     if(r&&r.action==="native"&&r.start){ nativeTake(r); return; }
-    if(r&&r.action==="start"&&!W&&S.user&&S.dog)startWalk(null);
-    if(r&&r.needAlways&&IOS&&r.action!=="start")alwaysAsk();   // 12/11 검토: 위젯 단추가 앱을 열어 산책을 시작한 때는 묻지 않는다(confirm 창은 답할 때까지 웹을 멈춰서, 바로 주머니에 넣으면 걷는 동안 GPS 처리가 멈춘다)
+    if(r&&r.needAlways&&r.action!=="start")WG.needAl=Date.now();   // 아스트라 12/11 P1: needAlways와 시작이 두 번에 나뉘어 올 수 있다(앞의 것이 needAlways만 가져간다)
+    if(r&&r.action==="start"&&!W&&S.user&&S.dog){ startWalk(null);
+      var na=!!r.needAlways||(WG.needAl&&Date.now()-WG.needAl<120e3); WG.needAl=0;
+      // 06 12/11: 위젯이 '항상 허용'이 없어 앱을 열어 시작했다. 지금 묻지 않고(확인 창은 답할 때까지 웹을 멈춘다) 이 산책이 끝난 뒤 한 번만 묻는다
+      if(W&&na&&IOS&&!S.alwaysAsked){ W.alwaysAsk=1; S.live=W; persistLive(); } }   // 12/11 검토: 바로 묻으면 주머니에 넣은 채 걷는 동안 GPS 처리가 멈춘다
   }).catch(function(){WG.on=false;});
 }
 /* 12/4(06 "위젯에서 앱을 열지 않고 시작"): 아이폰 위젯 단추가 앱을 띄우지 않고 시작한 산책을 이어 받는다.
@@ -3305,9 +3308,10 @@ function nativeTake(r){
   if(ok)done(); else WG.ntw=ws;   // 12/10 Codex P0(#30): 저장이 안 됐으면 아이폰 쪽 기록(nativewalk.json)을 남겨 둔다. 다음 저장이 되면 ntFlush가 지운다(앱이 그 전에 꺼지면 다음에 다시 넘겨받는다)
 }
 function ntFlush(){ try{ if(!WG||WG.ntw==null)return; var ws=WG.ntw; WG.ntw=null; NP.PaddWidget.nativeDone({start:ws}).catch(function(){}); }catch(e){} }   // 넘겨받은 산책이 걷는 중이든 끝냈든 저장에 들어갔다(끝내며 버린 짧은 산책이면 아이폰 쪽도 지우는 게 맞다)
-/* 위젯 단추를 눌렀는데 위치가 '항상 허용'이 아니어서 시작하지 못했다. 한 번 묻고, 아이폰 창을 더 띄울 수 없으면 설정을 연다 */
+/* 위젯 단추를 눌렀는데 위치가 '항상 허용'이 아니어서 앱을 열어 시작했다. 그 산책이 끝난 뒤 한 번만 묻고(06 12/11, S.alwaysAsked), 아이폰 창을 더 띄울 수 없으면 설정을 연다 */
 function alwaysAsk(){
   setTimeout(function(){
+    if(W){ W.alwaysAsk=1; delete S.alwaysAsked; S.live=W; persistLive(); return; }   // 아스트라 12/11 P2: 그 사이 '이어 걷기'를 눌렀으면 걷는 중에 묻지 않고 이 산책이 끝난 뒤에 묻는다
     if(!confirm("위젯에서 앱을 열지 않고 산책을 시작하려면 위치를 '항상 허용'으로 바꿔야 해요.\n걸은 길은 지금처럼 이 아이폰에만 남아요. 바꿀까요?"))return;
     NP.PaddWidget.askAlways().then(function(o){
       if(o&&o.result==="settings"&&NP.BackgroundGeolocation)NP.BackgroundGeolocation.openSettings().catch(function(){});
@@ -4426,7 +4430,7 @@ function liveExpire(lw){
   if(lw.anc&&lw.anc.t>last)last=lw.anc.t;
   var any=liveHas(lw);   // 이어 걷던 산책은 원래 저장돼 있던 기록이라 버리지 않는다
   if(any){
-    lw.end=last; delete lw.resumedAt; delete lw.segNext; delete lw.anc; delete lw.tip; delete lw.tipAt; lw.autoEnd=1;
+    lw.end=last; delete lw.resumedAt; delete lw.segNext; delete lw.anc; delete lw.tip; delete lw.tipAt; delete lw.alwaysAsk; lw.autoEnd=1;   // alwaysAsk: 5시간 뒤 저절로 끝난 산책은 묻지 않는다(묻지 않았으니 다음 위젯 산책 끝에 묻는다)
     beta("walks");beta("walkTaps",lw.taps||1);if(NATIVE)beta("walksApp");
     try{ var hl2=hardLv(dayOf(lw.start)).lv[HARD_SL.indexOf(slotOf(lw.start))]; if(hl2)lw.hard=hl2; }catch(e){}   // 고침 5
     var gdl=gaugeDetail(lw); lw.gauge=gdl.ready?gdl.score:null; lw.slot=gdl.slot;
@@ -5628,6 +5632,7 @@ function endWalk(){
   beta("walks");beta("walkTaps",W.taps||1);if(NATIVE)beta("walksApp");
   hk("walk_end",{minutes:Math.round((W.end-W.start)/60000),km:Math.round((W.dist||0)/100)/10,
     kkuk:(W.kkuks||[]).length,poop:(W.poops||[]).length,gauge:(g==null?-1:g),resumed:!!W.resumedAt});
+  var askAl=!!W.alwaysAsk&&IOS&&!S.alwaysAsked; delete W.alwaysAsk; if(askAl)S.alwaysAsked=1;   // 06 12/11: 위젯으로 시작한 산책이 끝나면 '항상 허용'을 한 번만 묻는다. 답과 상관없이 다시 묻지 않는다
   delete W.anc; delete W.tip; delete W.tipAt;   // 고침 6: 한 줄 팁은 화면용이라 기록에 남기지 않는다
   // 꾹꾹로는 자동으로 만들지 않는다. 기록에서 불러와 직접 다듬어 만든다.
   try{kmFogWalk(W);}catch(e){}
@@ -5648,6 +5653,7 @@ function endWalk(){
           :"저장 공간이 꽉 찼어요 · 기록을 복사해 두세요");
   // 자랑 카드는 종료 직후가 아니면 안 만든다. 나중에 들어와서 만드는 사람은 거의 없다.
   if(ok)RZ.pwc=setTimeout(function(){ pwcOpen(S.walks[0]); },520);   // 이어 걷기를 누르면 이 타이머를 끈다
+  if(askAl){ if(ok)alwaysAsk(); else delete S.alwaysAsked; }   // 400ms 뒤 확인 창. 기록 카드(520ms)는 답한 뒤에 열린다. 저장을 못 했으면 묻지 않는다(아스트라 12/11 P1: 거절이 남지 않아 다시 물을 수 있다)
 }
 
 /* 끝내기: 누르면 한 번 묻는다(작가 피드백 12/1, 예전에는 1.5초 길게 누르기). 실수로 끝나는 산책은 묻는 창이 막는다.
