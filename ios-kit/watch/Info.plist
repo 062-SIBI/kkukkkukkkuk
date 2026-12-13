@@ -24,6 +24,14 @@
 	<array>
 		<string>ko</string>
 	</array>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>산책하는 동안 워치 화면을 꾹꾹이로 두려고 걷기 운동을 켜요. 꾹꾹이는 건강 앱에 운동 기록을 남기지 않아요.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>꾹꾹이는 건강 앱의 기록을 읽지 않아요. 산책하는 동안 워치 화면을 꾹꾹이로 두는 데만 써요.</string>
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>workout-processing</string>
+	</array>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKCompanionAppBundleIdentifier</key>

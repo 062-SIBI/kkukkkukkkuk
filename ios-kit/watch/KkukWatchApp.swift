@@ -3,6 +3,7 @@
 // 버튼 색은 앱 산책 화면, 산책 카드와 같다(똥 코랄, 킁킁 노랑, 꾹 파랑). 산책 중 화면은 06 손그림(11/27)대로
 // 덩어리 셋이 화면을 채우고(WatchBlobs.swift), 걸은 시간과 거리는 노랑 덩어리 왼쪽 위 구석에 작게 둔다.
 // 누른 것은 폰의 WatchLink가 산책 카드와 같은 큐에 남기고, 폰 앱 화면이 걷는 동안 가져간다.
+// 12/14: 산책하는 동안 걷기 운동 세션으로 이 화면을 앞에 둔다(WalkKeeper.swift). 위쪽에 숫자 없는 작은 꾹꾹이 링(산책 카드의 링과 같은 값).
 import SwiftUI
 import WatchConnectivity
 import WatchKit
@@ -15,9 +16,14 @@ private let glyph = Color(red: 0.12, green: 0.12, blue: 0.12)
 @main
 struct KkukWatchApp: App {
     @StateObject private var link = PhoneLink.shared
+    @Environment(\.scenePhase) private var phase
     var body: some Scene {
         WindowGroup {
             WatchHome().environmentObject(link)
+        }
+        .onChange(of: phase) { p in
+            // 운동 세션은 앱이 앞에 있을 때만 열 수 있다. 폰에서 시작한 산책은 워치 앱을 켤 때 연다
+            if p == .active { WalkKeeper.shared.sync(walking: link.walking, ws: link.ws) }
         }
     }
 }
@@ -37,6 +43,8 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
     @Published var counts: [String: Int] = [:]
     /// 걸은 거리(km). 폰이 산책 상태와 함께 보낸다
     @Published var km: Double = 0
+    /// 꾹꾹이 링(0~1, 평소 산책을 알아가는 중이면 -1). 폰이 산책 카드와 같은 값을 보낸다
+    @Published var ring: Double = -1
     /// 방금 누른 칸(잠깐 체크 표시)
     @Published var flash: String?
     private var lastAt: Double = 0
@@ -59,6 +67,8 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         ws = (c["ws"] as? Double) ?? 0
         counts = ["poop": (c["poop"] as? Int) ?? 0, "sniff": (c["sniff"] as? Int) ?? 0, "pee": (c["pee"] as? Int) ?? 0]
         km = (c["km"] as? Double) ?? 0
+        ring = (c["ring"] as? Double) ?? -1
+        WalkKeeper.shared.sync(walking: walking, ws: ws)
     }
 
     @MainActor func control() {
@@ -87,6 +97,7 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         // 폰 소식이 5시간 넘게 없으면 끝난 산책으로 본다(앱도 5시간 지난 산책은 끝낸다). 옛 산책에 눌림을 보내지 않는다
         if lastAt > 0 && now - lastAt > 5 * 3600 * 1000 {
             walking = false
+            WalkKeeper.shared.sync(walking: false, ws: 0)
             return
         }
         let m: [String: Any] = ["kind": kind, "ws": ws, "t": now, "id": UUID().uuidString]
@@ -123,6 +134,7 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         if ended {
             walking = false
             flash = nil
+            WalkKeeper.shared.sync(walking: false, ws: 0)
         }
     }
 
@@ -150,6 +162,28 @@ private struct Dots: View {
             Circle().fill(blue).frame(width: size, height: size).offset(x: size * 0.62, y: size * 0.28)
         }
         .frame(width: size * 2.3, height: size * 1.6)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 꾹꾹이 링: 숫자 없이 얼마나 했는지만(산책 카드의 링과 같은 모양). -1이면 점선(평소 산책을 알아가는 중)
+private struct TopRing: View {
+    let value: Double
+    let size: CGFloat
+    var body: some View {
+        let w = max(2, size * 0.2)
+        ZStack {
+            Circle().stroke(glyph.opacity(0.2), lineWidth: w)
+            if value < 0 {
+                Circle().stroke(glyph.opacity(0.55), style: StrokeStyle(lineWidth: w, dash: [w * 0.7, w * 1.1]))
+            } else {
+                Circle()
+                    .trim(from: 0, to: CGFloat(max(0.001, min(1, value))))
+                    .stroke(glyph, style: StrokeStyle(lineWidth: w, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+        }
+        .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 }
@@ -202,16 +236,19 @@ private struct BlobPad: View {
                 BlobButton(kind: "sniff", name: "킁킁", color: yellow, blob: Blobs.sniff, size: size)
                 BlobButton(kind: "pee", name: "꾹", color: blue, blob: Blobs.pee, size: size)
                 BlobButton(kind: "poop", name: "똥", color: coral, blob: Blobs.poop, size: size)
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    // 흐르는 시간 글은 가장 긴 값 너비를 잡으므로 너비를 정해 준다(한 시간이 넘으면 줄여 맞춤)
-                    Text(timerInterval: Date(timeIntervalSince1970: link.ws / 1000)...Date.distantFuture, countsDown: false)
-                        .font(.system(size: big ? 15 : 14, weight: .bold))
-                        .monospacedDigit()
-                        .minimumScaleFactor(0.7)
-                        .frame(width: big ? 46 : 43, alignment: .leading)
-                    Text(String(format: "%.1fkm", link.km))
-                        .font(.system(size: big ? 13 : 12, weight: .semibold))
-                        .monospacedDigit()
+                HStack(alignment: .center, spacing: 4) {
+                    TopRing(value: link.ring, size: big ? 14 : 13)
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        // 흐르는 시간 글은 가장 긴 값 너비를 잡으므로 너비를 정해 준다(한 시간이 넘으면 줄여 맞춤)
+                        Text(timerInterval: Date(timeIntervalSince1970: link.ws / 1000)...Date.distantFuture, countsDown: false)
+                            .font(.system(size: big ? 15 : 14, weight: .bold))
+                            .monospacedDigit()
+                            .minimumScaleFactor(0.7)
+                            .frame(width: big ? 46 : 43, alignment: .leading)
+                        Text(String(format: "%.1fkm", link.km))
+                            .font(.system(size: big ? 13 : 12, weight: .semibold))
+                            .monospacedDigit()
+                    }
                 }
                 .lineLimit(1)
                 .foregroundColor(glyph)

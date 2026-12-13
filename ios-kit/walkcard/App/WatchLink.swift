@@ -100,7 +100,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
 
     private func context(_ d: WalkDisplay) -> [String: Any] {
         ["walking": d.walking, "at": Date().timeIntervalSince1970 * 1000,
-            "ws": d.ws, "end": d.end ?? 0, "km": d.km, "pee": d.counts.pee, "poop": d.counts.poop, "sniff": d.counts.sniff]
+            "ws": d.ws, "end": d.end ?? 0, "km": d.km, "ring": d.ring, "pee": d.counts.pee, "poop": d.counts.poop, "sniff": d.counts.sniff]
     }
 
     private func push(_ d: WalkDisplay) {
