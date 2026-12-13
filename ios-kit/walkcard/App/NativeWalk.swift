@@ -241,7 +241,7 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
         catch let e as CocoaError where e.code == .fileReadNoSuchFile { return true }
         catch { return false }
         guard let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-              let s = o["start"] as? Double, s > 0 else { return false }
+              let s = o["start"] as? Double, s > 0 else { return TapQueue.quarantine(f) }
         start = s
         meters = o["meters"] as? Double ?? 0
         pts = (o["pts"] as? [[Double]]) ?? []

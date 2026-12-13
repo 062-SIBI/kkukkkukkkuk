@@ -80,7 +80,14 @@ final class WatchMemoStore {
     }
 
     func load() {
-        do { value = try JSONDecoder().decode(WatchMemo.self, from: Data(contentsOf: url)) }
+        do {
+            let data = try Data(contentsOf: url)
+            if let m = try? JSONDecoder().decode(WatchMemo.self, from: data) { value = m }
+            else {
+                guard TapQueue.quarantine(url) else { return }
+                value = WatchMemo()
+            }
+        }
         catch let e as CocoaError where e.code == .fileReadNoSuchFile { value = WatchMemo() }
         catch { return }
         ready = true

@@ -48,10 +48,17 @@ final class TapQueue {
 
     var fileURL: URL { dir.appendingPathComponent("walkcard-taps.json") }
 
+    // 읽기에 성공한 파일만 격리한다. 옮길 수 없으면 원본에 쓰지 않는다.
+    static func quarantine(_ url: URL) -> Bool {
+        do {
+            try FileManager.default.moveItem(at: url, to: url.appendingPathExtension("bad-\(UUID().uuidString)"))
+            return true
+        } catch { return false }
+    }
+
     /// nil이면 읽지 못한 것이다(파일이 없다는 것까지 확인한 때만 빈 큐). 이때는 쓰지 않는다(남은 눌림을 덮어 지우지 않게).
     /// fileExists는 폴더에 닿지 못해도 false라서 쓰지 않고, 읽기 오류가 '파일 없음'일 때만 빈 큐로 본다.
     private func load() -> [Tap]? {
-        let fm = FileManager.default
         let data: Data
         do {
             data = try Data(contentsOf: fileURL)
@@ -60,14 +67,11 @@ final class TapQueue {
         } catch {
             return nil
         }
-        if data.isEmpty { return [] }
         if let items = try? JSONDecoder().decode([LenientTap].self, from: data) {
             return items.compactMap { $0.tap }
         }
         // 배열이 아닌 깨진 파일: 지우지 않고 옆으로 옮겨 두고 새로 시작한다
-        let aside = dir.appendingPathComponent("walkcard-taps.bad-\(Int(Date().timeIntervalSince1970)).json")
-        do { try fm.moveItem(at: fileURL, to: aside) } catch { return nil }
-        return []
+        return Self.quarantine(fileURL) ? [] : nil
     }
 
     private func store(_ taps: [Tap]) -> Bool {
