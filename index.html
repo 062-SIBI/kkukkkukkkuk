@@ -2976,11 +2976,12 @@ function rvMerge(n){
   (Array.isArray(n.routes)?n.routes:[]).forEach(function(r){ if(r&&r.id!=null&&!hr[r.id])S.routes.push(r); });
 }
 /* 이 탭의 산책을 저장하지 않고 내려놓는다(다른 탭이 이미 끝낸 산책) */
-function dropWalk(){
+function dropWalk(quiet){
   RV_DROP=false; if(!W)return;
   try{ pocketOff(); undoHide(); poopClose(); kmLiveStop(); }catch(e){}
   clearInterval(timer); try{ stopGPS(); }catch(e){}
   GL=null; W=null; lastFix=null; S.live=null; poopChip(); if(NATIVE)wakeFree();
+  if(quiet===true)return;
   try{ tab("home"); renderLog(); renderHome(); }catch(e){}
   toast("이 산책은 다른 창에서 이미 끝냈어요",3500);
   rvReload();
@@ -3010,18 +3011,34 @@ var CAP=window.Capacitor||null;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
 var IOS=false; try{ IOS=NATIVE&&typeof CAP.getPlatform==="function"&&CAP.getPlatform()==="ios"; }catch(e){}
 var store=IOS&&CAP.registerPlugin("PaddWidget"), saved=Promise.resolve(false), replacedAt=0;
+var copyRV=null, batch=0, runAt=Date.now(), retryRead;
 function mirror(raw,rv,replace){
-  return saved=store.writeStore({raw:raw,rv:rv,replace:!!replace}).then(function(){return true;},function(){
-    toast("기록 사본을 저장하지 못했어요. 저장 공간을 확인해 주세요",5000); return false;
+  var id=batch;
+  return saved=saved.then(async function(){
+    if(id!==batch||copyRV===null)return false;
+    try{
+      await store.writeStore({raw:raw,rv:rv,base:copyRV,replace:!!replace});
+      copyRV=rv;return true;
+    }catch(e){
+      if(e==="stale"||e&&(e.message==="stale"||e.code==="stale")){
+        batch++;copyRV=null;RV_DEAD=false;checkCopy(); // 대기 중인 옛 쓰기도 함께 무효화한다
+      }else toast("기록 사본을 저장하지 못했어요. 저장 공간을 확인해 주세요",5000);
+      return false;
+    }
   });
 }
 // 번호도 본문에 넣어 두 칸 중 한쪽만 남은 경우를 가린다. 기존 저장소의 첫 사본도 여기서 만든다.
 function writeRecord(n,keep,soft){
   if(!IOS){localStorage.setItem(KEY,JSON.stringify(n));rvBump(keep);return;}
-  var rv=Math.max(RV,rvRead())+1, raw=JSON.stringify(Object.assign({},n,{iosRV:rv,iosCut:replacedAt}));
+  // 대조 중에는 웹에만 입력을 남긴다. 재시작해도 원래 번호로 대조한다.
+  var rv=Math.max(RV,rvRead())+1, waiting=copyRV===null;
+  var meta=waiting?{iosPending:n.iosPending||runAt,iosRV:batch?0:n.iosRV}:
+    {iosRV:rv,iosCut:replacedAt,iosBase:copyRV,iosRun:runAt,iosPending:undefined};
+  var raw=JSON.stringify(Object.assign({},n,meta));
   try{localStorage.setItem(KEY,raw);}catch(e){
     if(!soft&&e.name==="QuotaExceededError")try{glDrop();localStorage.setItem(KEY,raw);}catch(full){}
   } // 웹 칸에 못 쓴 경우에도 사본 쓰기는 시도한다
+  if(waiting){redrawn=true;saved=Promise.resolve(false);if(!checking)checkCopy();return;}
   if(!keep)RV=rv;
   try{localStorage.setItem(RVK,String(rv));}catch(e){}
   mirror(raw,rv);
@@ -3029,41 +3046,63 @@ function writeRecord(n,keep,soft){
 function validRecord(r){
   try{var n=JSON.parse(r);return n&&Array.isArray(n.walks)&&["routes","spots"].every(function(k){return n[k]==null||Array.isArray(n[k]);})?n:null;}catch(e){return null;}
 }
-function webRecord(){
-  try{var raw=localStorage.getItem(KEY);return raw===null?null:validRecord(raw)||undefined;}catch(e){}
+function webRecord(noCopy){
+  try{
+    var raw=localStorage.getItem(KEY), n=validRecord(raw);
+    if(raw===null||n)return n;
+    if(noCopy){
+      localStorage.setItem(KEY+".bad-"+Date.now(),raw);
+      localStorage.removeItem(KEY);
+      return null;
+    }
+  }catch(e){} // 읽거나 따로 보관하지 못했으면 원본을 그대로 두고 기다린다
 }
 function emptyRecord(){return {ver:3,user:null,dog:null,walks:[],spots:[],routes:[],live:null};}
 // 웹 칸이 정상이면 바로 그린다. 뒤늦은 사본으로 그 사이의 입력을 덮지 않는다.
 async function restore(n){
-  var base=RV;
   for(;;){
     var b=null;
-    try{b=await Promise.race([store.readStore(),new Promise(function(ok){setTimeout(ok,1200);})]);}catch(e){}
-    if(RV_DEAD||RV!==base)return S;
-    if(!n)n=webRecord(); // 잠금이 풀려 웹 칸도 읽히는지 다시 확인
+    try{b=await store.readStore();}catch(e){}
+    if(RV_DEAD)return S;
+    if(!n)n=webRecord(b&&b.rv===0&&b.raw===""); // 잠금이 풀려 웹 칸도 읽히는지 다시 확인
     if(b&&Number.isSafeInteger(b.rv)&&typeof b.raw==="string"){
       var copy=validRecord(b.raw), have=n&&(Number.isSafeInteger(n.iosRV)?n.iosRV:rvRead());
-      replacedAt=b.replacedAt||0;
-      RV=base=Math.max(rvRead(),b.rv,have||0);
-      if(b.rv&&(!b.raw||copy)&&(!n||b.rv>=have||copy&&((copy.user&&!n.user)||(copy.dog&&!n.dog)))){
-        if(!n||!copy||b.rv!==n.iosRV||copy.user&&!n.user||copy.dog&&!n.dog){
+      // 사본 쓰기 직전 앱이 꺼졌다면 다른 실행에서 앞서 쓴 사본을 우선한다.
+      var conflict=n&&(batch||b.rv>n.iosBase&&(!copy||copy.iosRun!==n.iosRun));
+      var missing=copy&&n&&(copy.user&&!n.user||copy.dog&&!n.dog);
+      if(n&&n.iosPending)redrawn=true;
+      copyRV=b.rv;replacedAt=b.replacedAt||0;
+      RV=Math.max(rvRead(),b.rv,have||0);
+      if(b.rv&&(!b.raw||copy)&&(!n||b.rv>=have||conflict||missing)){
+        if(!n||!copy||b.rv!==n.iosRV||conflict||missing){
+          redrawn=false;
+          if(n&&copy&&copy.user&&copy.dog&&(n.iosCut||0)===replacedAt){
+            // 새 사본을 바탕으로 대조 중 새로 시작한 산책만 더한다. 옛 기록은 합치지 않는다.
+            var since=n.iosPending||runAt;
+            var fresh=function(w){return w&&w.start>=since&&!(copy.live&&copy.live.start===w.start)&&
+              !copy.walks.some(function(x){return x&&x.start===w.start;});};
+            var added=n.walks.filter(fresh);
+            if(added.length){copy.walks=added.concat(copy.walks);redrawn=true;}
+            if(!copy.live&&fresh(n.live)){copy.live=n.live;redrawn=true;}
+          }
           n=copy;
-          try{if(copy)localStorage.setItem(KEY,b.raw);else localStorage.removeItem(KEY);}catch(e){}
+          if(!redrawn)try{if(copy)localStorage.setItem(KEY,b.raw);else localStorage.removeItem(KEY);}catch(e){}
         }
-      }else if(n)writeRecord(n);
+      }else if(n)redrawn=true;
       if(n!==undefined){
         try{localStorage.setItem(RVK,String(RV));}catch(e){}
         $("toast").classList.remove("on");
         return n||emptyRecord();
       }
     }
-    if(n)return n;
+    if(n){retryRead=setTimeout(checkCopy,1200);return n;}
     toast("기록을 다시 불러오고 있어요",3000);
     await new Promise(function(ok){setTimeout(ok,1200);});
   }
 }
 async function replaceRecords(n){
   if(RV_DEAD||W)return;
+  if(copyRV===null){toast("기록을 확인하고 있어요. 잠시 뒤 다시 눌러 주세요");return;}
   RV_DEAD=true; // 이전 화면의 저장을 막고, 사본을 먼저 확정한다
   var rv=Math.max(RV,rvRead())+1, raw=n?JSON.stringify(Object.assign({},n,{iosRV:rv,iosCut:Date.now()})):"";
   if(!await mirror(raw,rv,true)){RV_DEAD=false;return;}
@@ -3074,17 +3113,26 @@ async function replaceRecords(n){
 }
 RV=rvRead();
 var S=IOS?webRecord():load(), checking, firstPaint=IOS&&!!S, redrawn=false;
+function checkCopy(){
+  clearTimeout(retryRead);
+  checking=restore(S).then(function(n){
+    checking=null;
+    if(RV_DEAD||copyRV===null)return;
+    if(n!==S){
+      if(W&&W!==n.live){dropWalk(true);tab("home");}
+      S=n; S.spots=S.spots||[]; S.routes=S.routes||[];
+      if(S.user&&S.dog){if(!$("main").classList.contains("on"))enterMain();else{$("hdr").textContent=S.dog.name;renderLog();renderHome();}}
+      else {["main","tabs"].forEach(function(k){$(k).classList.remove("on");});$("onb").classList.add("on");}
+    }
+    if(redrawn){redrawn=false;save();}
+    if(!WG.launching&&S.user&&S.dog)widgetLaunch();
+  });
+}
 if(IOS&&S){
   replacedAt=S.iosCut||0;
   if(Number.isSafeInteger(S.iosRV))RV=Math.max(RV,S.iosRV);
-  checking=restore(S).then(function(n){
-    if(n===S){if(redrawn&&!RV_DEAD)save();return;}
-    if(RV_DEAD||W)return;
-    S=n; S.spots=S.spots||[]; S.routes=S.routes||[];
-    if(S.user&&S.dog){if(!$("main").classList.contains("on"))enterMain();else{$("hdr").textContent=S.dog.name;renderLog();renderHome();}}
-    else {["main","tabs"].forEach(function(k){$(k).classList.remove("on");});$("onb").classList.add("on");}
-  });
-}else if(IOS)S=await restore(S);
+  checkCopy();
+}else if(IOS){S=await restore(S);if(redrawn){redrawn=false;writeRecord(S);}}
 else S=S||emptyRecord();
 document.addEventListener("visibilitychange",function(){ if(!document.hidden)rvFresh(); });
 window.addEventListener("pageshow",function(){ rvFresh(); });
@@ -3188,7 +3236,7 @@ function wgEndOf(w){ return {startedAt:Math.round(w.start),endedAt:Math.round(w.
   ring:w.gauge==null?-1:Math.max(0,Math.min(1,w.gauge/100)),pee:(w.kkuks||[]).length,poop:(w.poops||[]).length,sniff:(w.sniffs||[]).length,taken:Array.isArray(w.wgIds)?w.wgIds.slice():[]}; }
 function widgetPush(){
   if(!WG.on)return;
-  if(wgBusy()){WG.pend=true;return;}   // 위젯에서 누른 걸 받는 중이면 받은 뒤에 올린다(숫자가 잠깐 줄어 보이지 않게)
+  if(IOS&&copyRV===null||wgBusy()){WG.pend=true;return;}   // 사본과 위젯 눌림을 확인한 뒤에 올린다
   WG.pend=false; var w=W;
   var o={walking:!!w,startedAt:w?Math.round(w.start):0,km:w?((w.dist||0)/1000).toFixed(2):"0.00",
     pee:w?(w.kkuks||[]).length:0,poop:w?(w.poops||[]).length:0,sniff:w?(w.sniffs||[]).length:0,ring:w?cardRing(w):-1,
@@ -3356,6 +3404,7 @@ function wgGotShow(w,got){
 }
 function widgetDrain(force){
   if(!WG.on||(!W&&!IOS))return null;                    // 0.5.2: 아이폰 카드는 걷는 중이 아니어도 가져간다(앱이 뜰 때, 깨어날 때). 안드로이드는 예전처럼
+  if(IOS&&copyRV===null)return null;
   if(wgBusy()){
     if(IOS&&force&&WG.pr)return WG.pr.then(function(){return widgetDrain(true);});
     return WG.pr;
@@ -3401,24 +3450,26 @@ function stopWalk(){
 }
 function widgetLaunch(){
   if(!WG.on)return;
+  clearTimeout(WG.retry);
   if(IOS&&WG.launching){WG.again=true;return;}
   if(IOS)WG.launching=true;
   NP.PaddWidget.consumeLaunch().then(async function(r){
     if(IOS){
       await checking;
+      if(copyRV===null){if(r&&r.action==="start")WG.pendingStart=r;return;}
       if(RV_DEAD||!S.user||!S.dog)return;
       if(!W&&S.live&&S.live.start)WG.xlw=S.live;
       if(!W&&!S.live&&S.walks[0]&&Date.now()-S.walks[0].end<300000)WG.end=wgEndOf(S.walks[0]);
       if(!await widgetDrain(true)){
         if(r&&r.action==="start")WG.pendingStart=r;
-        setTimeout(widgetLaunch,1200);return;
+        WG.retry=setTimeout(widgetLaunch,1200);return;
       }
       if(WG.pendingStart&&!r.action)r=WG.pendingStart;
       WG.pendingStart=null;
     }
     if(r&&r.action==="native"&&r.start){ nativeTake(r); return; }
     if(r&&r.action==="start"&&!W&&S.user&&S.dog)startWalk(null,IOS&&r.needAlways);
-  }).catch(function(){if(!IOS)WG.on=false;}).finally(function(){
+  }).catch(function(){if(!IOS)WG.on=false;else if(!RV_DEAD)WG.retry=setTimeout(widgetLaunch,1200);}).finally(function(){
     if(IOS){WG.launching=false;if(WG.again){WG.again=false;widgetLaunch();}}
   });
 }
@@ -5685,7 +5736,7 @@ function begin(w){
 function startWalk(routeId,ask){
   if(W||IOS&&S.live)return;
   notifAsk(function(){                                // 앱 첫 산책만: 알림 권한(“산책 기록 중” 알림용)
-    if(W)return;
+    if(W||IOS&&(RV_DEAD||S.live||!S.user||!S.dog))return;
     if(WG.xlw&&liveHas(WG.xlw)){ var xl=WG.xlw; WG.xlw=null; liveExpire(xl); }   // 0.5.2: 정리를 기다리던 지난 산책(기록 있음)은 새 산책이 덮기 전에 저장한다. 기록 없는 것은 카드 눌림을 기다린다
     S.resume=null;delete S.locDefer;
     begin({start:Date.now(),dist:0,sniff:0,pts:[],poops:[],kkuks:[],sniffs:[],newSpot:false,taps:1,

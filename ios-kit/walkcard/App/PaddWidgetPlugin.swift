@@ -71,7 +71,8 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private static func writeCopy(_ call: CAPPluginCall) {
         if current == nil, let c = try? readCopy() { current = (c.rv, c.replacedAt ?? 0) }
-        guard let last = current, let rv = call.getDouble("rv"), rv > last.rv,
+        guard let last = current, call.getDouble("base") == last.rv,
+              let rv = call.getDouble("rv"), rv > last.rv,
               let raw = call.getString("raw"), !raw.isEmpty || call.getBool("replace") == true
         else { call.reject("stale"); return }
         do {
