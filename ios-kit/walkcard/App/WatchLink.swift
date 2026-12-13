@@ -29,34 +29,116 @@ final class WatchLink: NSObject, WCSessionDelegate {
         print("[watch] session start")
     }
 
-    /// 웹이 보낸 산책 상태를 워치로. 횟수는 산책 카드와 같은 셈(웹 횟수 + 큐에 남은 이 산책의 눌림 중 웹이 아직 세지 않은 것)
+    // 카드가 꺼져 있어도 같은 큐에서 폰, 워치, 위젯의 표시값을 확정한다.
     func send(_ u: WalkCardUpdate) {
-        // 산책 상태는 워치가 없어도 기억한다(끝난 산책에 늦은 워치 눌림이 붙지 않게)
-        let walking = u.walking, start = u.startedAt
-        let end = u.end.map { (startedAt: $0.startedAt, endedAt: $0.endedAt) }
+        CardChain.shared.run { await self.publish(u) }
+    }
+
+    func clear(through cut: Double) {
         CardChain.shared.run {
-            let now = Date().timeIntervalSince1970 * 1000
-            self.memo.update { $0.note(walking: walking, startedAt: start, end: end, now: now) }
-            await self.retryHeld()
+            self.held = []
+            let old = (TapQueue.shared.pending() ?? []).filter { $0.t <= cut }
+            if !old.isEmpty { TapQueue.shared.remove(ids: old.map { $0.id }) }
+            let idle = WalkCardUpdate(walking: false, startedAt: 0, km: 0, pee: 0, poop: 0, sniff: 0, ring: -1, look: nil, taken: [], end: nil)
+            await self.publish(idle, reset: true)
         }
-        guard let s = session, s.activationState == .activated, s.isPaired, s.isWatchAppInstalled else { return }
-        var ctx: [String: Any] = ["walking": u.walking, "at": Date().timeIntervalSince1970 * 1000]
+    }
+
+    private func publish(_ u: WalkCardUpdate, reset: Bool = false) async {
+        let old = WalkDisplay.read(), e = u.end
+        let ws = e?.startedAt ?? u.startedAt, queue = TapQueue.shared.pending() ?? []
         if u.walking {
-            let queue = TapQueue.shared.pending() ?? []
-            let shown = CardMath.shown(base: CardCounts(pee: u.pee, poop: u.poop, sniff: u.sniff),
-                                       delta: CardMath.delta(queue, walkStart: u.startedAt, taken: Set(u.taken)))
-            ctx["ws"] = u.startedAt
-            ctx["km"] = u.km   // 워치 앱 덩어리 화면 구석의 거리(11/27)
-            ctx["pee"] = shown.pee
-            ctx["poop"] = shown.poop
-            ctx["sniff"] = shown.sniff
+            let ended = memo.value.ends[WatchMemo.key(ws)] ?? 0
+            if ended > 0 && u.resumedAt < ended { return }
+            if queue.contains(where: { $0.type == "end" && $0.ws == ws && $0.t > u.resumedAt }) { return }
+        } else if !reset, let old = old {
+            if e == nil, let end = old.end, Date().timeIntervalSince1970 * 1000 - end < 300000 { return }
+            if e != nil && old.ws > ws { return }
         }
-        do { try s.updateApplicationContext(ctx) } catch { print("[watch] context failed: \(error)") }
+        let now = Date().timeIntervalSince1970 * 1000
+        memo.update { $0.note(walking: u.walking, startedAt: ws, end: e.map { (startedAt: $0.startedAt, endedAt: $0.endedAt) }, now: now) }
+        await retryHeld()
+        let base = CardCounts(pee: e?.pee ?? u.pee, poop: e?.poop ?? u.poop, sniff: e?.sniff ?? u.sniff)
+        let delta = CardMath.delta(TapQueue.shared.pending() ?? [], walkStart: ws, taken: Set(e?.taken ?? u.taken))
+        var d = WalkDisplay(ws: ws, km: e?.km ?? u.km, ring: e?.ring ?? u.ring, counts: CardMath.shown(base: base, delta: delta),
+                            end: e?.endedAt, look: u.look ?? (old?.ws == ws ? old?.look : nil))
+        d.background = await MainActor.run { NativeWalk.shared.always }
+        show(d)
+        if old?.ws != ws || old?.end != d.end { NativeStart.reloadWidget() }
+        if #available(iOS 16.2, *) { await WalkCardController.shared.apply(u) }
+    }
+
+    func bump(_ ws: Double, _ kind: String, _ by: Int) {
+        guard var d = WalkDisplay.read(), d.walking, CardMath.sameWalk(d.ws, ws) else { return }
+        d.counts[kind] = max(0, d.counts[kind] + by)
+        show(d)
+    }
+
+    private func show(_ d: WalkDisplay) {
+        d.save()
+        NativeStart.reloadIfChanged(pee: d.counts.pee, poop: d.counts.poop, sniff: d.counts.sniff, ended: !d.walking, ring: d.ring, km: d.km)
+        push(d)
+    }
+
+    private func push(_ d: WalkDisplay) {
+        guard let s = session, s.activationState == .activated, s.isPaired, s.isWatchAppInstalled else { return }
+        let ctx: [String: Any] = ["walking": d.walking, "at": Date().timeIntervalSince1970 * 1000,
+            "ws": d.ws, "end": d.end ?? 0, "km": d.km, "pee": d.counts.pee, "poop": d.counts.poop, "sniff": d.counts.sniff]
+        try? s.updateApplicationContext(ctx)
+        if s.isReachable { s.sendMessage(ctx, replyHandler: nil, errorHandler: nil) }
+    }
+
+    private func refresh() {
+        CardChain.shared.run { if let d = WalkDisplay.read() { self.push(d) } }
+    }
+
+    func begin(watchAt: Double? = nil) async -> Bool {
+        await withCheckedContinuation { reply in
+            CardChain.shared.run {
+                if let t = watchAt, let end = WalkDisplay.read()?.end, t <= end {
+                    reply.resume(returning: false)
+                    return
+                }
+                let ok = await MainActor.run { NativeWalk.shared.begin(watch: watchAt != nil) }
+                // begin이 보낸 상태까지 전달한 뒤 워치에 답한다.
+                CardChain.shared.run { reply.resume(returning: ok) }
+            }
+        }
+    }
+
+    func stop(_ ws: Double) async -> Bool {
+        await withCheckedContinuation { reply in
+            CardChain.shared.run {
+                let at = Date()
+                guard let d = WalkDisplay.read(), d.walking, CardMath.sameWalk(ws, d.ws),
+                      let taps = TapQueue.shared.pending(), !taps.contains(where: { $0.type == "end" && $0.ws == d.ws }),
+                      await MainActor.run(body: { NativeWalk.shared.stop(d.ws, at: at) })
+                else { reply.resume(returning: false); return }
+                let e = WalkCardEnd(startedAt: d.ws, endedAt: (at.timeIntervalSince1970 * 1000).rounded(), km: d.km,
+                    ring: d.ring, pee: d.counts.pee, poop: d.counts.poop, sniff: d.counts.sniff, taken: taps.map { $0.id })
+                await self.publish(WalkCardUpdate(walking: false, startedAt: 0, km: 0, pee: 0, poop: 0, sniff: 0, ring: -1, look: nil, taken: [], end: e))
+                reply.resume(returning: true)
+            }
+        }
     }
 
     // MARK: 워치에서 온 눌림
 
     func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+        if let action = message["action"] as? String, let t = message["t"] as? Double,
+           abs(Date().timeIntervalSince1970 * 1000 - t) < 30000 {
+            Task {
+                var ok = false
+                if action == "start" {
+                    ok = await self.begin(watchAt: t)
+                } else if action == "stop", let ws = message["ws"] as? Double {
+                    ok = await self.stop(ws)
+                }
+                self.refresh()
+                replyHandler(["ok": ok])
+            }
+            return
+        }
         record(message) { v in replyHandler(Self.reply(v)) }
     }
 
@@ -86,7 +168,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
     /// 워치 눌림 하나를 큐에 남긴다. CardChain 안에서만 부른다
     private func save(_ tap: WatchTap) async -> Verdict {
         if memo.value.knows(tap.id) { return .saved }   // 다시 보낸 같은 눌림(폰 앱이 다시 켜졌어도 파일에 남은 기억으로)
-        if memo.value.isStale(ws: tap.ws, t: tap.t) {   // 워치가 끊긴 사이 끝난 산책에 그 뒤 누른 것
+        if memo.value.isStale(ws: tap.ws, t: tap.t) || tap.t > (memo.value.ends[WatchMemo.key(tap.ws)] ?? .infinity) {
             print("[watch] stale tap \(tap.kind)")
             return .ended
         }
@@ -103,6 +185,8 @@ final class WatchLink: NSObject, WCSessionDelegate {
         print("[watch] tap \(tap.kind)")
         if r.added, #available(iOS 16.2, *) {
             await CardActs.bump(walkStart: tap.ws, kind: tap.kind, by: 1, lastId: nil)
+        } else if r.added {
+            bump(tap.ws, tap.kind, 1)
         }
         return .saved
     }
@@ -118,10 +202,12 @@ final class WatchLink: NSObject, WCSessionDelegate {
     // MARK: WCSessionDelegate(아이폰 쪽에서 꼭 있어야 하는 것)
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        if activationState == .activated { refresh() }
         if let error = error { print("[watch] activate failed: \(error)") }
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {}
+    func sessionReachabilityDidChange(_ session: WCSession) { if session.isReachable { refresh() } }
 
     func sessionDidDeactivate(_ session: WCSession) {
         session.activate()   // 워치를 바꿔 끼운 때 새 워치와 다시 잇는다(애플 안내)

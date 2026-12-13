@@ -8,7 +8,34 @@ import Foundation
 import WidgetKit
 #endif
 
+// 앱만 CardChain 안에서 쓴다. 앱 그룹에는 위치, 경로, 계정, 눌림 목록을 넣지 않는다.
+struct WalkDisplay: Codable {
+    var ws: Double, km: Double, ring: Double, counts: CardCounts
+    var end: Double?, look: DogLook?
+    var at = Date()
+    var background = false
+    var walking: Bool { ws > 0 && end == nil }
+    private static var file: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.app.padd.walk")?.appendingPathComponent("walk.json")
+    }
+    static func read() -> Self? {
+        guard let url = file else { return nil }
+        return try? JSONDecoder().decode(Self.self, from: Data(contentsOf: url))
+    }
+    func save() {
+        guard var url = Self.file else { return }
+        do {
+            try JSONEncoder().encode(self).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            var v = URLResourceValues()
+            v.isExcludedFromBackup = true
+            try url.setResourceValues(v)
+        } catch { print("[walkcard] display write failed") }
+    }
+}
+
 enum NativeStart {
+    static var stop: ((Double) async -> Bool)?
+    static var bump: ((Double, String, Int) -> Void)?
     /// 앱 프로세스에서만 채워진다. 시작했거나 이미 걷는 중이면 참
     static var run: (() async -> Bool)?
     /// 앱 프로세스에서만 채워진다. 앱이 앞에 왔을 때 위젯 주소로 연 것처럼 웹에 산책 시작을 알린다
@@ -45,6 +72,20 @@ enum NativeStart {
 
 #if canImport(ActivityKit) && canImport(AppIntents)
 import AppIntents
+
+@available(iOS 17.0, *)
+struct EndWalkIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "산책 끝내기"
+    static let isDiscoverable = false
+    @Parameter(title: "산책 시작") var walkStart: Double
+    init() {}
+    init(_ ws: Double) { walkStart = ws }
+    func perform() async throws -> some IntentResult {
+        _ = await NativeStart.stop?(walkStart)
+        NativeStart.reloadWidget()
+        return .result()
+    }
+}
 
 @available(iOS 17.0, *)
 struct StartWalkIntent: LiveActivityIntent {

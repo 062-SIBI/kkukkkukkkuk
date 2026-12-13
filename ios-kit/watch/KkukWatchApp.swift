@@ -1,5 +1,5 @@
 // 꾹꾹이 워치 앱(0.5.3, 06 "이번 업데이트 때 위젯이랑 워치", 11/23 '워치용 버튼').
-// 폰에서 시작한 산책에 손목에서 똥, 킁킁, 꾹을 남긴다. 산책 시작과 끝은 폰에서 한다(애플워치 2단계 계획 11/11).
+// 시작과 끝은 폰이 바로 받을 때만 보낸다. 기록 단추는 연결이 돌아오면 다시 보낸다.
 // 버튼 색은 앱 산책 화면, 산책 카드와 같다(똥 코랄, 킁킁 노랑, 꾹 파랑). 산책 중 화면은 06 손그림(11/27)대로
 // 덩어리 셋이 화면을 채우고(WatchBlobs.swift), 걸은 시간과 거리는 노랑 덩어리 왼쪽 위 구석에 작게 둔다.
 // 누른 것은 폰의 WatchLink가 산책 카드와 같은 큐에 남기고, 폰 앱 화면이 걷는 동안 가져간다.
@@ -29,6 +29,9 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
     static let shared = PhoneLink()
 
     @Published var walking = false
+    @Published var busy = false
+    @Published var failed = false
+    @Published var end: Double = 0
     /// 산책 시작 시각(ms)
     @Published var ws: Double = 0
     @Published var counts: [String: Int] = [:]
@@ -48,12 +51,31 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
 
     @MainActor func apply(_ c: [String: Any]) {
         let at = (c["at"] as? Double) ?? 0
-        if at > 0 && at < lastAt { return }   // 늦게 온 옛 상태
+        guard at > 0, at >= lastAt else { return }
         lastAt = max(lastAt, at)
+        end = (c["end"] as? Double) ?? 0
+        if walking != (c["walking"] as? Bool) { failed = false; flash = nil }
         walking = (c["walking"] as? Bool) ?? false
         ws = (c["ws"] as? Double) ?? 0
         counts = ["poop": (c["poop"] as? Int) ?? 0, "sniff": (c["sniff"] as? Int) ?? 0, "pee": (c["pee"] as? Int) ?? 0]
         km = (c["km"] as? Double) ?? 0
+    }
+
+    @MainActor func control() {
+        guard !busy else { return }
+        let s = WCSession.default
+        guard s.activationState == .activated else { failed = true; return }
+        busy = true
+        failed = false
+        let m: [String: Any] = ["action": walking ? "stop" : "start", "ws": ws, "t": Date().timeIntervalSince1970 * 1000]
+        let finish: (Bool) -> Void = { ok in
+            DispatchQueue.main.async {
+                self.busy = false
+                self.failed = !ok
+                WKInterfaceDevice.current().play(ok ? .success : .failure)
+            }
+        }
+        s.sendMessage(m, replyHandler: { finish($0["ok"] as? Bool == true) }, errorHandler: { _ in finish(false) })
     }
 
     @MainActor func tap(_ kind: String) {
@@ -109,6 +131,10 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         Task { @MainActor in self.apply(applicationContext) }
     }
+
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        Task { @MainActor in self.apply(message) }
+    }
 }
 
 /// 로고 점 셋
@@ -153,6 +179,8 @@ private struct BlobButton: View {
                 .foregroundColor(glyph)
                 .frame(width: s, height: s)
                 .position(x: blob.icon.x * size.width, y: blob.icon.y * size.height)
+                Text("\(n)").font(.system(size: 13, weight: .bold).monospacedDigit()).foregroundColor(glyph)
+                    .position(x: blob.icon.x * size.width, y: blob.icon.y * size.height + s * 0.72)
             }
             .frame(width: size.width, height: size.height)
             .contentShape(blob.shape)
@@ -201,15 +229,32 @@ private struct BlobPad: View {
 struct WatchHome: View {
     @EnvironmentObject var link: PhoneLink
 
+    private var control: some View {
+        Button { link.control() } label: {
+            Image(systemName: link.busy ? "hourglass" : link.failed ? "arrow.clockwise.circle.fill" :
+                    link.walking ? "stop.circle.fill" : "play.circle.fill")
+                .resizable().scaledToFit().foregroundColor(link.walking ? coral : blue)
+                .frame(width: link.walking ? 34 : 54, height: link.walking ? 34 : 54)
+        }.buttonStyle(.plain).disabled(link.busy)
+         .accessibilityLabel(link.walking ? "산책 끝내기" : "산책 시작")
+    }
+
     var body: some View {
         if link.walking && link.ws > 0 {
-            BlobPad()
+            BlobPad().overlay(alignment: .topTrailing) { control.padding(.trailing, 4) }
         } else {
             VStack(spacing: 10) {
-                Dots(size: 12)
-                Text("폰에서 산책을 시작하면\n여기서 눌러 기록해요")
-                    .font(.system(size: 14, weight: .medium))
-                    .multilineTextAlignment(.center)
+                if link.end > link.ws && Date().timeIntervalSince1970 * 1000 - link.end < 300000 {
+                    let sec = Int((link.end - link.ws) / 1000)
+                    Text(String(format: "%d:%02d   %.1fkm", sec / 60, sec % 60, link.km)).monospacedDigit()
+                    HStack {
+                        ForEach(["poop","sniff","pee"], id: \.self) { k in
+                            KkIcon(kind: k).frame(width: 16, height: 16).foregroundColor(k == "poop" ? coral : k == "sniff" ? yellow : blue)
+                            Text("\(link.counts[k] ?? 0)")
+                        }
+                    }
+                } else { Dots(size: 12) }
+                control
             }
         }
     }
