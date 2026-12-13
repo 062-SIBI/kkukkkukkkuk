@@ -20,8 +20,11 @@ final class WalkKeeper: NSObject, HKWorkoutSessionDelegate {
     private var ws: Double = 0
     private var asking = false
     private var asked = false
-    /// 다른 운동에 세션을 내준 산책(이 산책에서는 다시 열지 않는다)
-    private var yielded: Double = 0
+    /// 다른 운동에 세션을 내준 산책(이 산책에서는 다시 열지 않는다). 워치 앱이 다시 켜져도 기억한다
+    private var yielded: Double {
+        get { UserDefaults.standard.double(forKey: "kk.keep.yielded") }
+        set { UserDefaults.standard.set(newValue, forKey: "kk.keep.yielded") }
+    }
     private static let limit: Double = 5 * 3600 * 1000
 
     /// 산책 상태가 바뀌었거나 앱이 앞으로 왔을 때 부른다. ws는 산책 시작 시각(ms)
@@ -68,7 +71,7 @@ final class WalkKeeper: NSObject, HKWorkoutSessionDelegate {
             s.startActivity(with: Date())
             let left = max(0, ws + Self.limit - Date().timeIntervalSince1970 * 1000) / 1000
             Task { @MainActor [weak s] in
-                try? await Task.sleep(nanoseconds: UInt64((left + 60) * 1_000_000_000))
+                try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000))
                 let k = WalkKeeper.shared
                 if let s = s, k.session === s { k.want = false; k.stop() }
             }
