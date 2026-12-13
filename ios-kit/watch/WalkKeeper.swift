@@ -4,6 +4,7 @@
 // 애플은 세션을 열려면 '운동' 쓰기 권한을 요구한다. 처음 산책 때 한 번 묻고, 거절하면 세션 없이 예전처럼 돈다.
 // 운동 세션은 앱이 앞에 있을 때만 열 수 있어서, 워치 앱이 앞에 있을 때(켰을 때, 돌아왔을 때, 앞에서 산책 상태를 받을 때) 연다.
 // 폰 소식이 끊겨도 세션이 끝없이 돌지 않게 산책 시작에서 5시간이 지나면 닫는다(앱도 5시간 지난 산책은 끝낸다).
+// 다른 운동 앱이 세션을 가져가면 그 산책에서는 다시 열지 않는다(사용자가 고른 다른 운동을 끊지 않게). 권한은 앱을 켤 때마다 한 번까지만 묻는다.
 import Foundation
 import HealthKit
 import WatchKit
@@ -18,6 +19,9 @@ final class WalkKeeper: NSObject, HKWorkoutSessionDelegate {
     private var want = false
     private var ws: Double = 0
     private var asking = false
+    private var asked = false
+    /// 다른 운동에 세션을 내준 산책(이 산책에서는 다시 열지 않는다)
+    private var yielded: Double = 0
     private static let limit: Double = 5 * 3600 * 1000
 
     /// 산책 상태가 바뀌었거나 앱이 앞으로 왔을 때 부른다. ws는 산책 시작 시각(ms)
@@ -30,13 +34,15 @@ final class WalkKeeper: NSObject, HKWorkoutSessionDelegate {
     }
 
     private func start() {
-        guard session == nil, !asking, HKHealthStore.isHealthDataAvailable(),
+        guard session == nil, !asking, ws != yielded, HKHealthStore.isHealthDataAvailable(),
               WKApplication.shared().applicationState == .active else { return }
         let type = HKObjectType.workoutType()
         switch store.authorizationStatus(for: type) {
         case .sharingAuthorized:
             open()
         case .notDetermined:
+            guard !asked else { return }
+            asked = true
             asking = true
             store.requestAuthorization(toShare: [type], read: []) { _, _ in
                 Task { @MainActor in
@@ -81,18 +87,20 @@ final class WalkKeeper: NSObject, HKWorkoutSessionDelegate {
 
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState,
                                     from fromState: HKWorkoutSessionState, date: Date) {
-        guard toState == .ended || toState == .stopped else { return }
-        Task { @MainActor in
-            let k = WalkKeeper.shared
-            if k.session === workoutSession { k.session = nil }   // 다른 운동 앱이 세션을 가져간 때 등
-        }
+        guard toState == .ended else { return }
+        Task { @MainActor in WalkKeeper.shared.lost(workoutSession) }
     }
 
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
         print("[keep] workout error: \(error)")
-        Task { @MainActor in
-            let k = WalkKeeper.shared
-            if k.session === workoutSession { k.session = nil }
-        }
+        Task { @MainActor in WalkKeeper.shared.lost(workoutSession) }
+    }
+
+    /// 우리가 닫지 않았는데 세션이 끝났다(다른 운동 앱이 가져감, 시스템 오류). 이 산책에서는 다시 열지 않는다
+    private func lost(_ s: HKWorkoutSession) {
+        guard session === s else { return }   // stop()으로 닫은 세션은 이미 session이 비어 있다
+        session = nil
+        yielded = ws
+        print("[keep] workout lost")
     }
 }
