@@ -2,7 +2,7 @@
 // 1) 받은 워치 눌림 아이디(최근 200개): 폰 앱이 다시 켜진 뒤 같은 눌림이 또 와도 한 번만 남긴다.
 //    큐에는 워치가 만든 아이디를 그대로 쓰므로(TapQueue.appendWatch) 웹(산책마다 받은 아이디 wgIds)도 같은 눌림을 한 번만 저장한다.
 // 2) 끝난 산책의 시작과 끝 시각(최근 20개)과 지금 걷는 산책: 워치가 끊긴 사이 끝난 산책에 그 뒤 눌림이 붙지 않게 한다.
-//    끝 시각보다 1분 넘게 뒤에 누른 것, 새 산책을 시작한 뒤에 누른 옛 산책 눌림은 받지 않는다. 산책 중에 누르고 늦게 닿은 것은 받는다.
+//    끝 시각 뒤에 누른 것은 받지 않는다. 산책 중에 누르고 늦게 닿은 것은 받는다.
 import Foundation
 
 struct WatchMemo: Codable, Equatable {
@@ -15,8 +15,6 @@ struct WatchMemo: Codable, Equatable {
     /// 지금 걷는 산책의 시작 ms
     var current: Double?
 
-    /// 워치와 폰 시계 차이를 봐 주는 여유(ms)
-    static let grace: Double = 60_000
     static let seenMax = 200
     static let endsMax = 20
 
@@ -65,7 +63,7 @@ struct WatchMemo: Codable, Equatable {
 
     /// 이 워치 눌림이 끝난 산책에 늦게 붙는 것인가(받지 않는다). t는 워치에서 누른 시각(ms)
     func isStale(ws: Double, t: Double) -> Bool {
-        if let end = ends[Self.key(ws)] { return t > end + Self.grace }
+        if let end = ends[Self.key(ws)] { return t > end }
         if let c = current, !CardMath.sameWalk(c, ws), t >= c { return true }   // 새 산책을 시작한 뒤에 누른 옛 산책 눌림
         return false
     }
@@ -74,17 +72,24 @@ struct WatchMemo: Codable, Equatable {
 /// 파일에 두는 워치 눌림 기억. CardChain 안에서만 읽고 쓴다
 final class WatchMemoStore {
     private let url: URL
-    private(set) var value: WatchMemo
+    private(set) var value = WatchMemo()
+    private(set) var ready = false
 
     init(directory: URL = TapQueue.defaultDirectory()) {
         url = directory.appendingPathComponent("watch-link.json")
-        value = (try? JSONDecoder().decode(WatchMemo.self, from: Data(contentsOf: url))) ?? WatchMemo()
+    }
+
+    func load() {
+        do { value = try JSONDecoder().decode(WatchMemo.self, from: Data(contentsOf: url)) }
+        catch let e as CocoaError where e.code == .fileReadNoSuchFile { value = WatchMemo() }
+        catch { return }
+        ready = true
     }
 
     /// change가 true를 돌려줄 때만 파일에 쓴다
     func update(_ change: (inout WatchMemo) -> Bool) {
         var m = value
-        guard change(&m) else { return }
+        guard ready, change(&m) else { return }
         value = m
         save()
     }

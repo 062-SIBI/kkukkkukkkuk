@@ -31,16 +31,16 @@ struct RecordTapIntent: LiveActivityIntent {
         let made = TapIdBox()
         await CardChain.shared.run {
             let snap = CardActs.snapshot(ws)
-            if snap.stale { return }   // 오래된 카드에서는 기록을 받지 않는다(워치에 옛 버튼이 남은 때)
-            if fromWidget && snap.live == nil { made.stray = true; return }   // 위젯에 남은 끝난 산책의 단추: 받지 않고 위젯만 다시 그린다
-            let card = snap.live
+            guard NativeStart.bump != nil else { return } // 첫 잠금 해제 전
+            if let d = WalkDisplay.read() {
+                guard d.walking, CardMath.sameWalk(d.ws, ws), at.timeIntervalSince(d.at) < d.lifetime else { made.stray = true; return }
+            } else if snap.stale || (fromWidget && snap.live == nil) { made.stray = true; return }
             var seen = TapQueue.shared.pending() ?? []
             let ids = Set(seen.map { $0.id })
             seen += TapQueue.shared.recentTaps(now: at).filter { !ids.contains($0.id) }   // 웹이 이미 가져간 눌림까지
             if CardMath.queueRepeat(seen, kind: kind, walkStart: ws, at: at) { return }
             guard let id = TapQueue.shared.append(kind: kind, at: at, walkStart: ws) else { return }
-            guard card != nil else { return }
-            made.id = id
+            if snap.live != nil { made.id = id }
             await CardActs.bump(walkStart: ws, kind: kind, by: 1, lastId: id)
         }.value
         // 홈 화면과 잠금 화면 위젯 숫자도 바로(12/9 시안 2-1, 아일랜드와 카드에서 누른 것도)

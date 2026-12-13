@@ -32,6 +32,7 @@ enum CardActs {
     static let markSec: TimeInterval = 1.5
     /// 어느 쪽이든 앞 눌림의 되돌리기 여유(recent)는 끝난다
     static func bump(walkStart: Double, kind: String, by: Int, lastId: String?) async {
+        NativeStart.bump?(walkStart, kind, by)
         guard let a = live(walkStart) else { return }
         recent = nil
         var st = a.content.state

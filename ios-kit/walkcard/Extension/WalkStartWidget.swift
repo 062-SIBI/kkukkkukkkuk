@@ -1,5 +1,5 @@
 // 홈 화면과 잠금 화면 위젯(0.5.3에서 시작, 12/9 시안 2-1로 바꿈: 시안_1209/위젯_시안2-1_단추꽉_1209.png).
-// 앱 그룹 없이 만든다: 위젯은 앱의 기록 파일을 읽지 못한다. 산책 중 숫자는 떠 있는 산책 카드(라이브 액티비티) 값을 읽는다.
+// 앱 그룹의 표시값을 먼저 읽고, 아직 없을 때만 산책 카드를 본다.
 // 그래서 위젯, 아일랜드, 잠금 화면 카드, 앱, 워치의 숫자가 같다(카드 값은 웹이 보낸 횟수와 카드 큐로 맞춘다, WalkCardController).
 // 모습 셋:
 //   산책 안 할 때: 링 안 서 있는 강아지와 '산책 시작'. 위젯 어디를 눌러도 시작(iOS 17부터 앱을 열지 않는 단추 StartWalkIntent).
@@ -107,6 +107,14 @@ struct WalkSnap {
 
 /// 지금 떠 있는 산책 카드. 걷는 중 카드가 먼저이고, 없으면 끝난 지 5분이 안 된 카드
 private func currentWalk(_ now: Date) -> WalkSnap? {
+    if let d = WalkDisplay.read() {
+        guard d.ws > 0 else { return nil }
+        let w = WalkSnap(start: Date(timeIntervalSince1970: d.ws / 1000), km: d.km, ring: d.ring,
+                         pee: d.counts.pee, poop: d.counts.poop, sniff: d.counts.sniff, ended: !d.walking,
+                         endedAt: d.end.map { Date(timeIntervalSince1970: $0 / 1000) },
+                         stale: now.timeIntervalSince(d.at) > d.lifetime, at: d.at, look: d.look)
+        return w.ended && now >= w.endUntil ? nil : w
+    }
     #if canImport(ActivityKit)
     if #available(iOS 16.2, *) {
         let all = Activity<WalkActivityAttributes>.activities
@@ -341,16 +349,33 @@ private extension View {
     }
 }
 
-/// iOS 17부터 앱을 열지 않는 '산책 시작' 단추로 감싼다
+/// 항상 허용을 확인한 경우만 뒤에서 시작한다. 그 밖에는 위젯 주소로 앱을 직접 연다.
 private struct StartTap<Content: View>: View {
     let content: Content
     init(@ViewBuilder _ c: () -> Content) { content = c() }
     var body: some View {
-        if #available(iOS 17.0, *) {
+        if #available(iOS 17.0, *), WalkDisplay.read()?.background == true {
             Button(intent: StartWalkIntent()) { content }.buttonStyle(.plain)
         } else {
             content
         }
+    }
+}
+
+private struct StopTap: View {
+    @Environment(\.widgetFamily) private var family
+    let w: WalkSnap
+    var body: some View {
+        let icon = Image(systemName: "stop.circle.fill").resizable().frame(width: 36, height: 36).foregroundColor(coral)
+        Group {
+            if #available(iOS 17.0, *) {
+                Button(intent: EndWalkIntent(w.walkStartMs)) { icon }.buttonStyle(.plain)
+            } else if family == .systemSmall {
+                icon
+            } else {
+                Link(destination: WalkLink.stop(w.walkStartMs)) { icon }
+            }
+        }.accessibilityLabel("산책 끝내기")
     }
 }
 
@@ -374,11 +399,9 @@ private struct WalkingMedium: View {
                     .font(.system(size: big ? 24 : 22, weight: .semibold).monospacedDigit())
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
-                DogRing(ring: w.ring, look: w.look, pose: w.pose, size: big ? 68 : 54)
+                StopTap(w: w)
             }
             .foregroundColor(ink)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("산책 중, \(kmText(w.km))")
             HStack(spacing: 8) {
                 ForEach(wkinds, id: \.key) { k in
                     TapCellW(kind: k, w: w, vertical: false, icon: big ? 36 : 30, font: big ? 36 : 30)
@@ -409,10 +432,8 @@ private struct WalkingSmall: View {
                 }
                 .foregroundColor(ink)
                 Spacer(minLength: 0)
-                DogRing(ring: w.ring, look: w.look, pose: w.pose, size: 44)
+                StopTap(w: w)
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("산책 중, \(kmText(w.km))")
             HStack(spacing: 5) {
                 ForEach(wkinds, id: \.key) { k in TapCellW(kind: k, w: w, vertical: true, icon: 20, font: 20) }
             }
@@ -655,7 +676,13 @@ struct StartView: View {
     @Environment(\.widgetFamily) private var family
     let entry: StartEntry
 
-    var body: some View {
+    private var destination: URL {
+        guard let w = entry.walk else { return WalkLink.start }
+        if #available(iOS 17.0, *) { return WalkLink.open }
+        return family == .systemSmall && !w.ended ? WalkLink.stop(w.walkStartMs) : WalkLink.open
+    }
+    var body: some View { face.widgetURL(destination) }
+    @ViewBuilder private var face: some View {
         let w = entry.walk
         switch family {
         case .accessoryCircular:
@@ -691,8 +718,7 @@ struct WalkStartWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: StartProvider()) { entry in
-            // 단추 밖을 누르면: 걷는 중이거나 끝난 지 5분 안이면 앱만 열고, 아니면 앱을 열어 산책 시작(iOS 16과 작은 줄 위젯)
-            StartView(entry: entry).widgetURL(entry.walk == nil ? WalkLink.start : WalkLink.open)
+            StartView(entry: entry)
         }
         .configurationDisplayName("산책")
         .description("산책을 시작하고, 걷는 중에는 똥, 킁킁, 꾹을 바로 기록해요.")

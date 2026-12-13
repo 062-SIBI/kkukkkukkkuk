@@ -2,12 +2,15 @@
 // update: 산책 상태로 카드를 시작, 갱신, 끝낸다. drain: 카드에서 누른 것을 꺼내 준다(지우지 않음). ack: 저장한 것을 지운다.
 import Capacitor
 import Foundation
+import UIKit
 
 @objc(PaddWidgetPlugin)
 public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "PaddWidgetPlugin"
     public let jsName = "PaddWidget"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "readStore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "writeStore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "drain", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ack", returnType: CAPPluginReturnPromise),
@@ -19,6 +22,81 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     /// 홈 화면 위젯 '산책 시작'으로 열렸는데 웹이 아직 가져가지 않았다(0.5.3)
     private var pendingStart = false
 
+    // 앱 전용 폴더. 빈 문자열은 사용자가 확인한 지우기다. 파일 없음과 읽기 실패를 구분한다.
+    private struct Copy: Codable { let rv: Double; let raw: String; var replacedAt: Double? }
+    private static let io = DispatchQueue(label: "app.padd.walk.records")
+    private static let file = TapQueue.defaultDirectory().appendingPathComponent("records.json")
+    private static var current: (rv: Double, cut: Double)?  // io 안에서는 번호와 교체 시각만 기억한다
+
+    // 다시 잠긴 폰도 첫 잠금 해제 뒤에는 이 보호 등급의 사본을 읽을 수 있다.
+    static var canReadRecords: Bool {
+        guard let f = try? FileHandle(forReadingFrom: file) else { return false }
+        defer { try? f.close() }
+        return (try? f.read(upToCount: 1))?.count == 1
+    }
+
+    private static func readCopy() throws -> Copy {
+        let empty = Copy(rv: 0, raw: "", replacedAt: nil)
+        let bytes: Data
+        do { bytes = try Data(contentsOf: file) }
+        catch let e as CocoaError where e.code == .fileReadNoSuchFile { return empty }
+        if let c = try? JSONDecoder().decode(Copy.self, from: bytes), c.rv > 0 {
+            if c.raw.isEmpty && c.replacedAt != nil { return c }
+            if let obj = try? JSONSerialization.jsonObject(with: Data(c.raw.utf8)) as? [String: Any],
+               obj["walks"] is [Any], ["spots", "routes"].allSatisfy({ obj[$0] == nil || obj[$0] is [Any] }) { return c }
+        }
+        // 읽기 오류는 위로 보낸다. 읽었지만 깨진 파일만 같은 백업 제외 폴더에 따로 둔다.
+        try FileManager.default.moveItem(at: file, to: file.appendingPathExtension("bad-\(UUID().uuidString)"))
+        return empty
+    }
+
+    @objc func readStore(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard NativeWalk.shared.ready || UIApplication.shared.isProtectedDataAvailable else { call.reject("locked"); return }
+            Self.io.async {
+                Self.current = nil
+                guard let c = try? Self.readCopy() else { call.reject("unreadable"); return }
+                Self.current = (c.rv, c.replacedAt ?? 0)
+                call.resolve(["rv": c.rv, "raw": c.raw, "replacedAt": c.replacedAt ?? 0])
+            }
+        }
+    }
+
+    @objc func writeStore(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard NativeWalk.shared.ready || UIApplication.shared.isProtectedDataAvailable else { call.reject("locked"); return }
+            Self.io.async { Self.writeCopy(call) }
+        }
+    }
+
+    private static func writeCopy(_ call: CAPPluginCall) {
+        if current == nil, let c = try? readCopy() { current = (c.rv, c.replacedAt ?? 0) }
+        guard let last = current, let rv = call.getDouble("rv"), rv > last.rv,
+              let raw = call.getString("raw"), !raw.isEmpty || call.getBool("replace") == true
+        else { call.reject("stale"); return }
+        do {
+            var dir = Self.file.deletingLastPathComponent()
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            var v = URLResourceValues()
+            v.isExcludedFromBackup = true
+            try dir.setResourceValues(v)
+            let replace = call.getBool("replace") == true
+            let cut = replace ? Date().timeIntervalSince1970 * 1000 : last.cut
+            let c = Copy(rv: rv, raw: raw, replacedAt: cut)
+            let data = try JSONEncoder().encode(c)
+            try data.write(to: Self.file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            Self.current = (rv, cut)
+            if replace {
+                DispatchQueue.main.async {
+                    let native = NativeWalk.shared
+                    if native.start <= cut { native.finish(native.start) }
+                    WatchLink.shared.clear(through: cut)
+                }
+            }
+            call.resolve()
+        } catch { call.reject("write failed") }
+    }
+
     override public func load() {
         print("[walkcard] plugin loaded")
         WatchLink.shared.start()   // 앱을 켤 때 AppDelegate가 이미 했으면 아무것도 하지 않는다
@@ -28,11 +106,21 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
                                                name: Notification.Name.capacitorOpenURL, object: nil)
         // 12/9: 위젯 '산책 시작'이 '항상 허용'이 아니어서 앱을 열었을 때(StartWalkIntent가 앱 앞으로 이어 감)
         NotificationCenter.default.addObserver(self, selector: #selector(startAsked(_:)), name: NativeWalk.startNote, object: nil)
+        for name in [NativeWalk.changed, UIApplication.didBecomeActiveNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(changed(_:)), name: name, object: nil)
+        }
+    }
+
+    @objc private func changed(_ note: Notification) {
+        notifyListeners("launch", data: [:], retainUntilConsumed: true)
     }
 
     @objc private func openedURL(_ note: Notification) {
-        guard let o = note.object as? [String: Any], let url = o["url"] as? URL, WalkLink.isStart(url) else { return }
-        markStart()
+        guard let o = note.object as? [String: Any], let url = o["url"] as? URL else { return }
+        if WalkLink.isStart(url) { markStart() }
+        else if let ws = Double(url.lastPathComponent), url == WalkLink.stop(ws) {
+            Task { _ = await WatchLink.shared.stop(ws) }
+        }
     }
 
     @objc private func startAsked(_ note: Notification) {
@@ -86,20 +174,16 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
             ring: call.getDouble("ring") ?? -1,
             look: Self.look(call.getObject("look")),
             taken: (call.getArray("taken") ?? []).compactMap { $0 as? String },
-            end: Self.end(call.getObject("end"))
+            end: Self.end(call.getObject("end")), resumedAt: call.getDouble("resumedAt") ?? 0
         )
         print("[walkcard] update walking=\(u.walking) km=\(u.km) end=\(u.end != nil)")
         // 12/4: 위젯에서 시작한 산책을 웹이 아직 이어 받지 않았으면, 웹의 '걷는 중 아님'은 카드를 지우지 않는다(웹은 켜자마자 이것부터 보낸다)
-        if !u.walking && u.end == nil && NativeWalk.shared.start > 0 {
+        DispatchQueue.main.async {
+            if NativeWalk.shared.start == 0 || CardMath.sameWalk(u.end?.startedAt ?? u.startedAt, NativeWalk.shared.start) {
+                WatchLink.shared.send(u)
+            }
             call.resolve()
-            return
         }
-        if u.end != nil { NativeStart.reloadWidget() }
-        if #available(iOS 16.2, *) {
-            WalkCardController.shared.sync(u)
-        }
-        WatchLink.shared.send(u)   // 0.5.3: 워치 앱에도 산책 상태를 보낸다
-        call.resolve()   // 실패로 끝내면 웹이 다리를 끈다. 카드를 못 띄워도 성공으로 답한다
     }
 
     @objc func drain(_ call: CAPPluginCall) {
@@ -123,13 +207,17 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func consumeLaunch(_ call: CAPPluginCall) {
         // 한 번 가져가면 지운다(같은 누름으로 산책이 두 번 시작되지 않게)
         DispatchQueue.main.async {
+            guard NativeWalk.shared.ready else { call.reject("locked"); return }
             // 플러그인이 등록되기 전에 위젯 단추가 앱을 연 때는 NativeWalk에 남아 있다
             let start = NativeWalk.shared.takeOpenStart() || self.pendingStart
             self.pendingStart = false
             // 12/4: 위젯에서 앱을 띄우지 않고 시작한 산책이 있으면 그것을 넘긴다(웹이 그 시작 시각으로 이어 받는다)
-            var o: [String: Any] = ["action": start ? "start" : "", "needAlways": NativeWalk.shared.takeNeedAlways()]
+            let need = start && NativeWalk.shared.whenInUse
+            var o: [String: Any] = ["action": start ? "start" : "", "needAlways": need]
             if let n = NativeWalk.shared.snapshot() {
+                guard UIApplication.shared.applicationState == .active else { call.resolve(["action": ""]); return }
                 o["action"] = "native"
+                o["needAlways"] = false
                 o["start"] = n["start"]
                 o["pts"] = n["pts"]
             }

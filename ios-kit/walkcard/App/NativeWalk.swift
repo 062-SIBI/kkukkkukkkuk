@@ -4,6 +4,7 @@
 // 점은 이 앱 안 파일(Application Support/nativewalk.json)에만 둔다. 폰 밖으로 보내지 않는다.
 import CoreLocation
 import Foundation
+import UIKit
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
@@ -22,11 +23,12 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
     private var syncedAt = Date.distantPast
     private var session: AnyObject?
     private var setUp = false
+    private(set) var ready = false
 
-    private static let needKey = "padd.nativeWalk.needAlways"
     /// 위젯 단추가 앱을 열어 산책을 시작하라고 했다(웹이 consumeLaunch로 가져가면 지운다, 메인 스레드)
     private var openStart = false
     static let startNote = Notification.Name("padd.walkcard.openStart")
+    static let changed = Notification.Name("padd.walkcard.changed")
 
     func takeOpenStart() -> Bool {
         let v = openStart
@@ -48,26 +50,47 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
         if setUp { return }
         setUp = true
         lm.delegate = self
-        NativeStart.run = { await MainActor.run { NativeWalk.shared.begin() } }
+        NativeStart.stop = { await WatchLink.shared.stop($0) }
+        NativeStart.run = { await WatchLink.shared.begin() }
         NativeStart.openStart = {
             NativeWalk.shared.openStart = true
             NotificationCenter.default.post(name: NativeWalk.startNote, object: nil)
         }
         if #available(iOS 17.0, *) { NativeStart.foreground = { ($0 as? StartWalkIntent)?.continueInApp() } }
-        load()
+        for name in [UIApplication.protectedDataDidBecomeAvailableNotification, UIApplication.didBecomeActiveNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(recover(_:)), name: name, object: nil)
+        }
+        recover()
+    }
+
+    @objc private func recover(_ notification: Notification? = nil) {
+        guard !ready, UIApplication.shared.isProtectedDataAvailable || PaddWidgetPlugin.canReadRecords,
+              let queue = TapQueue.shared.pending(), load() else { return }
+        ready = true
+        WatchLink.shared.recover()
+        NativeStart.bump = { WatchLink.shared.bump($0, $1, $2) }
         if start > 0 {
             // 5시간 넘은 기록은 버린다(웹의 '끝내지 않은 산책' 규칙과 같다)
-            if Date().timeIntervalSince1970 * 1000 - start > 5 * 3600e3 { finish(start) } else { runGPS() }
+            if Date().timeIntervalSince1970 * 1000 - start > 5 * 3600e3 ||
+                queue.contains(where: { $0.type == "end" && $0.ws == self.start }) {
+                finish(start)
+            } else { if always { runGPS() }; sync() }
         }
+        NotificationCenter.default.post(name: Self.changed, object: nil)
     }
 
     var always: Bool { lm.authorizationStatus == .authorizedAlways }
+    var whenInUse: Bool { lm.authorizationStatus == .authorizedWhenInUse }
 
-    /// 위젯 단추에서 왔는데 '항상 허용'이 아니어서 시작하지 못했다(웹이 한 번 가져가면 지운다)
-    func takeNeedAlways() -> Bool {
-        let v = UserDefaults.standard.bool(forKey: Self.needKey)
-        if v { UserDefaults.standard.removeObject(forKey: Self.needKey) }
-        return v
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard ready else { return }
+        let allowed = always
+        CardChain.shared.run {
+            guard var d = WalkDisplay.read(), d.background != allowed else { return }
+            d.background = allowed
+            d.save()
+            NativeStart.reloadWidget()
+        }
     }
 
     /// 웹의 '항상 허용으로 바꾸기'. always: 이미 됨, asked: 아이폰 권한 창을 띄움, settings: 창을 더 띄울 수 없어 설정으로 보내야 함
@@ -91,11 +114,11 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
     }
 
     /// 위젯 단추. 시작했거나 이미 걷는 중이면 참
-    func begin() -> Bool {
+    func begin(watch: Bool = false) -> Bool {
+        guard ready else { return false }
         if start > 0 { return true }
         if cardWalking() { return true }   // 앱에서 이미 걷는 중(카드가 떠 있음)
-        guard CLLocationManager.locationServicesEnabled(), always else {
-            UserDefaults.standard.set(true, forKey: Self.needKey)
+        guard watch || (CLLocationManager.locationServicesEnabled() && always) else {
             print("[walkcard] native start: not always")
             return false
         }
@@ -103,9 +126,18 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
         pts = []
         meters = 0
         last = nil
-        save()
-        runGPS()
+        guard save() else { start = 0; return false }
+        if always { runGPS() }  // 사용 중 허용이면 워치에서 시간과 횟수를 먼저 남기고, 앱이 보일 때부터 위치를 받는다
         sync()
+        NotificationCenter.default.post(name: Self.changed, object: nil)
+        return true
+    }
+
+    func stop(_ ws: Double, at: Date) -> Bool {
+        guard ready, start == 0 || CardMath.sameWalk(ws, start),
+              TapQueue.shared.stop(ws, at: at, pts: start > 0 ? pts : nil) else { return false }
+        finish(ws)
+        NotificationCenter.default.post(name: Self.changed, object: nil)
         return true
     }
 
@@ -117,7 +149,7 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
 
     /// 웹이 이어 받았거나 버렸다. 시작 시각이 다르면 아무것도 하지 않는다
     func finish(_ ws: Double) {
-        guard start > 0, abs(ws - start) < 2000 else { return }
+        guard start > 0, CardMath.sameWalk(ws, start) else { return }
         lm.stopUpdatingLocation()
         if #available(iOS 17.0, *) { (session as? CLBackgroundActivitySession)?.invalidate() }
         session = nil
@@ -172,7 +204,6 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
         syncedAt = Date()
         let u = WalkCardUpdate(walking: true, startedAt: start, km: meters / 1000, pee: 0, poop: 0, sniff: 0, ring: -1,
                                look: nil, taken: [], end: nil)
-        if #available(iOS 16.2, *) { WalkCardController.shared.sync(u) }
         WatchLink.shared.send(u)
     }
 
@@ -187,26 +218,33 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
         return false
     }
 
-    private func save() {
+    @discardableResult private func save() -> Bool {
         savedAt = Date()
-        guard let f = file else { return }
+        guard let f = file else { return false }
         let o: [String: Any] = ["start": start, "meters": meters, "pts": pts]
         if let d = try? JSONSerialization.data(withJSONObject: o) {
-            try? d.write(to: f, options: .atomic)
+            guard (try? d.write(to: f, options: .atomic)) != nil else { return false }
             // 걸은 길은 아이클라우드 백업에도 넣지 않는다(폰 밖으로 보내지 않음, 12/9)
             var u = f
             var v = URLResourceValues()
             v.isExcludedFromBackup = true
             try? u.setResourceValues(v)
+            return true
         }
+        return false
     }
 
-    private func load() {
-        guard let f = file, let d = try? Data(contentsOf: f),
-              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-              let s = o["start"] as? Double, s > 0 else { return }
+    private func load() -> Bool {
+        guard let f = file else { return false }
+        let d: Data
+        do { d = try Data(contentsOf: f) }
+        catch let e as CocoaError where e.code == .fileReadNoSuchFile { return true }
+        catch { return false }
+        guard let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let s = o["start"] as? Double, s > 0 else { return false }
         start = s
         meters = o["meters"] as? Double ?? 0
         pts = (o["pts"] as? [[Double]]) ?? []
+        return true
     }
 }

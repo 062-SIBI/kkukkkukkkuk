@@ -33,6 +33,7 @@ struct WalkCardUpdate {
     let taken: [String]
     /// 끝낸 뒤 한 번 온다
     let end: WalkCardEnd?
+    var resumedAt: Double = 0
 }
 
 #if canImport(ActivityKit)
@@ -44,11 +45,7 @@ final class WalkCardController {
     private var looks = LookMemo()
     private var own = CardOwn()
 
-    func sync(_ u: WalkCardUpdate) {
-        CardChain.shared.run { await self.apply(u) }
-    }
-
-    private func apply(_ u: WalkCardUpdate) async {
+    func apply(_ u: WalkCardUpdate, lifetime: TimeInterval) async {
         if u.walking { looks.note(ws: u.startedAt, look: u.look) }   // 카드를 못 띄워도 생김새는 기억한다(권한을 나중에 켤 때)
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
             print("[walkcard] live activities off")
@@ -57,7 +54,7 @@ final class WalkCardController {
         let all = Activity<WalkActivityAttributes>.activities
         let queue = TapQueue.shared.pending() ?? []   // 큐를 못 읽으면 웹 횟수만 보인다
         let now = Date()
-        let stale = now.addingTimeInterval(30 * 60)
+        let stale = now.addingTimeInterval(lifetime)
 
         if u.walking {
             let ws = u.startedAt
