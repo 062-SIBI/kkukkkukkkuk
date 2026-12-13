@@ -1,5 +1,5 @@
 // 꾹꾹이 워치 앱(0.5.3, 06 "이번 업데이트 때 위젯이랑 워치", 11/23 '워치용 버튼').
-// 폰에서 시작한 산책에 손목에서 똥, 킁킁, 꾹을 남긴다. 산책 시작과 끝은 폰에서 한다(애플워치 2단계 계획 11/11).
+// 손목에서 똥, 킁킁, 꾹을 남긴다. 12/13: 산책 시작과 끝도 여기서 청한다(폰 앱을 열지 않아도 폰이 뒤에서 받는다. 기록과 위치는 폰에만 있다).
 // 버튼 색은 앱 산책 화면, 산책 카드와 같다(똥 코랄, 킁킁 노랑, 꾹 파랑). 산책 중 화면은 06 손그림(11/27)대로
 // 덩어리 셋이 화면을 채우고(WatchBlobs.swift), 걸은 시간과 거리는 노랑 덩어리 왼쪽 위 구석에 작게 둔다.
 // 누른 것은 폰의 WatchLink가 산책 카드와 같은 큐에 남기고, 폰 앱 화면이 걷는 동안 가져간다.
@@ -36,6 +36,8 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
     @Published var km: Double = 0
     /// 방금 누른 칸(잠깐 체크 표시)
     @Published var flash: String?
+    /// 단추 아래 짧은 글(12/13): 끝난 산책의 값이나 폰에 닿지 않을 때의 안내
+    @Published var note: String?
     private var lastAt: Double = 0
 
     override init() {
@@ -54,6 +56,41 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         ws = (c["ws"] as? Double) ?? 0
         counts = ["poop": (c["poop"] as? Int) ?? 0, "sniff": (c["sniff"] as? Int) ?? 0, "pee": (c["pee"] as? Int) ?? 0]
         km = (c["km"] as? Double) ?? 0
+        // 12/13 끝 모습: 끝난 지 5분 안이면 걸은 시간, 거리, 횟수를 보인다(산책 카드의 끝 모습과 같은 값)
+        if !walking, ws > 0, let end = c["endAt"] as? Double, end.isFinite, Date().timeIntervalSince1970 * 1000 - end < 5 * 60_000 {
+            let mins = Int(max(0, end - ws) / 60_000), poop = counts["poop"] ?? 0, sniff = counts["sniff"] ?? 0, pee = counts["pee"] ?? 0
+            note = "산책 끝 \(mins)분 " + String(format: "%.1fkm", km) + "\n똥 \(poop) 킁킁 \(sniff) 꾹 \(pee)"
+        } else {
+            note = nil
+        }
+    }
+
+    /// 산책 시작과 끝(12/13). 폰이 뒤에서 깨어나 받고, 답으로 온 산책 상태를 그대로 화면에 쓴다(apply).
+    /// 끝은 폰에 닿지 않아도 맡겨 두면 누른 시각으로 끝난다. 시작은 늦게 닿으면 엉뚱한 때 시작되므로 맡기지 않는다
+    @MainActor func command(_ cmd: String) {
+        let s = WCSession.default
+        let m: [String: Any] = ["cmd": cmd, "ws": ws, "t": Date().timeIntervalSince1970 * 1000, "id": UUID().uuidString]
+        WKInterfaceDevice.current().play(.click)
+        guard s.activationState == .activated, s.isReachable else {
+            lost(cmd, m)
+            return
+        }
+        s.sendMessage(m, replyHandler: { [weak self] r in
+            let open = (r["open"] as? Bool) == true, known = r["walking"] != nil
+            if (r["retry"] as? Bool) == true { s.transferUserInfo(m) }   // 폰이 끝을 남기지 못했다: 같은 아이디로 맡겨 둔다
+            Task { @MainActor in
+                if known { self?.apply(r) } else if cmd == "end" { self?.walking = false }
+                if open { self?.note = "폰에서 앱을 한 번 열어 주세요" }
+            }
+        }, errorHandler: { [weak self] _ in self?.lost(cmd, m) })
+    }
+
+    /// 폰에 닿지 않았다. 끝은 맡겨 두고 산책 화면을 닫는다. 시작은 맡기지 않고 알린다
+    private func lost(_ cmd: String, _ m: [String: Any]) {
+        if cmd == "end" { WCSession.default.transferUserInfo(m) }
+        Task { @MainActor in
+            if cmd == "end" { self.walking = false } else { self.note = "폰이 가까이 있을 때 시작돼요" }
+        }
     }
 
     @MainActor func tap(_ kind: String) {
@@ -198,18 +235,42 @@ private struct BlobPad: View {
     }
 }
 
+/// 산책 시작과 끝 단추(12/13). 글자 없이 아이콘만 두고 이름은 보이스오버에만 둔다(06: 단추는 아이콘과 숫자만)
+private struct CmdButton: View {
+    @EnvironmentObject var link: PhoneLink
+    let cmd: String
+    let icon: String
+    let name: String
+    let color: Color
+
+    var body: some View {
+        Button { link.command(cmd) } label: {
+            Image(systemName: icon).font(.system(size: 30, weight: .bold)).foregroundColor(glyph)
+                .frame(width: 78, height: 78).background(Circle().fill(color))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name)
+    }
+}
+
 struct WatchHome: View {
     @EnvironmentObject var link: PhoneLink
 
     var body: some View {
         if link.walking && link.ws > 0 {
-            BlobPad()
+            // 덩어리 화면은 그대로 두고, 옆으로 넘긴 둘째 장에 '산책 끝' 단추를 둔다(걷다가 잘못 눌러 끝나지 않게)
+            TabView {
+                BlobPad()
+                CmdButton(cmd: "end", icon: "stop.fill", name: "산책 끝내기", color: coral)
+            }
+            .tabViewStyle(.page)
         } else {
-            VStack(spacing: 10) {
-                Dots(size: 12)
-                Text("폰에서 산책을 시작하면\n여기서 눌러 기록해요")
-                    .font(.system(size: 14, weight: .medium))
-                    .multilineTextAlignment(.center)
+            VStack(spacing: 6) {
+                Dots(size: 7)
+                CmdButton(cmd: "start", icon: "figure.walk", name: "산책 시작", color: yellow)
+                if let n = link.note {
+                    Text(n).font(.system(size: 13, weight: .medium)).multilineTextAlignment(.center)
+                }
             }
         }
     }

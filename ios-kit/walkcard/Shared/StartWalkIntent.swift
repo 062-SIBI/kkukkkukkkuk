@@ -9,8 +9,10 @@ import WidgetKit
 #endif
 
 enum NativeStart {
-    /// 앱 프로세스에서만 채워진다. 시작했거나 이미 걷는 중이면 참
-    static var run: (() async -> Bool)?
+    /// 앱 프로세스에서만 채워진다. 시작했거나 이미 걷는 중이면 참. force(12/13): '항상 허용'이 아니어도 길 없이 시작한다
+    static var run: ((_ force: Bool) async -> Bool)?
+    /// 앱 프로세스에서만 채워진다. 위젯의 '산책 끝'(12/13, EndWalkIntent). 끝냈거나 끝내라고 남겼으면 참
+    static var end: ((_ walkStart: Double) async -> Bool)?
     /// 앱 프로세스에서만 채워진다. 앱이 앞에 왔을 때 위젯 주소로 연 것처럼 웹에 산책 시작을 알린다
     static var openStart: (() -> Void)?
     /// 앱 프로세스에서만 채워진다. 앞으로 이어 가기를 청하는 오류를 만든다(ForegroundContinuableIntent는 위젯 익스텐션에서 쓸 수 없어 앱 쪽 파일에 둔다)
@@ -54,13 +56,16 @@ struct StartWalkIntent: LiveActivityIntent {
     init() {}
 
     func perform() async throws -> some IntentResult {
-        let ok = await NativeStart.run?() ?? false
+        let ok = await NativeStart.run?(false) ?? false
         print("[walkcard] widget start \(ok)")
         NativeStart.reloadWidget()
         if !ok {
-            // '항상 허용'이 아니라 뒤에서 시작하지 못했다: 앱을 열어 시작한다
+            // '항상 허용'이 아니라 뒤에서 길을 그리지 못한다. 12/13: 먼저 길 없이라도 시작해 카드와 위젯이 바로 바뀌게 하고
+            // (06 "눌러도 반응이 없으면 안 됨"), 앱을 열어 달라고 청한다. 앱이 열리면 웹이 그 시작 시각으로 이어 받아 길을 그린다
+            let started = await NativeStart.run?(true) ?? false
+            NativeStart.reloadWidget()
             if let e = NativeStart.foreground?(self) { throw e }
-            await MainActor.run { NativeStart.openStart?() }   // 이어 가기를 못 청하면 다음에 앱을 열 때 시작한다
+            if !started { await MainActor.run { NativeStart.openStart?() } }   // 시작도 못 했으면 다음에 앱을 열 때 시작한다
         }
         return .result()
     }

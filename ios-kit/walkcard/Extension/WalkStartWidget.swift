@@ -11,6 +11,7 @@
 // 강아지는 앱 kcSvg와 같은 그림(DogDraw.swift). 산책 중과 끝에는 카드에 실린 꾸민 모습, 산책 밖에서는 기본형(앱 그룹이 없어서).
 // iOS 16에서는 단추 대신 횟수 글이고, 누르면 앱이 열린다.
 import AppIntents   // Button(intent:)는 SwiftUI와 AppIntents를 함께 들여와야 쓸 수 있다
+import CoreLocation   // 12/13: 위치 권한 등급만 읽는다(StartTap). 위젯은 위치를 받지 않는다
 import SwiftUI
 import WidgetKit
 #if canImport(ActivityKit)
@@ -341,12 +342,14 @@ private extension View {
     }
 }
 
-/// iOS 17부터 앱을 열지 않는 '산책 시작' 단추로 감싼다
+/// iOS 17부터 앱을 열지 않는 '산책 시작' 단추로 감싼다.
+/// 12/13(06 "눌러도 반응이 없으면 안 됨"): 위치가 '앱을 사용하는 동안'으로 읽히면 단추로 감싸지 않는다. 그러면 누를 때 위젯 주소로 앱이 열려 시작한다.
+/// 권한을 읽지 못한 때(그 밖의 값)는 예전처럼 단추이고, 그때는 StartWalkIntent가 길 없이라도 시작해 카드와 위젯을 바꾼다
 private struct StartTap<Content: View>: View {
     let content: Content
     init(@ViewBuilder _ c: () -> Content) { content = c() }
     var body: some View {
-        if #available(iOS 17.0, *) {
+        if #available(iOS 17.0, *), CLLocationManager().authorizationStatus != .authorizedWhenInUse {
             Button(intent: StartWalkIntent()) { content }.buttonStyle(.plain)
         } else {
             content
@@ -355,6 +358,25 @@ private struct StartTap<Content: View>: View {
 }
 
 // MARK: - 산책 중
+
+/// 산책 끝 단추(12/13): 오른쪽 위 링 자리를 누르면 앱을 열지 않고 끝낸다(EndWalkIntent). 링 구석에 작은 네모 표시만 얹고 이름은 보이스오버에만 둔다.
+/// 잘못 끝냈으면 앱 홈의 '이어 걷기'(5분)로 되돌린다. 오래된 카드거나 iOS 16이면 단추를 두지 않는다
+private struct EndTap: View {
+    let w: WalkSnap
+    let size: CGFloat
+    var body: some View {
+        if #available(iOS 17.0, *), !w.stale {
+            Button(intent: EndWalkIntent(walkStart: w.walkStartMs)) {
+                Image(systemName: "stop.fill").font(.system(size: size * 0.16, weight: .bold)).foregroundColor(paper)
+                    .frame(width: size * 0.4, height: size * 0.4).background(Circle().fill(ink))
+                    .frame(width: size, height: size, alignment: .bottomTrailing)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("산책 끝내기")
+        }
+    }
+}
 
 /// 중간과 큰 위젯의 산책 중 모습. 단추 칸은 위 줄 아래 남은 높이를 다 쓴다(시안 2-1처럼 위젯 높이의 절반 가까이).
 /// 큰 위젯은 모두 키우고 맨 아래에 '그거 아세요?' 칸
@@ -389,6 +411,7 @@ private struct WalkingMedium: View {
                 TipBlock(tip: tip)
             }
         }
+        .overlay(alignment: .topTrailing) { EndTap(w: w, size: big ? 68 : 54) }
         .widgetBackground(paper)
     }
 }
@@ -417,6 +440,7 @@ private struct WalkingSmall: View {
                 ForEach(wkinds, id: \.key) { k in TapCellW(kind: k, w: w, vertical: true, icon: 20, font: 20) }
             }
         }
+        .overlay(alignment: .topTrailing) { EndTap(w: w, size: 44) }
         .widgetBackground(paper)
     }
 }

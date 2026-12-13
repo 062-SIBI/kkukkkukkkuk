@@ -2941,8 +2941,9 @@ function load(){try{var r=localStorage.getItem(KEY);return r?JSON.parse(r):null;
    - 저장소가 비워져 번호가 작아진 경우는 오래된 것으로 보지 않는다(이 탭의 기록으로 다시 쓴다).
    한 탭만 쓰면 번호가 늘 같아서 예전과 똑같이 돈다. */
 var RVK=KEY+".rv", RV=0, RV_DEAD=false, RV_DROP=false;
+var KEEP={on:false,hold:false,dead:false,t:0,rv0:0};   // 12/13 기록 사본(아이폰 앱만, 아래 keepBoot). hold: 사본을 확인하기 전에는 기록을 쓰지 않는다
 function rvRead(){ try{ return +localStorage.getItem(RVK)||0; }catch(e){ return RV; } }
-function rvBump(keep){ var n=Math.max(rvRead(),RV)+1; try{ localStorage.setItem(RVK,String(n)); if(!keep)RV=n; }catch(e){ if(!keep)RV=rvRead(); } }
+function rvBump(keep){ var n=Math.max(rvRead(),RV)+1; try{ localStorage.setItem(RVK,String(n)); if(!keep)RV=n; }catch(e){ if(!keep)RV=rvRead(); } keepSoon(); }
 function rvReload(){
   if(RV_DEAD)return true;
   if(navigator.onLine===false)return false;           // 오프라인: 새로 불러오면 화면을 잃는다
@@ -2993,7 +2994,7 @@ function rvFresh(){
   return rvReload();
 }
 function save(soft){   // soft===true: 자리가 모자라도 GPS 원본을 비우지 않고 null만 돌려준다(디자인 3차의 프로필 저장이 먼저 해 보는 저장)
-  if(RV_DEAD)return false;                              // 새로 불러오는 중인 탭은 쓰지 않는다
+  if(RV_DEAD||KEEP.hold)return false;                   // 새로 불러오는 중인 탭은 쓰지 않는다. 12/13: 아이폰 쪽 사본을 확인하기 전에도 쓰지 않는다(빈 기록으로 덮지 않게)
   if(rvRead()>RV){                                      // 다른 탭이 더 새 기록을 썼다
     if(!W){ if(!rvReload())rvTell(); return false; }    // 걷는 중이 아니면 쓰지 않는다
     var n=load();
@@ -3006,8 +3007,8 @@ function save(soft){   // soft===true: 자리가 모자라도 GPS 원본을 비�
   try{ if(localStorage.getItem(GPSK)!=null||localStorage.getItem(GPSK+".live")!=null){ glDrop(); localStorage.setItem(KEY,JSON.stringify(S)); rvBump(); ntFlush(); return true; } }catch(e2){}
   return false;}}
 RV=rvRead();   // 기록보다 번호를 먼저 읽는다(그 사이 다른 탭이 쓰면 오래된 쪽으로 판정돼 안전하다)
-var S=load()||{ver:3,user:null,dog:null,walks:[],spots:[],routes:[],live:null};
-document.addEventListener("visibilitychange",function(){ if(!document.hidden)rvFresh(); });
+var S0=load(), S=S0||{ver:3,user:null,dog:null,walks:[],spots:[],routes:[],live:null}; KEEP.rv0=RV;
+document.addEventListener("visibilitychange",function(){ if(!document.hidden)rvFresh(); else keepPut(); });
 window.addEventListener("pageshow",function(){ rvFresh(); });
 window.addEventListener("focus",function(){ rvFresh(); });
 window.addEventListener("online",function(){ rvFresh(); });
@@ -3082,7 +3083,7 @@ function nativeInit(){
       NP.App.minimizeApp();
     });
     NP.App.addListener("resume",function(){if(W)tick();widgetLaunch();widgetDrain(true);});
-    if(WG.on)try{NP.PaddWidget.addListener("launch",function(){widgetLaunch();});}catch(e){}
+    if(WG.on)try{NP.PaddWidget.addListener("launch",function(){widgetLaunch();widgetDrain(true);});}catch(e){}   // 12/13: 워치와 위젯의 시작, 끝도 이 알림으로 온다
     NP.App.getInfo().then(function(i){
       S.app={v:i.version,b:+i.build||0};
       if(!IOS&&(+i.build||0)<APK_NEED)$("apkbar").hidden=false;   // 아이폰 앱에는 받기 띠를 띄우지 않는다
@@ -3105,6 +3106,38 @@ function notifAsk(cb){
    산책이 아닐 땐 위젯에 "산책 시작"만. 누르면 앱이 열리며 바로 시작한다. */
 var WG={on:!!(NATIVE&&NP.PaddWidget&&(!CAP.isPluginAvailable||CAP.isPluginAvailable("PaddWidget"))),t:0,p:0,busy:false,pend:false,pr:null,ls:null,end:null,xlw:null};
 function wgBusy(){ return WG.busy&&Date.now()-WG.t<5000; }   // 받는 중. 5초 넘게 답이 없으면 막힌 걸로 본다
+/* ══ 12/13 기록 사본(아이폰 앱) ════════════════════════════════
+   앱을 강제로 끄거나 폰 전원이 꺼진 뒤, 또는 첫 잠금 해제 전에 뒤에서 켜진 때 웹 저장소가 빈 채로 읽히면 로그인과 기록이 없는 것처럼 뜨고,
+   그 뒤의 저장이 진짜 기록을 덮을 수 있었다. 그래서 저장할 때마다 같은 기록을 아이폰 앱 안 파일에도 둔다(keepPut. 백업에서 뺀 파일이고 폰 밖으로 보내지 않는다).
+   켤 때 웹 저장소가 비었으면 사본을 확인할 때까지 화면과 저장을 미루고(hold), 사본이 있으면 되살려 새로 불러온다.
+   사본을 읽을 수 없는 때(잠금 해제 전)는 기다렸다 다시 묻는다. 웹과 안드로이드 앱은 예전과 똑같이 돈다. */
+KEEP.on=IOS&&WG.on; KEEP.hold=KEEP.on&&!S0;
+function keepPut(){ KEEP.t=0; if(!KEEP.on||KEEP.hold||KEEP.dead)return;
+  try{ var d=localStorage.getItem(KEY); if(d)NP.PaddWidget.keepPut({rv:rvRead(),data:d}).catch(function(){}); }catch(e){} }
+function keepSoon(){ if(KEEP.on&&!KEEP.t&&!KEEP.hold&&!KEEP.dead)KEEP.t=setTimeout(keepPut,W?15000:500); }   // 걷는 중에는 15초에 한 번
+function keepBoot(go){
+  if(!KEEP.on){ go(); return; }
+  function back(){ if(KEEP.hold&&load()){ KEEP.dead=true; location.reload(); return true; } return false; }   // 그 사이 웹 저장소가 읽힌다(잠깐 못 읽었던 것): 사본으로 덮지 않고 새로 불러온다
+  NP.PaddWidget.keepGet({have:KEEP.hold?-1:KEEP.rv0}).then(function(r){
+    if(back())return;
+    var d=r&&r.has&&typeof r.data==="string"?r.data:null, rv=+(r&&r.rv)||0, bad=false, did=null;
+    try{ var j=d?JSON.parse(d):null; if(d&&(!j||typeof j!=="object"||!Array.isArray(j.walks))){ d=null; bad=true; } }catch(e){ d=null; bad=true; }   // 깨진 사본은 없는 것으로 보고 지운 뒤 지금 기록으로 다시 쓴다
+    if(d){
+      try{ did=sessionStorage.getItem("kk.keep");
+        if(did!==String(rv)){ sessionStorage.setItem("kk.keep",String(rv));   // 같은 사본으로는 한 번만 되살린다(새로 불러오기가 되풀이되지 않게)
+          localStorage.setItem(KEY,d); localStorage.setItem(RVK,String(Math.max(rv,rvRead()))); RV_DEAD=KEEP.dead=true; location.reload(); return; } }catch(e){}   // RV_DEAD: 새로 불러오기 전에 이 화면의 옛 기록을 다시 쓰지 않는다
+      if(KEEP.hold){ toast("기록을 불러오지 못했어요. 앱을 껐다 켜 주세요",6000);   // 되살려도 비어 있다: 빈 기록으로 시작하지 않는다(사본은 그대로 둔다)
+        (function wait(){ setTimeout(function(){ if(!back())wait(); },3000); })(); return; }
+    }
+    KEEP.hold=false; go(); if(bad)NP.PaddWidget.keepClear().catch(function(){});
+    if(bad||!r||!r.has||rv<rvRead())keepPut();   // 사본이 없거나 깨졌거나 옛것이면 지금 기록으로 맞춘다(가져오기 뒤, 새 폰으로 옮긴 뒤)
+  },function(e){
+    if(KEEP.hold&&/locked/.test(String(e&&e.message))){ setTimeout(function(){ keepBoot(go); },1500); return; }   // 잠금 해제 전: 읽을 수 있을 때까지 기다린다
+    if(back())return;
+    if(e&&e.code==="UNIMPLEMENTED")KEEP.on=false;   // 사본 기능이 없는 앱
+    KEEP.hold=false; go();
+  });
+}
 /* 0.5.2 아이폰 산책 카드(라이브 액티비티)도 같은 다리를 쓴다. 더 보내는 값: ring(산책 화면 링과 같은 값 0~1, 기준을 배우는 중이면 -1),
    look(이 산책을 처음 보낼 때 강아지 생김새), end(끝낸 산책의 최종값, 끝낸 뒤 한 번). 안드로이드 플러그인은 모르는 값을 읽지 않는다 */
 function cardRing(w){ try{ var gd=gaugeDetail(w); return gd.ready?Math.max(0,Math.min(1,gd.score/100)):-1; }catch(e){ return -1; } }
@@ -3178,6 +3211,7 @@ function wgUndo(w,ref){
 }
 function wgTake(evs){
   var now=Date.now(), ack=[], gone={}, ch=[], got=[];   // got: 걷는 중 산책에 이번에 받은 카드 기록(12/9 B안)
+  var endAt=0;   // 12/13: 워치나 위젯의 '산책 끝'(type end). 이 묶음의 눌림을 다 넣은 뒤 그 시각으로 끝낸다
   function regauge(w){ if(w!==W&&w.end){ try{ var gd=gaugeDetail(w); w.gauge=gd.ready?gd.score:null; w.slot=gd.slot; }catch(e){} } }   // 끝난 산책의 꾹게이지(Codex PR #3과 같은 방법)
   function mark(w){ if(ch.indexOf(w)<0)ch.push(w);
     if(w!==W&&w.end&&w.autoEnd){ if(w.end0==null)w.end0=w.end; var en=w.end0;   // 자동으로 끝낸 산책: 처음 끝 시각과 남은 기록 중 늦은 것(늦게 온 눌림을 되돌리면 돌아온다)
@@ -3196,6 +3230,7 @@ function wgTake(evs){
     w.wgIds.push(id);                                                  // 기록과 같은 저장에 들어간다
     try{
       ["kkuks","poops","sniffs"].forEach(function(k){ if(!Array.isArray(w[k]))w[k]=[]; });
+      if(ev.type==="end"){ if(w===W&&t>=Math.max(W.start,W.resumedAt||0)-60000)endAt=Math.min(t,now); return; }   // 끝난 산책이나 이어 걷기 전의 늦은 '끝'은 버린다
       if(ev.type==="undo"){ if(wgUndo(w,String(ev.ref)))mark(w); return; }
       if(gone[id]){ gone[id].forEach(function(u){ if(w.wgIds.indexOf(u)<0)w.wgIds.push(u); }); return; }   // 같은 묶음에서 되돌린 눌림은 남기지 않는다. 그 되돌리기 아이디도 함께 적어 중간 저장에서 짝이 맞게
       var live=w===W, p=(live&&lastFix&&Math.abs(lastFix.t-t)<60000)?lastFix:null;
@@ -3215,6 +3250,7 @@ function wgTake(evs){
   if(W&&ch.indexOf(W)>=0)tick();
   if(ch.some(function(w){ return w!==W; })){ try{ renderLog(); renderHome(); }catch(e){} }
   if(got.length&&W)try{ wgGotShow(W,got); }catch(e){}
+  if(endAt&&W)endWalk(endAt);
   var changed=ch.length>0;
   if(!ack.length)return Promise.resolve(changed);
   if(W)S.live=W;
@@ -3291,21 +3327,23 @@ function widgetLaunch(){
    그 사이 아이폰 쪽이 모은 점을 시작 시각 그대로 gpsFix에 넣어 거리와 길을 이 화면의 계산으로 다시 센다. 그 뒤 아이폰 쪽 기록을 끝낸다.
    5시간 넘었거나 강아지 등록 전이면 버린다. 이미 걷는 중이면(같은 산책) 넘겨받을 것 없이 끝낸다 */
 function nativeTake(r){
-  var ws=+r.start, done=function(){ try{ NP.PaddWidget.nativeDone({start:ws}).catch(function(){}); }catch(e){} };
+  var ws=+r.start, en=+r.end>ws, done=function(){ try{ NP.PaddWidget.nativeDone({start:ws}).catch(function(){}); }catch(e){} };
   if(WG.ntw===ws||(W&&W.start===ws)||S.walks.some(function(x){ return x&&x.start===ws; })){   // 끝내 저장한 뒤 nativeDone이 닿기 전에 앱이 꺼졌어도 다시 시작하지 않는다(12/10 아스트라 2차)   // 12/10 Codex P0(#30): 이미 넘겨받은 산책(저장 못 한 채 끝냈어도). 새로 시작하지 않고, 저장이 되면 ntFlush가 한 번만 아이폰 쪽 기록을 지운다
     WG.ntw=null;   // 점을 다 더하기 전의 중간 저장(gpsFix)에서 지우지 않게
     /* 검토 반영(페이블, 아스트라 2차): 이어 걷기나 다시 켠 직후라 lastFix가 없어도, 제자리에 머물러 W.anc가 오래됐어도 이미 넣은 점(W.ntT: 아이폰 쪽 점 가운데 넣은 마지막 시각)은 다시 넣지 않는다 */
     if(W&&W.start===ws){ var lt=Math.max(lastFix?lastFix.t:0,W.ntT||0,W.anc&&W.anc.t||0); (r.pts||[]).forEach(function(p){ if(!p||p.length<3||!(+p[0]>lt))return; W.ntT=Math.max(W.ntT||0,+p[0]);   // 아이폰 쪽이 그 사이 더 모은 점만
       gpsFix({lat:+p[1],lng:+p[2],t:+p[0],acc:p[3]==null?null:+p[3],spd:(p[4]==null||+p[4]<0)?null:+p[4]}); }); S.live=W; }
-    WG.ntw=ws; persistLive(); return; }
-  if(W||!S.user||!S.dog||!isFinite(ws)||Date.now()-ws>5*3600e3){ done(); return; }
+    WG.ntw=ws; if(en&&W&&W.start===ws)endWalk(+r.end); else persistLive(); return; }
+  if(W||!S.user||!S.dog||!isFinite(ws)||(!en&&Date.now()-ws>5*3600e3)){ done(); return; }   // 12/13 en: 워치나 위젯에서 이미 끝낸 산책(늦게 열어도 버리지 않는다)
   S.resume=null;delete S.locDefer;
   begin({start:ws,dist:0,sniff:0,pts:[],poops:[],kkuks:[],sniffs:[],newSpot:false,taps:1,route:null,widget:1});
   (r.pts||[]).forEach(function(p){ if(!p||p.length<3)return; W.ntT=Math.max(W.ntT||0,+p[0]);   // 넣은 마지막 시각(같은 산책을 다시 받을 때 여기까지는 건너뛴다)
     gpsFix({lat:+p[1],lng:+p[2],t:+p[0],acc:p[3]==null?null:+p[3],spd:(p[4]==null||+p[4]<0)?null:+p[4]}); });
-  S.live=W;var ok=persistLive();tick();widgetPush();
+  if(r.needAlways&&IOS&&!S.alwaysAsked)W.alwaysAsk=1;   // 12/13: '항상 허용' 없이 시작해 길이 비었다. 이 산책이 끝난 뒤 한 번만 묻는다
+  S.live=W;var ok=!en&&persistLive();tick();if(!en)widgetPush();   // 이미 끝낸 산책은 걷는 중으로 올리지 않는다(아래 endWalk가 끝 모습을 보낸다)
   hk("walk_start",{from_route:false});
   if(ok)done(); else WG.ntw=ws;   // 12/10 Codex P0(#30): 저장이 안 됐으면 아이폰 쪽 기록(nativewalk.json)을 남겨 둔다. 다음 저장이 되면 ntFlush가 지운다(앱이 그 전에 꺼지면 다음에 다시 넘겨받는다)
+  if(en)endWalk(+r.end);   // 12/13: 그 끝 시각으로 저장한다. 저장이 되면 ntFlush가 아이폰 쪽 기록을 지운다
 }
 function ntFlush(){ try{ if(!WG||WG.ntw==null)return; var ws=WG.ntw; WG.ntw=null; NP.PaddWidget.nativeDone({start:ws}).catch(function(){}); }catch(e){} }   // 넘겨받은 산책이 걷는 중이든 끝냈든 저장에 들어갔다(끝내며 버린 짧은 산책이면 아이폰 쪽도 지우는 게 맞다)
 /* 위젯 단추를 눌렀는데 위치가 '항상 허용'이 아니어서 앱을 열어 시작했다. 그 산책이 끝난 뒤 한 번만 묻고(06 12/11, S.alwaysAsked), 아이폰 창을 더 띄울 수 없으면 설정을 연다 */
@@ -5621,11 +5659,11 @@ function glFinish(w){
 }
 function glDropLive(){ GL=null; try{localStorage.removeItem(GPSK+".live");}catch(e){} }
 function glDrop(){ GL=null; try{localStorage.removeItem(GPSK);localStorage.removeItem(GPSK+".live");}catch(e){} }
-function endWalk(){
+function endWalk(at){
   if(!W)return; pocketOff(); undoHide(); poopClose(); kmLiveStop();
   clearInterval(timer);
   stopGPS();
-  W.end=Date.now();
+  W.end=(at>W.start&&at<Date.now())?at:Date.now();   // 12/13: 워치나 위젯에서 끝낸 시각(없으면 지금)
   if(WX&&WXLIVE&&WX.now&&WX.now.air!=null)W.air=Math.round(WX.now.air);   // 기온 스티커용. 실측일 때만
   try{ var hl=hardLv(dayOf(W.start)).lv[HARD_SL.indexOf(slotOf(W.start))]; if(hl)W.hard=hl; }catch(e){}   // 고침 5: 힘든 시간대 꼬리표. 이 산책의 꾹게이지와 평소 기준이 이 값을 본다
   var gd=gaugeDetail(W); var g=gd.ready?gd.score:null; W.gauge=g; W.slot=gd.slot;
@@ -8379,7 +8417,10 @@ $("reset").addEventListener("click",function(){
   if(!confirm("산책 기록과 꾹꾹로, 강아지 정보, 남겨 둔 PWC 기록 그림을 이 기기에서 모두 지워요. 되돌릴 수 없어요.\n먼저 '파일로 저장'으로 저장해 두셨나요? 정말 지울까요?"))return;
   // 고침 17: 남긴 그림을 먼저 지운다. 그 사이(길어야 1.5초) 앱이 기록을 저장해도 되살아나지 않게, 기록 지우기와 다시 켜기는 예전처럼 한 번에 한다
   toast("지우는 중이에요");
-  pwcWipe().then(function(){ try{localStorage.removeItem(KEY);glDrop();}catch(e){}rvBump();location.reload(); });});
+  KEEP.dead=true; clearTimeout(KEEP.t);   // 12/13: 지운 기록이 아이폰 쪽 사본에서 되살아나지 않게 사본부터 지우고, 지워진 것을 확인한 뒤에 기록을 지운다
+  (KEEP.on?NP.PaddWidget.keepClear():Promise.resolve()).then(function(){
+  pwcWipe().then(function(){ try{localStorage.removeItem(KEY);glDrop();}catch(e){}rvBump();location.reload(); });
+  },function(){ KEEP.dead=false; toast("지우지 못했어요. 잠시 뒤 다시 해 주세요"); });});
 
 /* ══ 탭 ══ */
 
@@ -9582,7 +9623,7 @@ window.__kk={kc:{pose:kcPose,look:kcLook,svg:kcSvg,def:KC_DEF},get S(){return S;
   baseline:baseline,gaugeDetail:gaugeDetail,gmsgOf:gmsgOf,slimWalks:slimWalks,glAll:glAll,glPut:glPut,glForget:glForget,glFinish:glFinish,
   slotOf:slotOf,gradeAt:gradeAt,roadTemp:roadTemp,solar:solar,renderHome:renderHome,
   get ios(){return {IOS:IOS,NATIVE:NATIVE,plugins:Object.keys(NP),wg:WG.on,where:hkWhere(),key:!!HACKLE_KEY,stats:statsOn(),loc:loc,err:LOCERR};}};
-boot();
+if(KEEP.hold)keepBoot(boot); else{ boot(); keepBoot(function(){}); }   // 12/13: 아이폰 앱에서 기록이 비어 보이면 사본을 확인한 뒤에 켠다
 })();
 </script>
 

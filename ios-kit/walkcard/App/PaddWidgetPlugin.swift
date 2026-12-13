@@ -13,7 +13,10 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "ack", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "consumeLaunch", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "nativeDone", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "askAlways", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "askAlways", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "keepGet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "keepPut", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "keepClear", returnType: CAPPluginReturnPromise)
     ]
 
     /// 홈 화면 위젯 '산책 시작'으로 열렸는데 웹이 아직 가져가지 않았다(0.5.3)
@@ -28,6 +31,12 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
                                                name: Notification.Name.capacitorOpenURL, object: nil)
         // 12/9: 위젯 '산책 시작'이 '항상 허용'이 아니어서 앱을 열었을 때(StartWalkIntent가 앱 앞으로 이어 감)
         NotificationCenter.default.addObserver(self, selector: #selector(startAsked(_:)), name: NativeWalk.startNote, object: nil)
+        // 12/13: 워치나 위젯이 산책을 시작하거나 끝냈다. 웹이 떠 있으면 바로 가져간다(웹은 이 알림에 consumeLaunch와 drain을 다시 한다)
+        NotificationCenter.default.addObserver(self, selector: #selector(poked(_:)), name: NativeWalk.pokeNote, object: nil)
+    }
+
+    @objc private func poked(_ note: Notification) {
+        DispatchQueue.main.async { self.notifyListeners("launch", data: [:]) }
     }
 
     @objc private func openedURL(_ note: Notification) {
@@ -127,11 +136,15 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
             let start = NativeWalk.shared.takeOpenStart() || self.pendingStart
             self.pendingStart = false
             // 12/4: 위젯에서 앱을 띄우지 않고 시작한 산책이 있으면 그것을 넘긴다(웹이 그 시작 시각으로 이어 받는다)
-            var o: [String: Any] = ["action": start ? "start" : "", "needAlways": NativeWalk.shared.takeNeedAlways()]
+            var need = NativeWalk.shared.takeNeedAlways()
+            // 12/13: 위젯이 단추 없이 앱을 열어 시작한 때('앱을 사용하는 동안')도 그 산책이 끝난 뒤 '항상 허용'을 한 번 묻게 한다
+            if #available(iOS 17.0, *), start, !NativeWalk.shared.always { need = true }
+            var o: [String: Any] = ["action": start ? "start" : "", "needAlways": need]
             if let n = NativeWalk.shared.snapshot() {
                 o["action"] = "native"
                 o["start"] = n["start"]
                 o["pts"] = n["pts"]
+                o["end"] = n["end"]   // 12/13: 워치나 위젯에서 이미 끝낸 산책이면 끝 시각(아니면 0)
             }
             call.resolve(o)
         }
@@ -148,6 +161,39 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func askAlways(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             call.resolve(["result": NativeWalk.shared.askAlways()])
+        }
+    }
+
+    // MARK: 기록 사본(12/13, RecordKeep). 잠금 해제 전이라 읽지 못하면 거절한다(웹은 빈 기록으로 시작하지 않고 기다린다)
+
+    @objc func keepGet(_ call: CAPPluginCall) {
+        let have = call.getDouble("have") ?? -1
+        RecordKeep.run { unlocked in
+            // 웹 저장소가 비어 보이는데(have < 0) 폰이 잠겨 있다: 풀릴 때까지 새 사용자로 보지 않는다(사본이 아직 없는 첫 실행도 지킨다)
+            if have < 0, !unlocked { call.reject("locked"); return }
+            switch RecordKeep.read(unlocked: unlocked) {
+            case .locked:
+                call.reject("locked")
+            case .none:
+                call.resolve(["has": false])
+            case .have(let rv, let data):
+                var o: [String: Any] = ["has": true, "rv": rv]
+                if rv > have { o["data"] = data }   // 웹이 가진 것보다 새 사본일 때만 글을 보낸다
+                call.resolve(o)
+            }
+        }
+    }
+
+    @objc func keepPut(_ call: CAPPluginCall) {
+        let rv = call.getDouble("rv") ?? 0, data = call.getString("data") ?? ""
+        RecordKeep.run { unlocked in
+            if !data.isEmpty, RecordKeep.put(rv: rv, data: data, unlocked: unlocked) { call.resolve() } else { call.reject("keep not saved") }
+        }
+    }
+
+    @objc func keepClear(_ call: CAPPluginCall) {
+        RecordKeep.run { _ in
+            if RecordKeep.clear() { call.resolve() } else { call.reject("keep not cleared") }
         }
     }
 }
