@@ -51,6 +51,23 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
 
     override init() {
         super.init()
+        #if targetEnvironment(simulator)
+        // 그림 확인용(snap-1214 가지에만 있다): 시뮬레이터에서 -kkSnap 상태 로 켜면 가짜 산책 상태를 보인다
+        if let snap = UserDefaults.standard.string(forKey: "kkSnap") {
+            let now = Date().timeIntervalSince1970 * 1000
+            lastAt = now
+            switch snap {
+            case "walking", "learning", "stop":
+                walking = true; ws = now - 754_000; km = 1.2
+                counts = ["poop": 1, "sniff": 0, "pee": 3]; ring = snap == "learning" ? -1 : 0.7
+            case "ended":
+                ws = now - 2_254_000; end = now - 60_000; km = 2.0
+                counts = ["poop": 1, "sniff": 2, "pee": 5]; ring = 1
+            default: break
+            }
+            return
+        }
+        #endif
         if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
@@ -266,6 +283,7 @@ private struct BlobPad: View {
 
 struct WatchHome: View {
     @EnvironmentObject var link: PhoneLink
+    @State private var page = UserDefaults.standard.string(forKey: "kkSnap") == "stop" ? 1 : 0   // 그림 확인용(snap-1214)
 
     private var control: some View {
         Button { link.control() } label: {
@@ -279,7 +297,7 @@ struct WatchHome: View {
 
     var body: some View {
         if link.walking && link.ws > 0 {
-            TabView { BlobPad(); control }.tabViewStyle(.page)
+            TabView(selection: $page) { BlobPad().tag(0); control.tag(1) }.tabViewStyle(.page)
         } else {
             VStack(spacing: 10) {
                 if link.end > link.ws && Date().timeIntervalSince1970 * 1000 - link.end < 300000 {

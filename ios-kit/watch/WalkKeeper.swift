@@ -29,6 +29,9 @@ final class WalkKeeper: NSObject, HKWorkoutSessionDelegate {
 
     /// 산책 상태가 바뀌었거나 앱이 앞으로 왔을 때 부른다. ws는 산책 시작 시각(ms)
     func sync(walking: Bool, ws: Double) {
+        #if targetEnvironment(simulator)
+        if UserDefaults.standard.string(forKey: "kkSnap") != nil { return }   // 그림 확인용(snap-1214): 건강 권한 창을 띄우지 않는다
+        #endif
         let fresh = walking && ws > 0 && Date().timeIntervalSince1970 * 1000 - ws < Self.limit
         if fresh && ws != self.ws { stop() }   // 다른 산책이면 새로 연다
         want = fresh

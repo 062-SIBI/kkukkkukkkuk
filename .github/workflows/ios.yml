@@ -35,6 +35,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # 그림 확인(snap-1214 가지에만): 위젯 모습을 작은 시뮬레이터 앱으로 PNG로 찍는다(ios-kit/widgetcheck)
+  widgetcheck:
+    runs-on: macos-26
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: 위젯 그림 찍기
+        timeout-minutes: 25
+        run: bash ios-kit/widgetcheck/run.sh widgetcheck_out
+      - name: 위젯 그림 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: widgetcheck
+          path: widgetcheck_out
+          retention-days: 14
+          if-no-files-found: warn
+
   ios:
     runs-on: macos-26
     timeout-minutes: 60
@@ -159,6 +178,49 @@ jobs:
           done
           grep -hE "\[walkcard\] (update|start failed|live activities off)" shots/console_light.txt | head -4 | cut -c1-200 | sed 's/^/    /' | tee -a "$GITHUB_STEP_SUMMARY" || true
           echo "--- 충돌 보고서(웹킷, 그래픽 중계, 앱만. 없으면 빈칸)"; grep -E "WebKit|SimMetalHost|^App" shots/crash_reports.txt | head -20 || true
+
+      - name: 워치 시뮬레이터에서 화면 찍기 (그림 확인용, snap-1214 가지에만)
+        continue-on-error: true
+        timeout-minutes: 20
+        working-directory: native/ios/App
+        run: |
+          mkdir -p watchshots
+          WAPP=$(find build/dd/Build/Products -maxdepth 2 -name 'KkukWatch.app' -path '*watchsimulator*' | head -1)
+          echo "워치 앱: $WAPP"
+          test -n "$WAPP"
+          xcrun simctl list devices available | grep -i "apple watch" | tee watchshots/devices.txt || true
+          pickw() { xcrun simctl list devices available | grep -E "$1" | tail -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/'; }
+          W=$(pickw 'Apple Watch Series .*(46|45)mm'); [ -n "$W" ] || W=$(pickw 'Apple Watch Series'); [ -n "$W" ] || W=$(pickw 'Apple Watch')
+          if [ -z "$W" ]; then
+            RT=$(xcrun simctl list runtimes available | grep -i watchos | tail -1 | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.[A-Za-z0-9.-]+')
+            DT=$(xcrun simctl list devicetypes | grep -E 'Apple Watch Series' | tail -1 | grep -oE 'com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9.-]+')
+            echo "워치 시뮬레이터 만들기: $DT / $RT"
+            W=$(xcrun simctl create kkwatch "$DT" "$RT")
+          fi
+          echo "워치 시뮬레이터: $W"
+          xcrun simctl boot "$W" || true
+          xcrun simctl bootstatus "$W" -b
+          xcrun simctl status_bar "$W" override --time "10:09" || true
+          xcrun simctl install "$W" "$WAPP"
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$WAPP/Info.plist")
+          for S in idle walking learning stop ended; do
+            xcrun simctl launch "$W" "$BID" -kkSnap "$S" || true
+            sleep 8
+            xcrun simctl io "$W" screenshot "watchshots/watch_$S.png" || true
+            xcrun simctl terminate "$W" "$BID" || true
+            sleep 2
+          done
+          xcrun simctl shutdown "$W" || true
+          ls -la watchshots
+
+      - name: 워치 화면 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watch-simulator-screens
+          path: native/ios/App/watchshots
+          retention-days: 14
+          if-no-files-found: warn
 
       - name: 찍은 화면 보관
         if: always()
