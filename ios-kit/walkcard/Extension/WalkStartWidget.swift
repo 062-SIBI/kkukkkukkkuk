@@ -429,30 +429,34 @@ private struct WalkingMedium: View {
 private struct WalkingSmall: View {
     let w: WalkSnap
     static let head: CGFloat = 22
-    /// 덩어리 칸: 위 줄 아래 남은 높이. 너비는 높이의 1.12배까지만 써서 덩어리가 너무 납작해지지 않게 가운데에 둔다
+    /// 덩어리 칸: 위 줄 아래 남은 칸 전체(워치 화면처럼 칸 모양대로 늘여 그린다)
     static func blobArea(_ sz: CGSize) -> CGRect {
-        let top = head + 6, h = max(1, sz.height - top), wd = min(sz.width, h * 1.12)
-        return CGRect(x: (sz.width - wd) / 2, y: top, width: wd, height: h)
+        let top = head + 6
+        return CGRect(x: 0, y: top, width: sz.width, height: max(1, sz.height - top))
     }
+    /// 위 줄 양 끝을 덩어리 바깥 끝(모양 점의 0.014)에 맞춘다
+    static func edge(_ sz: CGSize) -> CGFloat { sz.width * 0.014 }
     var body: some View {
         GeometryReader { g in
             let sz = g.size
-            let a = WalkingSmall.blobArea(sz)
+            let a = WalkingSmall.blobArea(sz), e = WalkingSmall.edge(sz)
             ZStack(alignment: .topLeading) {
+                // 왼쪽에 링과 걸은 시간, 오른쪽에 거리와 끝내기(시간 글자 칸은 늘 같은 너비라 거리는 오른쪽에 붙인다)
                 HStack(alignment: .center, spacing: 4) {
                     MiniRing(value: w.ring, size: 13, color: ink)
                     Elapsed(w: w)
                         .font(.system(size: 15, weight: .bold).monospacedDigit())
                         .lineLimit(1).minimumScaleFactor(0.6)
-                        .frame(width: 44, alignment: .leading)
+                        .frame(width: 46, alignment: .leading)
+                    Spacer(minLength: 0)
                     Text(kmText(w.km))
                         .font(.system(size: 12, weight: .semibold).monospacedDigit())
                         .foregroundColor(ink.opacity(0.55))
                         .lineLimit(1).minimumScaleFactor(0.6)
-                    Spacer(minLength: 0)
                 }
                 .foregroundColor(ink)
-                .frame(width: max(40, sz.width - 28), height: WalkingSmall.head, alignment: .leading)   // 끝내기 단추 앞까지
+                .frame(width: max(40, sz.width - 2 * e - 28), height: WalkingSmall.head)   // 끝내기 단추 앞까지
+                .offset(x: e)
                 .allowsHitTesting(false)
                 .accessibilityElement(children: .combine)
                 ZStack(alignment: .topLeading) {
@@ -474,7 +478,7 @@ private struct WalkingSmall: View {
                 .frame(width: a.width, height: a.height)
                 .offset(x: a.minX, y: a.minY)
                 StopTap(w: w, size: 22, hit: 28)
-                    .position(x: sz.width - 11, y: WalkingSmall.head / 2)
+                    .position(x: sz.width - e - 11, y: WalkingSmall.head / 2)
             }
             .frame(width: sz.width, height: sz.height)
         }
