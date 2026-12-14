@@ -431,7 +431,8 @@ private struct WalkingSmall: View {
         GeometryReader { g in
             let sz = g.size
             ZStack(alignment: .topLeading) {
-                BlobFace(kind: wkinds[1], w: w, blob: Blobs.sniff, size: sz)
+                // 킁킁은 위에 걸은 시간 줄이 있어 아이콘과 숫자를 옆으로 나란히, 조금 아래에 둔다(작은 위젯은 워치보다 작아 겹친다)
+                BlobFace(kind: wkinds[1], w: w, blob: Blobs.sniff, size: sz, row: true, at: CGPoint(x: 0.44, y: 0.33))
                 BlobFace(kind: wkinds[2], w: w, blob: Blobs.pee, size: sz)
                 BlobFace(kind: wkinds[0], w: w, blob: Blobs.poop, size: sz)
                 HStack(alignment: .center, spacing: 3) {
@@ -469,22 +470,26 @@ private struct WalkingSmall: View {
     }
 }
 
-/// 덩어리 하나: 색 모양과 아이콘, 횟수(누름은 BlobHit가 받는다)
+/// 덩어리 하나: 색 모양과 아이콘, 횟수(누름은 BlobHit가 받는다). row면 아이콘과 숫자를 옆으로, at이 있으면 그 자리(0~1)에
 private struct BlobFace: View {
     let kind: WKind
     let w: WalkSnap
     let blob: Blob
     let size: CGSize
+    var row = false
+    var at: CGPoint? = nil
     var body: some View {
         let s = min(size.width, size.height) * 0.17
+        let p = at ?? blob.icon
+        let icon = Image(kind.icon).renderingMode(.original).resizable().scaledToFit().frame(width: s, height: s)
+        let n = Text("\(w.count(kind.key))").font(.system(size: s * 0.8, weight: .bold).monospacedDigit())
         ZStack {
             blob.shape.fill(kind.color)
-            VStack(spacing: 1) {
-                Image(kind.icon).renderingMode(.original).resizable().scaledToFit().frame(width: s, height: s)
-                Text("\(w.count(kind.key))").font(.system(size: s * 0.8, weight: .bold).monospacedDigit())
+            Group {
+                if row { HStack(spacing: 4) { icon; n } } else { VStack(spacing: 1) { icon; n } }
             }
             .foregroundStyle(glyph)
-            .position(x: blob.icon.x * size.width, y: blob.icon.y * size.height)
+            .position(x: p.x * size.width, y: p.y * size.height)
         }
         .frame(width: size.width, height: size.height)
         .accessibilityHidden(true)
