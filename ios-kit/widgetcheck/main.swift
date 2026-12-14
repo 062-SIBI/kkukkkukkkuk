@@ -99,7 +99,7 @@ func renderAll() {
                 .frame(width: a.width, height: a.height)
                 .offset(x: a.minX, y: a.minY)
                 Rectangle().stroke(Color.orange, lineWidth: 1.5).frame(width: 28, height: 28)
-                    .position(x: g.size.width - 11, y: WalkingSmall.head / 2)
+                    .position(x: g.size.width - WalkingSmall.edge(g.size) - 11, y: WalkingSmall.head / 2)
             }
         }
     })
