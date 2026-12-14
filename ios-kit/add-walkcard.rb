@@ -28,6 +28,8 @@ dirs.each do |k, d|
   FileUtils.mkdir_p(d)
   Dir[File.join(kit, k, '*')].each { |f| FileUtils.cp_r(f, d) }   # Assets.xcassets 같은 폴더도 통째로
 end
+# 12/14: 작은 위젯이 워치 산책 화면과 같은 덩어리 셋을 그린다(모양 파일은 워치와 같은 것 하나만 둔다)
+FileUtils.cp(File.expand_path('watch/WatchBlobs.swift', __dir__), dirs['Extension'])
 
 ext = project.new_target(:app_extension, 'WalkCard', :ios, '16.2', nil, :swift)
 groups = {

@@ -293,7 +293,8 @@ struct WatchHome: View {
                     }
                 } else {
                     Dots(size: 12)
-                    Text("폰에서 산책을 시작하면\n여기서 눌러 기록해요")
+                    // 12/14: 워치에서도 산책을 시작한다(1-1). 예전 글(폰에서 시작하면)은 맞지 않아 바꾼다
+                    Text("눌러서 산책을 시작하고\n여기서 바로 기록해요")
                         .font(.system(size: 14, weight: .medium))
                         .multilineTextAlignment(.center)
                 }

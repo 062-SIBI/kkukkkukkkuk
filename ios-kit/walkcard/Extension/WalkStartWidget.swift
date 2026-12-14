@@ -365,15 +365,17 @@ private struct StartTap<Content: View>: View {
 private struct StopTap: View {
     @Environment(\.widgetFamily) private var family
     let w: WalkSnap
+    var size: CGFloat = 36
     var body: some View {
-        let icon = Image(systemName: "stop.circle.fill").resizable().frame(width: 36, height: 36).foregroundColor(coral)
+        let icon = Image(systemName: "stop.circle.fill").resizable().frame(width: size, height: size).foregroundColor(coral)
         Group {
             if #available(iOS 17.0, *) {
                 Button(intent: EndWalkIntent(w.walkStartMs)) { icon }.buttonStyle(.plain)
             } else if family == .systemSmall {
                 icon
             } else {
-                Link(destination: WalkLink.stop(w.walkStartMs)) { icon }
+                // 12/14: iOS 16은 위젯 안에서 묻지 못하므로 앱을 열어 '산책을 끝낼까요?'를 띄운다(바로 끝내지 않는다)
+                Link(destination: WalkLink.end(w.walkStartMs)) { icon }
             }
         }.accessibilityLabel("산책 끝내기")
     }
@@ -416,29 +418,108 @@ private struct WalkingMedium: View {
     }
 }
 
-/// 작은 위젯의 산책 중 모습: 시간과 거리, 링이 위, 색 칸 셋이 아래
+/// 작은 위젯의 산책 중 모습(12/14 06 "조그만 위젯 버튼은 애플워치 디자인 쓰자"): 워치 산책 화면과 같은 덩어리 셋
+/// (왼쪽 아래 똥, 위 킁킁, 오른쪽 꾹, WatchBlobs.swift를 같이 쓴다). 노랑 덩어리 구석에 작은 링, 걸은 시간, 거리.
+/// 워치에서 시계가 있는 오른쪽 위 빈 곳에는 끝내기 단추. 덩어리마다 횟수를 같이 적는다(위젯은 눌러도 떨림이 없어 숫자로 눌린 것을 보인다).
+/// 누르는 자리는 덩어리끼리 겹치지 않는 네모로 나눈다(위젯이 모양대로 누름을 가르지 않아도 엉뚱한 기록이 되지 않게)
 private struct WalkingSmall: View {
     let w: WalkSnap
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(alignment: .top, spacing: 4) {
-                VStack(alignment: .leading, spacing: 2) {
+        GeometryReader { g in
+            let sz = g.size
+            ZStack(alignment: .topLeading) {
+                BlobFace(kind: wkinds[1], w: w, blob: Blobs.sniff, size: sz)
+                BlobFace(kind: wkinds[2], w: w, blob: Blobs.pee, size: sz)
+                BlobFace(kind: wkinds[0], w: w, blob: Blobs.poop, size: sz)
+                HStack(alignment: .center, spacing: 3) {
+                    MiniRing(value: w.ring, size: 12)
                     Elapsed(w: w)
-                        .font(.system(size: 26, weight: .bold).monospacedDigit())
+                        .font(.system(size: 14, weight: .bold).monospacedDigit())
                         .lineLimit(1).minimumScaleFactor(0.6)
+                        .frame(width: 40, alignment: .leading)
                     Text(kmText(w.km))
-                        .font(.system(size: 15, weight: .semibold).monospacedDigit())
-                        .foregroundColor(ink.opacity(0.55))
+                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                        .lineLimit(1).minimumScaleFactor(0.7)
                 }
-                .foregroundColor(ink)
-                Spacer(minLength: 0)
-                StopTap(w: w)
+                .foregroundColor(glyph)
+                .padding(.leading, sz.width * 0.075)
+                .padding(.top, sz.height * 0.06)
+                .allowsHitTesting(false)
+                .accessibilityElement(children: .combine)
+                if #available(iOS 17.0, *), !w.stale {
+                    BlobHit(kind: wkinds[1], w: w, rect: CGRect(x: 0, y: 0, width: 0.85, height: 0.22), size: sz)
+                    BlobHit(kind: wkinds[1], w: w, rect: CGRect(x: 0, y: 0.22, width: 0.6, height: 0.25), size: sz)
+                    BlobHit(kind: wkinds[2], w: w, rect: CGRect(x: 0.6, y: 0.22, width: 0.4, height: 0.78), size: sz)
+                    BlobHit(kind: wkinds[2], w: w, rect: CGRect(x: 0.5, y: 0.47, width: 0.1, height: 0.53), size: sz)
+                    BlobHit(kind: wkinds[0], w: w, rect: CGRect(x: 0, y: 0.47, width: 0.5, height: 0.53), size: sz)
+                }
+                StopTap(w: w, size: 20)
+                    .position(x: sz.width * 0.93, y: sz.height * 0.1)
             }
-            HStack(spacing: 5) {
-                ForEach(wkinds, id: \.key) { k in TapCellW(kind: k, w: w, vertical: true, icon: 20, font: 20) }
-            }
+            .frame(width: sz.width, height: sz.height)
         }
         .widgetBackground(paper)
+    }
+}
+
+/// 덩어리 하나: 색 모양과 아이콘, 횟수(누름은 BlobHit가 받는다)
+private struct BlobFace: View {
+    let kind: WKind
+    let w: WalkSnap
+    let blob: Blob
+    let size: CGSize
+    var body: some View {
+        let s = min(size.width, size.height) * 0.17
+        ZStack {
+            blob.shape.fill(kind.color)
+            VStack(spacing: 1) {
+                Image(kind.icon).renderingMode(.original).resizable().scaledToFit().frame(width: s, height: s)
+                Text("\(w.count(kind.key))").font(.system(size: s * 0.8, weight: .bold).monospacedDigit())
+            }
+            .foregroundStyle(glyph)
+            .position(x: blob.icon.x * size.width, y: blob.icon.y * size.height)
+        }
+        .frame(width: size.width, height: size.height)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 누르는 자리(0~1 네모). 그 칸의 기록 단추
+@available(iOS 17.0, *)
+private struct BlobHit: View {
+    let kind: WKind
+    let w: WalkSnap
+    let rect: CGRect
+    let size: CGSize
+    var body: some View {
+        Button(intent: RecordTapIntent(kind: kind.key, walkStart: w.walkStartMs, fromWidget: true)) {
+            Color.clear.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(width: rect.width * size.width, height: rect.height * size.height)
+        .position(x: rect.midX * size.width, y: rect.midY * size.height)
+        .accessibilityLabel("\(kind.name) 기록, 이번 산책 \(w.count(kind.key))번")
+    }
+}
+
+/// 워치와 같은 숫자 없는 작은 링. -1이면 점선(평소 산책을 알아가는 중)
+private struct MiniRing: View {
+    let value: Double
+    let size: CGFloat
+    var body: some View {
+        let lw = max(2, size * 0.2)
+        ZStack {
+            Circle().stroke(glyph.opacity(0.2), lineWidth: lw)
+            if value < 0 {
+                Circle().stroke(glyph.opacity(0.55), style: StrokeStyle(lineWidth: lw, dash: [lw * 0.7, lw * 1.1]))
+            } else {
+                Circle().trim(from: 0, to: CGFloat(max(0.001, min(1, value))))
+                    .stroke(glyph, style: StrokeStyle(lineWidth: lw, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
@@ -678,8 +759,11 @@ struct StartView: View {
 
     private var destination: URL {
         guard let w = entry.walk else { return WalkLink.start }
+        // 12/14: 잠금 화면은 끝난 지 5분 안이어도 '산책 시작' 모습이므로 누르면 새 산책을 시작한다
+        if w.ended, [.accessoryCircular, .accessoryRectangular, .accessoryInline].contains(family) { return WalkLink.start }
         if #available(iOS 17.0, *) { return WalkLink.open }
-        return family == .systemSmall && !w.ended ? WalkLink.stop(w.walkStartMs) : WalkLink.open
+        // iOS 16 작은 위젯은 단추를 못 두므로 누르면 앱을 열어 '산책을 끝낼까요?'를 띄운다(12/14, 바로 끝내지 않는다)
+        return family == .systemSmall && !w.ended ? WalkLink.end(w.walkStartMs) : WalkLink.open
     }
     var body: some View { face.widgetURL(destination) }
     @ViewBuilder private var face: some View {

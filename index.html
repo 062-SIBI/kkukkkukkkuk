@@ -3071,7 +3071,7 @@ async function restore(n){
       var conflict=n&&(batch||b.rv>n.iosBase&&(!copy||copy.iosRun!==n.iosRun));
       var missing=copy&&n&&(copy.user&&!n.user||copy.dog&&!n.dog);
       if(n&&n.iosPending)redrawn=true;
-      copyRV=b.rv;replacedAt=b.replacedAt||0;
+      copyRV=b.rv;replacedAt=b.replacedAt||0;copyWait=0;
       RV=Math.max(rvRead(),b.rv,have||0);
       if(b.rv&&(!b.raw||copy)&&(!n||b.rv>=have||conflict||missing)){
         if(!n||!copy||b.rv!==n.iosRV||conflict||missing){
@@ -3084,6 +3084,8 @@ async function restore(n){
             var added=n.walks.filter(fresh);
             if(added.length){copy.walks=added.concat(copy.walks);redrawn=true;}
             if(!copy.live&&fresh(n.live)){copy.live=n.live;redrawn=true;}
+            // 12/14: 사본을 못 읽는 동안 이 폰에서 이어 간 산책(localResume)은 사본의 같은 산책과 합친다(그 사이 누른 기록을 잃지 않게)
+            if(localLive&&n.live&&copy.live&&n.live.start===localLive&&copy.live.start===localLive){copy.live=liveMerge(copy.live,n.live);redrawn=true;}
           }
           n=copy;
           if(!redrawn)try{if(copy)localStorage.setItem(KEY,b.raw);else localStorage.removeItem(KEY);}catch(e){}
@@ -3117,16 +3119,39 @@ function checkCopy(){
   clearTimeout(retryRead);
   checking=restore(S).then(function(n){
     checking=null;
-    if(RV_DEAD||copyRV===null)return;
+    if(RV_DEAD)return;
+    if(copyRV===null){localResume();return;}
     if(n!==S){
-      if(W&&W!==n.live){dropWalk(true);tab("home");}
+      if(W&&localLive&&n.live&&n.live.start===W.start&&W!==n.live){Object.assign(W,n.live);n.live=W;}   // 합친 같은 산책: 화면의 산책을 그대로 둔다
+      else if(W&&W!==n.live){dropWalk(true);tab("home");}
       S=n; S.spots=S.spots||[]; S.routes=S.routes||[];
       if(S.user&&S.dog){if(!$("main").classList.contains("on"))enterMain();else{$("hdr").textContent=S.dog.name;renderLog();renderHome();}}
       else {["main","tabs"].forEach(function(k){$(k).classList.remove("on");});$("onb").classList.add("on");}
     }
+    localLive=0;
     if(redrawn){redrawn=false;save();}
     if(!WG.launching&&S.user&&S.dog)widgetLaunch();
   });
+}
+/* 12/14(남은 결함 2): 사본을 5초 넘게 못 읽으면 이 폰에 남은 웹 기록으로 하던 산책을 이어 간다(말없이 멈추지 않게).
+   사본은 뒤에서 1.2초마다 다시 읽고, 읽히면 restore가 같은 산책을 합친다(liveMerge). 그동안 위젯과 워치 갱신, 카드 눌림 받기는 사본을 읽은 뒤로 미룬다 */
+var copyWait=0, localLive=0;
+function localResume(){
+  if(!copyWait)copyWait=Date.now();
+  if(W||!S||!S.user||!S.dog||!S.live||!S.live.start||Date.now()-copyWait<5000)return;
+  var lv=S.live; if(Date.now()-Math.max(lv.start,lv.resumedAt||0)>5*3600e3)return;   // 5시간 넘은 산책은 사본을 읽은 뒤 정리한다
+  localLive=lv.start; begin(lv); toast("하던 산책을 이어서 기록해요",3000);
+}
+/* 같은 산책의 사본 쪽(c)과 이 폰 쪽(l)을 합친다. 누른 기록은 둘 다 남기고(같은 시각은 이 폰 쪽 하나), 길과 거리는 점이 더 많은 쪽 */
+function liveMerge(c,l){
+  var m=Object.assign({},(l.pts||[]).length>=(c.pts||[]).length?l:c);
+  ["poops","kkuks","sniffs"].forEach(function(k){
+    var seen={},out=[];
+    (l[k]||[]).concat(c[k]||[]).forEach(function(x){ var t=x&&x.t; if(t==null||seen[t])return; seen[t]=1; out.push(x); });
+    out.sort(function(a,b){return a.t-b.t;}); m[k]=out;
+  });
+  m.taps=Math.max(c.taps||0,l.taps||0);
+  return m;
 }
 if(IOS&&S){
   replacedAt=S.iosCut||0;
@@ -3456,6 +3481,7 @@ function widgetLaunch(){
   NP.PaddWidget.consumeLaunch().then(async function(r){
     if(IOS){
       await checking;
+      if(r&&r.askEnd)WG.pendingEnd=+r.askEnd;
       if(copyRV===null){if(r&&r.action==="start")WG.pendingStart=r;return;}
       if(RV_DEAD||!S.user||!S.dog)return;
       if(!W&&S.live&&S.live.start)WG.xlw=S.live;
@@ -3469,6 +3495,9 @@ function widgetLaunch(){
     }
     if(r&&r.action==="native"&&r.start){ nativeTake(r); return; }
     if(r&&r.action==="start"&&!W&&S.user&&S.dog)startWalk(null,IOS&&r.needAlways);
+    // 12/14: iOS 16 위젯의 끝내기는 바로 끝내지 않고 앱의 '산책을 끝낼까요?'를 띄운다(그 산책일 때만)
+    var ae=WG.pendingEnd||0; WG.pendingEnd=0;
+    if(ae&&W&&Math.abs(W.start-ae)<1000)endAsk(true);
   }).catch(function(){if(!IOS)WG.on=false;else if(!RV_DEAD)WG.retry=setTimeout(widgetLaunch,1200);}).finally(function(){
     if(IOS){WG.launching=false;if(WG.again){WG.again=false;widgetLaunch();}}
   });
@@ -5734,7 +5763,8 @@ function begin(w){
   kmLiveStart();
 }
 function startWalk(routeId,ask){
-  if(W||IOS&&S.live)return;
+  if(W)return;
+  if(IOS&&S.live){toast("기록을 확인하고 있어요. 잠시 뒤 다시 눌러 주세요");return;}   // 12/14: 하던 산책을 아직 불러오는 중(말없이 막지 않는다)
   notifAsk(function(){                                // 앱 첫 산책만: 알림 권한(“산책 기록 중” 알림용)
     if(W||IOS&&(RV_DEAD||S.live||!S.user||!S.dog))return;
     if(WG.xlw&&liveHas(WG.xlw)){ var xl=WG.xlw; WG.xlw=null; liveExpire(xl); }   // 0.5.2: 정리를 기다리던 지난 산책(기록 있음)은 새 산책이 덮기 전에 저장한다. 기록 없는 것은 카드 눌림을 기다린다

@@ -21,6 +21,8 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// 홈 화면 위젯 '산책 시작'으로 열렸는데 웹이 아직 가져가지 않았다(0.5.3)
     private var pendingStart = false
+    /// 12/14: iOS 16 위젯 끝내기로 앱을 열었을 때 그 산책의 시작 시각(ms). 웹이 consumeLaunch로 가져가면 지운다
+    private var pendingEnd: Double = 0
 
     // 앱 전용 폴더. 빈 문자열은 사용자가 확인한 지우기다. 파일 없음과 읽기 실패를 구분한다.
     private struct Copy: Codable { let rv: Double; let raw: String; var replacedAt: Double? }
@@ -119,8 +121,15 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc private func openedURL(_ note: Notification) {
         guard let o = note.object as? [String: Any], let url = o["url"] as? URL else { return }
         if WalkLink.isStart(url) { markStart() }
+        else if let ws = Double(url.lastPathComponent), url == WalkLink.end(ws) {
+            // 12/14: iOS 16 위젯의 끝내기. 웹이 그 산책이면 '산책을 끝낼까요?'를 띄운다(바로 끝내지 않는다)
+            DispatchQueue.main.async {
+                self.pendingEnd = ws
+                self.notifyListeners("launch", data: [:], retainUntilConsumed: true)
+            }
+        }
         else if let ws = Double(url.lastPathComponent), url == WalkLink.stop(ws) {
-            Task { _ = await WatchLink.shared.stop(ws) }
+            Task { _ = await WatchLink.shared.stop(ws) }   // 예전 위젯 그림이 남아 있을 때만 온다
         }
     }
 
@@ -222,6 +231,7 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
                 o["start"] = n["start"]
                 o["pts"] = n["pts"]
             }
+            if self.pendingEnd > 0 { o["askEnd"] = self.pendingEnd; self.pendingEnd = 0 }
             call.resolve(o)
         }
     }
