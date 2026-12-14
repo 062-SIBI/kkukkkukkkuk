@@ -462,7 +462,7 @@ private struct WalkingSmall: View {
                         .accessibilityElement()
                         .accessibilityLabel("똥 \(w.poop)번, 킁킁 \(w.sniff)번, 꾹 \(w.pee)번")
                 }
-                StopTap(w: w, size: 22, hit: 32)
+                StopTap(w: w, size: 22, hit: 26)   // 누르는 자리는 그림보다 조금만 크게(노란 킁킁 그림을 누르다 끝나지 않게, 아스트라 3차)
                     .position(x: sz.width - 16, y: 16)
             }
             .frame(width: sz.width, height: sz.height)
@@ -503,7 +503,7 @@ private struct BlobFace: View {
 /// 오른쪽 위 끝내기 단추 자리(stopZone)와 겹치는 칸은 비운다(아스트라 2차: 킁킁을 누르려다 산책이 끝나지 않게)
 enum BlobHitMap {
     struct Cell { let kind: Int; let rect: CGRect; let spoken: Bool }
-    /// 끝내기 누르는 자리(32pt)를 가장 작은 작은 위젯(내용 약 138pt)에 맞춰 0~1로 넉넉히 잡은 것
+    /// 끝내기 누르는 자리(26pt)를 가장 작은 작은 위젯(내용 약 126pt)에 맞춰 0~1로 넉넉히 잡은 것
     static let stopZone = CGRect(x: 0.76, y: 0, width: 0.24, height: 0.24)
     static let cells: [Cell] = {
         let n = 14, unit = CGRect(x: 0, y: 0, width: 1, height: 1)
