@@ -3084,8 +3084,15 @@ async function restore(n){
             var added=n.walks.filter(fresh);
             if(added.length){copy.walks=added.concat(copy.walks);redrawn=true;}
             if(!copy.live&&fresh(n.live)){copy.live=n.live;redrawn=true;}
-            // 12/14: 사본을 못 읽는 동안 이 폰에서 이어 간 산책(localResume)은 사본의 같은 산책과 합친다(그 사이 누른 기록을 잃지 않게)
-            if(localLive&&n.live&&copy.live&&n.live.start===localLive&&copy.live.start===localLive){copy.live=liveMerge(copy.live,n.live);redrawn=true;}
+            // 12/14: 사본을 못 읽는 동안 이 폰에서 이어 간 산책(localResume)은 사본의 같은 산책과 합친다(그 사이 누른 기록을 잃지 않게).
+            // 둘 다 걷는 중이면 걷는 산책으로, 이 폰에서 끝냈으면 끝낸 산책으로, 사본 쪽에서 이미 끝났으면 그 끝난 산책에 넣는다
+            if(localLive){
+              var same=function(x){return x&&x.start===localLive;};
+              var lw=same(n.live)?n.live:n.walks.filter(same)[0], cl=same(copy.live)?copy.live:null, ci=copy.walks.findIndex(same);
+              if(lw&&cl&&lw===n.live){copy.live=liveMerge(cl,lw);redrawn=true;}
+              else if(lw&&cl){copy.live=null;copy.walks.unshift(liveMerge(lw,cl,lw));redrawn=true;}
+              else if(lw&&ci>=0){copy.walks[ci]=liveMerge(copy.walks[ci],lw);redrawn=true;}
+            }
           }
           n=copy;
           if(!redrawn)try{if(copy)localStorage.setItem(KEY,b.raw);else localStorage.removeItem(KEY);}catch(e){}
@@ -3123,7 +3130,11 @@ function checkCopy(){
     if(copyRV===null){localResume();return;}
     if(n!==S){
       if(W&&localLive&&n.live&&n.live.start===W.start&&W!==n.live){Object.assign(W,n.live);n.live=W;}   // 합친 같은 산책: 화면의 산책을 그대로 둔다
-      else if(W&&W!==n.live){dropWalk(true);tab("home");}
+      else if(W&&W!==n.live){
+        var endedHere=localLive&&W.start===localLive&&!n.live&&n.walks.some(function(x){return x&&x.start===localLive;});
+        dropWalk(true);tab("home");
+        if(endedHere)toast("이 산책은 이미 끝나 있었어요. 누른 기록은 그 산책에 넣었어요",4000);
+      }
       S=n; S.spots=S.spots||[]; S.routes=S.routes||[];
       if(S.user&&S.dog){if(!$("main").classList.contains("on"))enterMain();else{$("hdr").textContent=S.dog.name;renderLog();renderHome();}}
       else {["main","tabs"].forEach(function(k){$(k).classList.remove("on");});$("onb").classList.add("on");}
@@ -3142,15 +3153,19 @@ function localResume(){
   var lv=S.live; if(Date.now()-Math.max(lv.start,lv.resumedAt||0)>5*3600e3)return;   // 5시간 넘은 산책은 사본을 읽은 뒤 정리한다
   localLive=lv.start; begin(lv); toast("하던 산책을 이어서 기록해요",3000);
 }
-/* 같은 산책의 사본 쪽(c)과 이 폰 쪽(l)을 합친다. 누른 기록은 둘 다 남기고(같은 시각은 이 폰 쪽 하나), 길과 거리는 점이 더 많은 쪽 */
-function liveMerge(c,l){
-  var m=Object.assign({},(l.pts||[]).length>=(c.pts||[]).length?l:c);
+/* 같은 산책 둘을 합친다. 바탕(b)의 나머지 칸(끝낸 시각 등)은 그대로 두고, 누른 기록은 둘 다 남기며(같은 시각은 하나),
+   길과 거리는 점이 더 많은 쪽을 쓴다. 같은 시각의 기록은 이 폰 쪽(loc, 없으면 o)을 남긴다(이 폰에서 고친 굳기 등) */
+function liveMerge(b,o,loc){
+  var m=Object.assign({},b);
+  if((o.pts||[]).length>(b.pts||[]).length){m.pts=o.pts;m.dist=o.dist;}
   ["poops","kkuks","sniffs"].forEach(function(k){
     var seen={},out=[];
-    (l[k]||[]).concat(c[k]||[]).forEach(function(x){ var t=x&&x.t; if(t==null||seen[t])return; seen[t]=1; out.push(x); });
-    out.sort(function(a,b){return a.t-b.t;}); m[k]=out;
+    var a=(loc===b?b:o)[k]||[], z=(loc===b?o:b)[k]||[];
+    a.concat(z).forEach(function(x){ var t=x&&x.t; if(t==null||seen[t])return; seen[t]=1; out.push(x); });
+    out.sort(function(a,c){return a.t-c.t;}); m[k]=out;
   });
-  m.taps=Math.max(c.taps||0,l.taps||0);
+  m.taps=Math.max(b.taps||0,o.taps||0);
+  m.sniff=Math.max(b.sniff||0,o.sniff||0);
   return m;
 }
 if(IOS&&S){
