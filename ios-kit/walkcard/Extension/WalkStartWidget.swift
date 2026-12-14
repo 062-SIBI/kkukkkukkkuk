@@ -442,21 +442,21 @@ private struct WalkingSmall: View {
             let a = WalkingSmall.blobArea(sz), e = WalkingSmall.edge(sz)
             ZStack(alignment: .topLeading) {
                 // 왼쪽에 링과 걸은 시간, 오른쪽에 거리와 끝내기(시간 글자 칸은 늘 같은 너비라 거리는 오른쪽에 붙인다)
-                HStack(alignment: .center, spacing: 4) {
-                    MiniRing(value: w.ring, size: 13, color: ink)
+                HStack(alignment: .center, spacing: 3) {
+                    MiniRing(value: w.ring, size: 12, color: ink)
                     // 거리는 늘 다 보이게 먼저 자리를 잡고, 걸은 시간이 남은 자리에서 줄어든다(작은 폰, 1시간 넘은 산책)
                     Elapsed(w: w)
                         .font(.system(size: 15, weight: .bold).monospacedDigit())
-                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .lineLimit(1).minimumScaleFactor(0.45)
                         .frame(minWidth: 28, maxWidth: 46, alignment: .leading)
                     Spacer(minLength: 0)
                     Text(kmText(w.km))
-                        .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
                         .foregroundColor(ink.opacity(0.55))
                         .lineLimit(1).fixedSize()
                 }
                 .foregroundColor(ink)
-                .frame(width: max(40, sz.width - 2 * e - 28), height: WalkingSmall.head)   // 끝내기 단추 앞까지
+                .frame(width: max(40, sz.width - 2 * e - 26), height: WalkingSmall.head)   // 끝내기 단추 앞까지
                 .offset(x: e)
                 .allowsHitTesting(false)
                 .accessibilityElement(children: .combine)
