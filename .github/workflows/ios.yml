@@ -252,6 +252,19 @@ jobs:
             if [ -z "$BID" ] || [ "${AID#*.}" != "$BID" ]; then echo "::error::$N 프로파일의 아이디(${AID#*.})가 번들 아이디($BID)와 달라요"; exit 1; fi
             echo "✓ $N: 서명 있음, 프로파일 있음, 아이디 ${AID#*.}"
           done
+          # 12/14: 앱 그룹(앱, 산책 카드)과 워치 건강 권한이 서명에 실렸는지 본다. 빠지면 올리지 않는다(값은 찍지 않는다)
+          ent_has() { codesign -d --entitlements - --xml "$1" 2>/dev/null | grep -q "$2"; }
+          ENT_FAIL=0
+          for B in build/ipa-check/Payload/App.app build/ipa-check/Payload/App.app/PlugIns/WalkCard.appex; do
+            if ent_has "$B" 'group.app.padd.walk'; then echo "✓ $(basename "$B"): 앱 그룹 있음"; else echo "::error::$(basename "$B") 서명에 앱 그룹이 없어요"; ENT_FAIL=1; fi
+          done
+          W=build/ipa-check/Payload/App.app/Watch/KkukWatch.app
+          if [ -d "$W" ]; then
+            codesign --verify --strict "$W" || { echo "::error::KkukWatch.app 서명 확인 실패"; exit 1; }
+            if [ ! -f "$W/embedded.mobileprovision" ]; then echo "::error::KkukWatch.app 에 프로파일이 없어요"; ENT_FAIL=1; fi
+            if ent_has "$W" 'com.apple.developer.healthkit'; then echo "✓ KkukWatch.app: 건강 권한 있음"; else echo "::error::KkukWatch.app 서명에 건강 권한이 없어요"; ENT_FAIL=1; fi
+          fi
+          [ "$ENT_FAIL" = 0 ] || exit 1
           if [ "$DO_UPLOAD" != "true" ]; then
             echo "서명 확인만 했어요(테스트플라이트에는 올리지 않음)"
             exit 0
