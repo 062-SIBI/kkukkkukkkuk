@@ -444,15 +444,16 @@ private struct WalkingSmall: View {
                 // 왼쪽에 링과 걸은 시간, 오른쪽에 거리와 끝내기(시간 글자 칸은 늘 같은 너비라 거리는 오른쪽에 붙인다)
                 HStack(alignment: .center, spacing: 4) {
                     MiniRing(value: w.ring, size: 13, color: ink)
+                    // 거리는 늘 다 보이게 먼저 자리를 잡고, 걸은 시간이 남은 자리에서 줄어든다(작은 폰, 1시간 넘은 산책)
                     Elapsed(w: w)
                         .font(.system(size: 15, weight: .bold).monospacedDigit())
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                        .frame(width: 46, alignment: .leading)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .frame(minWidth: 28, maxWidth: 46, alignment: .leading)
                     Spacer(minLength: 0)
                     Text(kmText(w.km))
                         .font(.system(size: 12, weight: .semibold).monospacedDigit())
                         .foregroundColor(ink.opacity(0.55))
-                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .lineLimit(1).fixedSize()
                 }
                 .foregroundColor(ink)
                 .frame(width: max(40, sz.width - 2 * e - 28), height: WalkingSmall.head)   // 끝내기 단추 앞까지
