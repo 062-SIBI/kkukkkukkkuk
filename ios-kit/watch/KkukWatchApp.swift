@@ -272,7 +272,7 @@ struct WatchHome: View {
             Image(systemName: link.busy ? "hourglass" : link.failed ? "arrow.clockwise.circle.fill" :
                     link.walking ? "stop.circle.fill" : "play.circle.fill")
                 .resizable().scaledToFit().foregroundColor(link.walking ? coral : blue)
-                .frame(width: 54, height: 54)
+                .frame(width: link.walking ? 54 : 70, height: link.walking ? 54 : 70)   // 12/14 06: 시작 단추는 조금 더 크게(끝내기 쪽은 그대로)
         }.buttonStyle(.plain).disabled(link.busy)
          .accessibilityLabel(link.walking ? "산책 끝내기" : "산책 시작")
     }
