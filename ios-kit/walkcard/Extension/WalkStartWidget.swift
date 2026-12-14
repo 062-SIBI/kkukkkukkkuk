@@ -421,49 +421,60 @@ private struct WalkingMedium: View {
     }
 }
 
-/// 작은 위젯의 산책 중 모습(12/14 06 "조그만 위젯 버튼은 애플워치 디자인 쓰자"): 워치 산책 화면과 같은 덩어리 셋
-/// (왼쪽 아래 똥, 위 킁킁, 오른쪽 꾹, WatchBlobs.swift를 같이 쓴다). 노랑 덩어리 구석에 작은 링, 걸은 시간, 거리.
-/// 워치에서 시계가 있는 오른쪽 위 빈 곳에는 끝내기 단추. 덩어리마다 횟수를 같이 적는다(위젯은 눌러도 떨림이 없어 숫자로 눌린 것을 보인다).
+/// 작은 위젯의 산책 중 모습(12/14 06 "조그만 위젯 버튼은 애플워치 디자인 쓰자", 뒤이어 "좀만 더 깔끔했으면"):
+/// 맨 위 한 줄에 작은 링, 걸은 시간, 거리, 끝내기를 덩어리 밖에 두고, 그 아래 남은 칸에 워치와 같은 덩어리 셋
+/// (왼쪽 아래 똥, 위 킁킁, 오른쪽 꾹, WatchBlobs.swift를 같이 쓴다). 덩어리마다 아이콘 아래 횟수로 모양을 맞춘다
+/// (위젯은 눌러도 떨림이 없어 숫자로 눌린 것을 보인다). 끝내기가 덩어리 밖에 있어 덩어리를 누르다 산책이 끝나지 않는다.
 /// 누르는 자리는 덩어리끼리 겹치지 않는 네모로 나눈다(위젯이 모양대로 누름을 가르지 않아도 엉뚱한 기록이 되지 않게)
 private struct WalkingSmall: View {
     let w: WalkSnap
+    static let head: CGFloat = 22
+    /// 덩어리 칸: 위 줄 아래 남은 높이. 너비는 높이의 1.12배까지만 써서 덩어리가 너무 납작해지지 않게 가운데에 둔다
+    static func blobArea(_ sz: CGSize) -> CGRect {
+        let top = head + 6, h = max(1, sz.height - top), wd = min(sz.width, h * 1.12)
+        return CGRect(x: (sz.width - wd) / 2, y: top, width: wd, height: h)
+    }
     var body: some View {
         GeometryReader { g in
             let sz = g.size
+            let a = WalkingSmall.blobArea(sz)
             ZStack(alignment: .topLeading) {
-                // 킁킁은 위에 걸은 시간 줄이 있어 아이콘과 숫자를 옆으로 나란히, 조금 아래에 둔다(작은 위젯은 워치보다 작아 겹친다)
-                BlobFace(kind: wkinds[1], w: w, blob: Blobs.sniff, size: sz, row: true, at: CGPoint(x: 0.44, y: 0.33))
-                BlobFace(kind: wkinds[2], w: w, blob: Blobs.pee, size: sz)
-                BlobFace(kind: wkinds[0], w: w, blob: Blobs.poop, size: sz)
-                HStack(alignment: .center, spacing: 3) {
-                    MiniRing(value: w.ring, size: 12)
+                HStack(alignment: .center, spacing: 4) {
+                    MiniRing(value: w.ring, size: 13, color: ink)
                     Elapsed(w: w)
-                        .font(.system(size: 14, weight: .bold).monospacedDigit())
+                        .font(.system(size: 15, weight: .bold).monospacedDigit())
                         .lineLimit(1).minimumScaleFactor(0.6)
-                        .frame(width: 40, alignment: .leading)
+                        .frame(width: 44, alignment: .leading)
                     Text(kmText(w.km))
-                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                        .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                        .foregroundColor(ink.opacity(0.55))
                         .lineLimit(1).minimumScaleFactor(0.6)
+                    Spacer(minLength: 0)
                 }
-                .foregroundColor(glyph)
-                .frame(width: max(40, sz.width * 0.925 - 32), alignment: .leading)   // 오른쪽 위 끝내기 단추 앞에서 줄인다(작은 폰에서 거리 글자를 가리지 않게)
-                .padding(.leading, sz.width * 0.075)
-                .padding(.top, sz.height * 0.06)
+                .foregroundColor(ink)
+                .frame(width: max(40, sz.width - 28), height: WalkingSmall.head, alignment: .leading)   // 끝내기 단추 앞까지
                 .allowsHitTesting(false)
                 .accessibilityElement(children: .combine)
-                if #available(iOS 17.0, *), !w.stale {
-                    ForEach(0..<BlobHitMap.cells.count, id: \.self) { i in
-                        let c = BlobHitMap.cells[i]
-                        BlobHit(kind: wkinds[c.kind], w: w, rect: c.rect, size: sz, spoken: c.spoken)
+                ZStack(alignment: .topLeading) {
+                    BlobFace(kind: wkinds[1], w: w, blob: Blobs.sniff, size: a.size)
+                    BlobFace(kind: wkinds[2], w: w, blob: Blobs.pee, size: a.size)
+                    BlobFace(kind: wkinds[0], w: w, blob: Blobs.poop, size: a.size)
+                    if #available(iOS 17.0, *), !w.stale {
+                        ForEach(0..<BlobHitMap.cells.count, id: \.self) { i in
+                            let c = BlobHitMap.cells[i]
+                            BlobHit(kind: wkinds[c.kind], w: w, rect: c.rect, size: a.size, spoken: c.spoken)
+                        }
+                    } else {
+                        // 누를 수 없을 때(iOS 16, 오래된 카드)도 횟수는 읽어 준다
+                        Color.clear
+                            .accessibilityElement()
+                            .accessibilityLabel("똥 \(w.poop)번, 킁킁 \(w.sniff)번, 꾹 \(w.pee)번")
                     }
-                } else {
-                    // 누를 수 없을 때(iOS 16, 오래된 카드)도 횟수는 읽어 준다
-                    Color.clear
-                        .accessibilityElement()
-                        .accessibilityLabel("똥 \(w.poop)번, 킁킁 \(w.sniff)번, 꾹 \(w.pee)번")
                 }
-                StopTap(w: w, size: 22, hit: 26)   // 누르는 자리는 그림보다 조금만 크게(노란 킁킁 그림을 누르다 끝나지 않게, 아스트라 3차)
-                    .position(x: sz.width - 16, y: 16)
+                .frame(width: a.width, height: a.height)
+                .offset(x: a.minX, y: a.minY)
+                StopTap(w: w, size: 22, hit: 28)
+                    .position(x: sz.width - 11, y: WalkingSmall.head / 2)
             }
             .frame(width: sz.width, height: sz.height)
         }
@@ -500,11 +511,9 @@ private struct BlobFace: View {
 /// 누르는 자리 지도(12/14 아스트라 검토): 위젯은 모양대로 누름을 가르지 않을 수 있어, 칸을 14x14로 나누고
 /// 칸 한가운데가 들어가는 덩어리로 정한 뒤 줄마다 이어진 칸을 한 네모로 묶는다(덩어리 사이 틈은 아무 기록도 아님).
 /// 그림과 어긋나는 곳은 덩어리 가장자리 반 칸(작은 위젯에서 5pt 안팎)뿐이다. 읽어 주기는 종류마다 가장 큰 네모 하나만.
-/// 오른쪽 위 끝내기 단추 자리(stopZone)와 겹치는 칸은 비운다(아스트라 2차: 킁킁을 누르려다 산책이 끝나지 않게)
+/// 작은 위젯은 끝내기 단추를 덩어리 칸 밖 위 줄에 두므로 덩어리 칸 전체를 쓴다(12/14 정돈)
 enum BlobHitMap {
     struct Cell { let kind: Int; let rect: CGRect; let spoken: Bool }
-    /// 끝내기 누르는 자리(26pt)를 가장 작은 작은 위젯(내용 약 126pt)에 맞춰 0~1로 넉넉히 잡은 것
-    static let stopZone = CGRect(x: 0.76, y: 0, width: 0.24, height: 0.24)
     static let cells: [Cell] = {
         let n = 14, unit = CGRect(x: 0, y: 0, width: 1, height: 1)
         let paths = [Blobs.poop.shape.path(in: unit), Blobs.sniff.shape.path(in: unit), Blobs.pee.shape.path(in: unit)]   // wkinds 순서(똥, 킁킁, 꾹)
@@ -513,7 +522,6 @@ enum BlobHitMap {
             var c = 0
             let kind = { (col: Int) -> Int? in
                 let box = CGRect(x: CGFloat(col) / CGFloat(n), y: CGFloat(r) / CGFloat(n), width: 1 / CGFloat(n), height: 1 / CGFloat(n))
-                if box.intersects(stopZone) { return nil }
                 return paths.firstIndex(where: { $0.contains(CGPoint(x: box.midX, y: box.midY)) })
             }
             while c < n {
@@ -554,15 +562,16 @@ private struct BlobHit: View {
 private struct MiniRing: View {
     let value: Double
     let size: CGFloat
+    var color: Color = glyph
     var body: some View {
         let lw = max(2, size * 0.2)
         ZStack {
-            Circle().stroke(glyph.opacity(0.2), lineWidth: lw)
+            Circle().stroke(color.opacity(0.2), lineWidth: lw)
             if value < 0 {
-                Circle().stroke(glyph.opacity(0.55), style: StrokeStyle(lineWidth: lw, dash: [lw * 0.7, lw * 1.1]))
+                Circle().stroke(color.opacity(0.55), style: StrokeStyle(lineWidth: lw, dash: [lw * 0.7, lw * 1.1]))
             } else {
                 Circle().trim(from: 0, to: CGFloat(max(0.001, min(1, value))))
-                    .stroke(glyph, style: StrokeStyle(lineWidth: lw, lineCap: .round))
+                    .stroke(color, style: StrokeStyle(lineWidth: lw, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
         }
