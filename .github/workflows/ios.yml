@@ -231,6 +231,16 @@ jobs:
             echo "::error::ASC_KEY_P8에는 .p8 파일 내용 전체를 넣어 주세요(-----BEGIN PRIVATE KEY----- 줄부터 -----END PRIVATE KEY----- 줄까지)"
             exit 1
           fi
+          # 12/14: 보관 빌드는 서명 없이 만들어서 권한 표(앱 그룹, 워치 건강)가 빠진다. 내보내기 전에 임시 서명으로 권한 표를 붙여 둔다.
+          # 내보낼 때 클라우드 서명이 이 권한 표를 읽어 배포용 서명과 프로파일에 넣는다(안쪽 묶음부터 서명한다)
+          A=build/App.xcarchive/Products/Applications/App.app
+          if [ -f KkukWatch/KkukWatch.entitlements ] && [ -d "$A/Watch/KkukWatch.app" ]; then
+            codesign --force --sign - --timestamp=none --entitlements KkukWatch/KkukWatch.entitlements "$A/Watch/KkukWatch.app"
+          fi
+          if [ -f WalkDisplay.entitlements ]; then
+            codesign --force --sign - --timestamp=none --entitlements WalkDisplay.entitlements "$A/PlugIns/WalkCard.appex"
+            codesign --force --sign - --timestamp=none --entitlements WalkDisplay.entitlements "$A"
+          fi
           sed "s/__TEAM_ID__/${APPLE_TEAM_ID}/" "$GITHUB_WORKSPACE/ios-kit/ExportOptions.plist" > build/ExportOptions.plist
           plutil -lint build/ExportOptions.plist
           # 보관 빌드는 서명 없이 만들었다. 내보낼 때 애플의 클라우드 서명으로 배포용 서명을 붙인다(키 역할이 Admin이어야 한다)
