@@ -443,9 +443,10 @@ private struct WalkingSmall: View {
                         .frame(width: 40, alignment: .leading)
                     Text(kmText(w.km))
                         .font(.system(size: 11, weight: .semibold).monospacedDigit())
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .foregroundColor(glyph)
+                .frame(width: max(40, sz.width * 0.925 - 32), alignment: .leading)   // 오른쪽 위 끝내기 단추 앞에서 줄인다(작은 폰에서 거리 글자를 가리지 않게)
                 .padding(.leading, sz.width * 0.075)
                 .padding(.top, sz.height * 0.06)
                 .allowsHitTesting(false)
