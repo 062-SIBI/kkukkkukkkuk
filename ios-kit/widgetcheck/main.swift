@@ -79,6 +79,21 @@ func renderAll() {
         go("large_start_\(s)", HomeTile(364, 382, dark: dark) { StartMedium(tip: tip) })
         go("large_ended_\(s)", HomeTile(364, 382, dark: dark) { EndedMedium(w: ended, tip: tip) })
     }
+    // 누르는 자리 지도 확인(Claude 확인용): 작은 위젯 위에 누름 네모를 종류 색 테두리로
+    go("small_hitmap", HomeTile(170, 170, dark: false) {
+        ZStack {
+            WalkingSmall(w: walking)
+            GeometryReader { g in
+                ForEach(0..<BlobHitMap.cells.count, id: \.self) { i in
+                    let c = BlobHitMap.cells[i]
+                    Rectangle().stroke([Color.red, Color.green, Color.purple][c.kind], lineWidth: c.spoken ? 2 : 0.7)
+                        .frame(width: c.rect.width * g.size.width, height: c.rect.height * g.size.height)
+                        .position(x: c.rect.midX * g.size.width, y: c.rect.midY * g.size.height)
+                }
+            }
+        }
+    })
+    print("[widgetcheck] 누르는 네모 \(BlobHitMap.cells.count)개")
     go("lock_circle_walking", LockTile(76, 76) { LockCircle(w: walking) })
     go("lock_circle_start", LockTile(76, 76) { LockCircle(w: nil) })
     go("lock_rect_walking", LockTile(172, 76) { LockRect(w: walking) })
