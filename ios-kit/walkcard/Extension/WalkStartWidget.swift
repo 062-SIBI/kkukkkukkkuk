@@ -366,8 +366,11 @@ private struct StopTap: View {
     @Environment(\.widgetFamily) private var family
     let w: WalkSnap
     var size: CGFloat = 36
+    /// 누르는 자리(그림보다 크게). 0이면 그림 크기
+    var hit: CGFloat = 0
     var body: some View {
         let icon = Image(systemName: "stop.circle.fill").resizable().frame(width: size, height: size).foregroundColor(coral)
+            .frame(width: max(size, hit), height: max(size, hit)).contentShape(Rectangle())
         Group {
             if #available(iOS 17.0, *) {
                 Button(intent: EndWalkIntent(w.walkStartMs)) { icon }.buttonStyle(.plain)
@@ -447,14 +450,18 @@ private struct WalkingSmall: View {
                 .allowsHitTesting(false)
                 .accessibilityElement(children: .combine)
                 if #available(iOS 17.0, *), !w.stale {
-                    BlobHit(kind: wkinds[1], w: w, rect: CGRect(x: 0, y: 0, width: 0.85, height: 0.22), size: sz)
-                    BlobHit(kind: wkinds[1], w: w, rect: CGRect(x: 0, y: 0.22, width: 0.6, height: 0.25), size: sz)
-                    BlobHit(kind: wkinds[2], w: w, rect: CGRect(x: 0.6, y: 0.22, width: 0.4, height: 0.78), size: sz)
-                    BlobHit(kind: wkinds[2], w: w, rect: CGRect(x: 0.5, y: 0.47, width: 0.1, height: 0.53), size: sz)
-                    BlobHit(kind: wkinds[0], w: w, rect: CGRect(x: 0, y: 0.47, width: 0.5, height: 0.53), size: sz)
+                    ForEach(0..<BlobHitMap.cells.count, id: \.self) { i in
+                        let c = BlobHitMap.cells[i]
+                        BlobHit(kind: wkinds[c.kind], w: w, rect: c.rect, size: sz, spoken: c.spoken)
+                    }
+                } else {
+                    // 누를 수 없을 때(iOS 16, 오래된 카드)도 횟수는 읽어 준다
+                    Color.clear
+                        .accessibilityElement()
+                        .accessibilityLabel("똥 \(w.poop)번, 킁킁 \(w.sniff)번, 꾹 \(w.pee)번")
                 }
-                StopTap(w: w, size: 20)
-                    .position(x: sz.width * 0.93, y: sz.height * 0.1)
+                StopTap(w: w, size: 22, hit: 32)
+                    .position(x: sz.width - 16, y: 16)
             }
             .frame(width: sz.width, height: sz.height)
         }
@@ -484,6 +491,32 @@ private struct BlobFace: View {
     }
 }
 
+/// 누르는 자리 지도(12/14 아스트라 검토): 위젯은 모양대로 누름을 가르지 않을 수 있어, 칸을 14x14로 나누고
+/// 칸 한가운데가 들어가는 덩어리로 정한 뒤 줄마다 이어진 칸을 한 네모로 묶는다(덩어리 사이 틈은 아무 기록도 아님).
+/// 그림과 어긋나는 곳은 덩어리 가장자리 반 칸(작은 위젯에서 5pt 안팎)뿐이다. 읽어 주기는 종류마다 가장 큰 네모 하나만
+enum BlobHitMap {
+    struct Cell { let kind: Int; let rect: CGRect; let spoken: Bool }
+    static let cells: [Cell] = {
+        let n = 14, unit = CGRect(x: 0, y: 0, width: 1, height: 1)
+        let paths = [Blobs.poop.shape.path(in: unit), Blobs.sniff.shape.path(in: unit), Blobs.pee.shape.path(in: unit)]   // wkinds 순서(똥, 킁킁, 꾹)
+        var runs: [(Int, CGRect)] = []
+        for r in 0..<n {
+            var c = 0
+            while c < n {
+                let pt = { (col: Int) in CGPoint(x: (CGFloat(col) + 0.5) / CGFloat(n), y: (CGFloat(r) + 0.5) / CGFloat(n)) }
+                guard let k = paths.firstIndex(where: { $0.contains(pt(c)) }) else { c += 1; continue }
+                var e = c + 1
+                while e < n, paths.firstIndex(where: { $0.contains(pt(e)) }) == k { e += 1 }
+                runs.append((k, CGRect(x: CGFloat(c) / CGFloat(n), y: CGFloat(r) / CGFloat(n), width: CGFloat(e - c) / CGFloat(n), height: 1 / CGFloat(n))))
+                c = e
+            }
+        }
+        var big: [Int: Int] = [:]
+        for (i, x) in runs.enumerated() where big[x.0] == nil || x.1.width > runs[big[x.0]!].1.width { big[x.0] = i }
+        return runs.enumerated().map { Cell(kind: $0.element.0, rect: $0.element.1, spoken: big[$0.element.0] == $0.offset) }
+    }()
+}
+
 /// 누르는 자리(0~1 네모). 그 칸의 기록 단추
 @available(iOS 17.0, *)
 private struct BlobHit: View {
@@ -491,6 +524,7 @@ private struct BlobHit: View {
     let w: WalkSnap
     let rect: CGRect
     let size: CGSize
+    let spoken: Bool
     var body: some View {
         Button(intent: RecordTapIntent(kind: kind.key, walkStart: w.walkStartMs, fromWidget: true)) {
             Color.clear.contentShape(Rectangle())
@@ -499,6 +533,7 @@ private struct BlobHit: View {
         .frame(width: rect.width * size.width, height: rect.height * size.height)
         .position(x: rect.midX * size.width, y: rect.midY * size.height)
         .accessibilityLabel("\(kind.name) 기록, 이번 산책 \(w.count(kind.key))번")
+        .accessibilityHidden(!spoken)
     }
 }
 

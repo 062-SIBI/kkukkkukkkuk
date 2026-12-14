@@ -3034,11 +3034,11 @@ function writeRecord(n,keep,soft){
   var rv=Math.max(RV,rvRead())+1, waiting=copyRV===null;
   var meta=waiting?{iosPending:n.iosPending||runAt,iosRV:batch?0:n.iosRV}:
     {iosRV:rv,iosCut:replacedAt,iosBase:copyRV,iosRun:runAt,iosPending:undefined};
-  var raw=JSON.stringify(Object.assign({},n,meta));
-  try{localStorage.setItem(KEY,raw);}catch(e){
-    if(!soft&&e.name==="QuotaExceededError")try{glDrop();localStorage.setItem(KEY,raw);}catch(full){}
+  var raw=JSON.stringify(Object.assign({},n,meta)), webOK=true;
+  try{localStorage.setItem(KEY,raw);}catch(e){ webOK=false;
+    if(!soft&&e.name==="QuotaExceededError")try{glDrop();localStorage.setItem(KEY,raw);webOK=true;}catch(full){}
   } // 웹 칸에 못 쓴 경우에도 사본 쓰기는 시도한다
-  if(waiting){redrawn=true;saved=Promise.resolve(false);if(!checking)checkCopy();return;}
+  if(waiting){redrawn=true;saved=Promise.resolve(false);if(!checking)checkCopy();if(!webOK)throw Error("web");return;}   // 12/14: 사본을 기다리는 중에 웹 칸에도 못 쓰면 저장 실패(어디에도 남지 않았다)
   if(!keep)RV=rv;
   try{localStorage.setItem(RVK,String(rv));}catch(e){}
   mirror(raw,rv);
@@ -3085,13 +3085,16 @@ async function restore(n){
             if(added.length){copy.walks=added.concat(copy.walks);redrawn=true;}
             if(!copy.live&&fresh(n.live)){copy.live=n.live;redrawn=true;}
             // 12/14: 사본을 못 읽는 동안 이 폰에서 이어 간 산책(localResume)은 사본의 같은 산책과 합친다(그 사이 누른 기록을 잃지 않게).
-            // 둘 다 걷는 중이면 걷는 산책으로, 이 폰에서 끝냈으면 끝낸 산책으로, 사본 쪽에서 이미 끝났으면 그 끝난 산책에 넣는다
-            if(localLive){
-              var same=function(x){return x&&x.start===localLive;};
+            // 둘 다 걷는 중이면 걷는 산책으로, 이 폰에서 끝냈으면 끝낸 산책으로, 사본 쪽에서 이미 끝났으면 그 끝난 산책에 넣는다.
+            // 이어 가기 표(iosLocal)는 웹 기록에 남으므로 사본을 읽기 전에 앱이 꺼져도 다음에 켤 때 합친다
+            var mk=n.iosLocal;
+            if(mk&&mk.start){
+              var same=function(x){return x&&x.start===mk.start;};
               var lw=same(n.live)?n.live:n.walks.filter(same)[0], cl=same(copy.live)?copy.live:null, ci=copy.walks.findIndex(same);
-              if(lw&&cl&&lw===n.live){copy.live=liveMerge(cl,lw);redrawn=true;}
-              else if(lw&&cl){copy.live=null;copy.walks.unshift(liveMerge(lw,cl,lw));redrawn=true;}
-              else if(lw&&ci>=0){copy.walks[ci]=liveMerge(copy.walks[ci],lw);redrawn=true;}
+              copy.spots=copy.spots||[];
+              if(lw&&cl&&lw===n.live){copy.live=liveMerge(cl,lw,mk,lw,copy.spots);redrawn=true;}
+              else if(lw&&cl){copy.live=null;copy.walks.unshift(liveMerge(cl,lw,mk,lw,copy.spots));redrawn=true;}
+              else if(lw&&ci>=0){copy.walks[ci]=liveMerge(copy.walks[ci],lw,mk,copy.walks[ci],copy.spots);redrawn=true;}
             }
           }
           n=copy;
@@ -3124,14 +3127,17 @@ RV=rvRead();
 var S=IOS?webRecord():load(), checking, firstPaint=IOS&&!!S, redrawn=false;
 function checkCopy(){
   clearTimeout(retryRead);
+  if(IOS&&copyRV===null){ if(!copyWait)copyWait=Date.now(); if(!waitT)waitT=setTimeout(function(){waitT=0;localResume();},5100); }   // 사본 읽기가 답 없이 멈춰도 5초 뒤 이어 간다
   checking=restore(S).then(function(n){
     checking=null;
     if(RV_DEAD)return;
     if(copyRV===null){localResume();return;}
+    clearTimeout(waitT);waitT=0;
+    var ll=S.iosLocal&&S.iosLocal.start||0;
     if(n!==S){
-      if(W&&localLive&&n.live&&n.live.start===W.start&&W!==n.live){Object.assign(W,n.live);n.live=W;}   // 합친 같은 산책: 화면의 산책을 그대로 둔다
+      if(W&&ll&&n.live&&n.live.start===W.start&&W!==n.live){Object.assign(W,n.live);n.live=W;}   // 합친 같은 산책: 화면의 산책을 그대로 둔다
       else if(W&&W!==n.live){
-        var endedHere=localLive&&W.start===localLive&&!n.live&&n.walks.some(function(x){return x&&x.start===localLive;});
+        var endedHere=ll&&W.start===ll&&!n.live&&n.walks.some(function(x){return x&&x.start===ll;});
         dropWalk(true);tab("home");
         if(endedHere)toast("이 산책은 이미 끝나 있었어요. 누른 기록은 그 산책에 넣었어요",4000);
       }
@@ -3139,34 +3145,63 @@ function checkCopy(){
       if(S.user&&S.dog){if(!$("main").classList.contains("on"))enterMain();else{$("hdr").textContent=S.dog.name;renderLog();renderHome();}}
       else {["main","tabs"].forEach(function(k){$(k).classList.remove("on");});$("onb").classList.add("on");}
     }
-    localLive=0;
+    if(S.iosLocal){delete S.iosLocal;redrawn=true;}   // 합쳤거나(사본 쪽 기록) 웹 기록을 그대로 쓴다: 이어 가기 표는 지운다
     if(redrawn){redrawn=false;save();}
     if(!WG.launching&&S.user&&S.dog)widgetLaunch();
   });
 }
 /* 12/14(남은 결함 2): 사본을 5초 넘게 못 읽으면 이 폰에 남은 웹 기록으로 하던 산책을 이어 간다(말없이 멈추지 않게).
    사본은 뒤에서 1.2초마다 다시 읽고, 읽히면 restore가 같은 산책을 합친다(liveMerge). 그동안 위젯과 워치 갱신, 카드 눌림 받기는 사본을 읽은 뒤로 미룬다 */
-var copyWait=0, localLive=0;
+var copyWait=0, waitT=0;
 function localResume(){
+  if(copyRV!==null)return;
   if(!copyWait)copyWait=Date.now();
   if(W||!S||!S.user||!S.dog||!S.live||!S.live.start||Date.now()-copyWait<5000)return;
   var lv=S.live; if(Date.now()-Math.max(lv.start,lv.resumedAt||0)>5*3600e3)return;   // 5시간 넘은 산책은 사본을 읽은 뒤 정리한다
-  localLive=lv.start; begin(lv); toast("하던 산책을 이어서 기록해요",3000);
+  // 이어 가기 표: 이 순간의 길 점 수, 거리, 누른 기록. 사본과 합칠 때 이 뒤에 생긴 것만 사본 쪽에 붙이고, 이 폰에서 지운 기록은 되살리지 않는다.
+  // 앱이 꺼졌다 켜져 다시 이어 가도 처음 표를 그대로 둔다(사본과 갈라진 자리는 처음 이어 간 때)
+  if(!(S.iosLocal&&S.iosLocal.start===lv.start)){
+    var keys=function(a){return (a||[]).map(tapKey);};
+    S.iosLocal={start:lv.start,n:(lv.pts||[]).length,d:lv.dist||0,s:lv.sniff||0,g:lv.gaps||0,
+      seen:{poops:keys(lv.poops),kkuks:keys(lv.kkuks),sniffs:keys(lv.sniffs)}};
+  }
+  begin(lv); save(); toast("하던 산책을 이어서 기록해요",3000);
 }
-/* 같은 산책 둘을 합친다. 바탕(b)의 나머지 칸(끝낸 시각 등)은 그대로 두고, 누른 기록은 둘 다 남기며(같은 시각은 하나),
-   길과 거리는 점이 더 많은 쪽을 쓴다. 같은 시각의 기록은 이 폰 쪽(loc, 없으면 o)을 남긴다(이 폰에서 고친 굳기 등) */
-function liveMerge(b,o,loc){
-  var m=Object.assign({},b);
-  if((o.pts||[]).length>(b.pts||[]).length){m.pts=o.pts;m.dist=o.dist;}
+function tapKey(x){return x&&(x.wid?"w"+x.wid:"t"+x.t);}
+/* 같은 산책의 사본 쪽(c)과 이 폰에서 이어 간 쪽(l)을 합친다. mk: 이어 가기 표, base: 나머지 칸(끝낸 시각, 한 줄 등)의 바탕, spots: 합친 기록의 꾹자리.
+   - 누른 기록: 이 폰 쪽 전부와, 사본 쪽에만 있는 것(이어 가기 전 이 폰에 없던 것). 이어 가기 전에 있었는데 이 폰에서 지운 것은 되살리지 않는다.
+   - 길: 점에 시각이 없으므로 이어 가기 전 길 가운데 긴 쪽 뒤에 이어 간 뒤 새로 걸은 점만 붙인다. 거리, 킁킁 시간, 끊긴 수도 같은 셈
+   - 이어 간 동안 새로 누른 꾹은 사본 쪽 꾹자리에 다시 더한다(이 폰의 꾹자리는 사본으로 바뀌므로) */
+function liveMerge(c,l,mk,base,spots){
+  var m=Object.assign({},base), n0=mk.n||0, lp=l.pts||[], cp=c.pts||[], add=lp.slice(n0);
+  var lead=cp.length>n0?cp:lp.slice(0,n0), cut=lead===cp&&cp.length>0&&add.length>0;
+  m.pts=lead.concat(cut?[[add[0][0],add[0][1],1]].concat(add.slice(1)):add);   // 사본 쪽 길에서 끊고 잇는다(곧은 줄로 잇지 않게)
+  var more=function(k,k0){return Math.max(l[k]||0,(c[k]||0)+Math.max(0,(l[k]||0)-(mk[k0]||0)));};
+  m.dist=more("dist","d"); m.sniff=more("sniff","s"); m.gaps=more("gaps","g")+(cut?1:0);
   ["poops","kkuks","sniffs"].forEach(function(k){
-    var seen={},out=[];
-    var a=(loc===b?b:o)[k]||[], z=(loc===b?o:b)[k]||[];
-    a.concat(z).forEach(function(x){ var t=x&&x.t; if(t==null||seen[t])return; seen[t]=1; out.push(x); });
-    out.sort(function(a,c){return a.t-c.t;}); m[k]=out;
+    var had={},mine={},out=[];
+    ((mk.seen||{})[k]||[]).forEach(function(x){had[x]=1;});
+    (l[k]||[]).forEach(function(x){var q=tapKey(x);if(!x||mine[q])return;mine[q]=1;out.push(x);});
+    (c[k]||[]).forEach(function(x){var q=tapKey(x);if(!x||mine[q]||had[q])return;mine[q]=1;out.push(x);});
+    out.sort(function(a,b){return a.t-b.t;}); m[k]=out;
   });
-  m.taps=Math.max(b.taps||0,o.taps||0);
-  m.sniff=Math.max(b.sniff||0,o.sniff||0);
+  var ids={},wg=[];
+  (c.wgIds||[]).concat(l.wgIds||[]).forEach(function(x){if(!ids[x]){ids[x]=1;wg.push(x);}});
+  if(wg.length)m.wgIds=wg;   // 카드 눌림 아이디도 합친다(같은 눌림이 큐에서 다시 와도 두 번 넣지 않게)
+  m.taps=Math.max(c.taps||0,l.taps||0);
+  if(c.newSpot||l.newSpot)m.newSpot=true;
+  var had={};((mk.seen||{}).kkuks||[]).forEach(function(x){had[x]=1;});
+  var ck={};(c.kkuks||[]).forEach(function(x){ck[tapKey(x)]=1;});
+  (l.kkuks||[]).forEach(function(k){ if(!k||had[tapKey(k)]||ck[tapKey(k)]||k.lat==null||k.lng==null)return;
+    if(spotApply(spots,k))m.newSpot=true; });
   return m;
+}
+/* 꾹 하나를 꾹자리 목록에 더한다(recordPee와 같은 셈: 8m 안이면 그 자리, 아니면 새 자리). 새 자리면 true */
+function spotApply(spots,k){
+  var p={lat:k.lat,lng:k.lng};
+  for(var i=0;i<spots.length;i++)if(dist(spots[i],p)<=8){var f=spots[i];f.n++;f.last=Math.max(f.last||0,k.t);
+    f.lat=(f.lat*(f.n-1)+p.lat)/f.n;f.lng=(f.lng*(f.n-1)+p.lng)/f.n;return false;}
+  spots.push({lat:p.lat,lng:p.lng,n:1,first:k.t,last:k.t});return true;
 }
 if(IOS&&S){
   replacedAt=S.iosCut||0;
@@ -3508,11 +3543,11 @@ function widgetLaunch(){
       if(WG.pendingStart&&!r.action)r=WG.pendingStart;
       WG.pendingStart=null;
     }
-    if(r&&r.action==="native"&&r.start){ nativeTake(r); return; }
-    if(r&&r.action==="start"&&!W&&S.user&&S.dog)startWalk(null,IOS&&r.needAlways);
-    // 12/14: iOS 16 위젯의 끝내기는 바로 끝내지 않고 앱의 '산책을 끝낼까요?'를 띄운다(그 산책일 때만)
+    if(r&&r.action==="native"&&r.start)nativeTake(r);
+    else if(r&&r.action==="start"&&!W&&S.user&&S.dog)startWalk(null,IOS&&r.needAlways);
+    // 12/14: iOS 16 위젯의 끝내기는 바로 끝내지 않고 앱의 '산책을 끝낼까요?'를 띄운다(그 산책일 때만. 워치나 위젯이 시작해 방금 넘겨받은 산책도)
     var ae=WG.pendingEnd||0; WG.pendingEnd=0;
-    if(ae&&W&&Math.abs(W.start-ae)<1000)endAsk(true);
+    if(ae&&W&&Math.round(W.start)===Math.round(ae))endAsk(true);
   }).catch(function(){if(!IOS)WG.on=false;else if(!RV_DEAD)WG.retry=setTimeout(widgetLaunch,1200);}).finally(function(){
     if(IOS){WG.launching=false;if(WG.again){WG.again=false;widgetLaunch();}}
   });
