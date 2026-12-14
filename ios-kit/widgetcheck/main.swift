@@ -78,6 +78,7 @@ func renderAll() {
         go("small_stale_\(s)", HomeTile(170, 170, dark: dark) { WalkingSmall(w: stale) })
         go("small_walking_mini_\(s)", HomeTile(158, 158, dark: dark) { WalkingSmall(w: walking) })
         go("small_busy_\(s)", HomeTile(170, 170, dark: dark) { WalkingSmall(w: busy) })
+        go("small_busy_mini_\(s)", HomeTile(158, 158, dark: dark) { WalkingSmall(w: busy) })
         go("large_walking_\(s)", HomeTile(364, 382, dark: dark) { WalkingMedium(w: walking, tip: tip) })
         go("large_start_\(s)", HomeTile(364, 382, dark: dark) { StartMedium(tip: tip) })
         go("large_ended_\(s)", HomeTile(364, 382, dark: dark) { EndedMedium(w: ended, tip: tip) })
