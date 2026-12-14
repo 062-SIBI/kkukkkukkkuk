@@ -3060,7 +3060,7 @@ function webRecord(noCopy){
 function emptyRecord(){return {ver:3,user:null,dog:null,walks:[],spots:[],routes:[],live:null};}
 // 웹 칸이 정상이면 바로 그린다. 뒤늦은 사본으로 그 사이의 입력을 덮지 않는다.
 async function restore(n){
-  copyMerged=false;
+  copyMerged=false;copyFresh=false;
   for(;;){
     var b=null;
     try{b=await Promise.race([store.readStore(),new Promise(function(ok,no){setTimeout(function(){no(Error("slow"));},8000);})]);}catch(e){}   // 12/14 아스트라 2차: 답 없이 멈춘 읽기는 8초 뒤 버리고 다시 읽는다
@@ -3098,8 +3098,10 @@ async function restore(n){
             var added=n.walks.filter(fresh);
             if(added.length){copy.walks=added.concat(copy.walks);redrawn=true;}
             if(!copy.live&&fresh(n.live)){copy.live=n.live;added.push(n.live);redrawn=true;}
-            // 새로 더한 산책의 꾹은 사본 쪽 꾹자리에 다시 더한다(이 폰의 꾹자리는 사본으로 바뀌므로)
-            added.forEach(function(w){ (w.kkuks||[]).forEach(function(k){ if(k&&k.lat!=null&&k.lng!=null&&spotApply(copy.spots,k))w.newSpot=true; }); });
+            // 새로 더한 산책의 꾹은 사본 쪽 꾹자리에 다시 더한다(이 폰의 꾹자리는 사본으로 바뀌므로). 누른 순서대로(먼저 누른 꾹이 자리를 만든다)
+            added.slice().sort(function(a,b){return a.start-b.start;}).forEach(function(w){
+              (w.kkuks||[]).slice().sort(function(a,b){return (a&&a.t||0)-(b&&b.t||0);}).forEach(function(k){ if(k&&k.lat!=null&&k.lng!=null&&spotApply(copy.spots,k))w.newSpot=true; }); });
+            copyFresh=added.length>0;
             if(added.length||copyMerged){
               redrawn=true;
               copy.walks.sort(function(a,b){return (b&&b.start||0)-(a&&a.start||0);});
@@ -3147,7 +3149,7 @@ function checkCopy(){
     var ll=S.iosLocal&&S.iosLocal.start||0;
     if(n!==S){
       var mg=copyMerged&&ll;   // 이 폰에서 이어 간 산책을 사본과 합쳤다(기록 바꾸기 뒤라 합치지 않은 경우는 아니다)
-      if(mg){undoHide();wUndoHide();}   // 되돌리기는 합치기 전 기록과 꾹자리를 가리킨다. 합친 뒤에는 기록 화면에서 다시 지운다
+      if(mg||copyFresh){undoHide();wUndoHide();}   // 되돌리기는 합치기 전 기록과 꾹자리를 가리킨다. 합친 뒤에는 기록 화면에서 다시 지운다
       if(W&&mg&&n.live&&n.live.start===W.start&&W!==n.live){Object.assign(W,n.live);n.live=W;}   // 합친 같은 산책: 화면의 산책을 그대로 둔다
       else if(W&&W!==n.live){
         var endedHere=mg&&W.start===ll&&!n.live&&n.walks.some(function(x){return x&&x.start===ll;});
@@ -3166,7 +3168,10 @@ function checkCopy(){
 }
 /* 12/14(남은 결함 2): 사본을 5초 넘게 못 읽으면 이 폰에 남은 웹 기록으로 하던 산책을 이어 간다(말없이 멈추지 않게).
    사본은 뒤에서 1.2초마다 다시 읽고, 읽히면 restore가 같은 산책을 합친다(liveMerge). 그동안 위젯과 워치 갱신, 카드 눌림 받기는 사본을 읽은 뒤로 미룬다 */
-var copyWait=0, waitT=0, copyMerged=false;
+var copyWait=0, waitT=0, copyMerged=false, copyFresh=false;
+/* 12/14 아스트라 4차: 이어 간 산책을 사본과 합치기 전에는 새 산책을 3분까지 기다린다. 그동안 위젯과 워치는 이어 간 산책을 가리키므로
+   폰에서 다른 산책을 시작하면 위젯과 워치에서 누른 기록이 엉뚱한 산책으로 간다. 3분이 지나도 사본을 못 읽으면 막지 않는다(영영 못 걷지 않게) */
+function localHold(){return IOS&&!!S.iosLocal&&copyRV===null&&Date.now()-(copyWait||Date.now())<180000;}
 function localResume(){
   if(copyRV!==null)return;
   if(!copyWait)copyWait=Date.now();
@@ -5850,9 +5855,9 @@ function begin(w){
 }
 function startWalk(routeId,ask){
   if(W)return;
-  if(IOS&&S.live){toast("기록을 확인하고 있어요. 잠시 뒤 다시 눌러 주세요");return;}   // 12/14: 하던 산책을 아직 불러오는 중(말없이 막지 않는다)
+  if(IOS&&(S.live||localHold())){toast("기록을 확인하고 있어요. 잠시 뒤 다시 눌러 주세요");return;}   // 12/14: 하던 산책을 아직 불러오는 중(말없이 막지 않는다). 이어 간 산책을 사본과 합치기 전에도 기다린다(localHold)
   notifAsk(function(){                                // 앱 첫 산책만: 알림 권한(“산책 기록 중” 알림용)
-    if(W||IOS&&(RV_DEAD||S.live||!S.user||!S.dog))return;
+    if(W||IOS&&(RV_DEAD||S.live||localHold()||!S.user||!S.dog))return;
     if(WG.xlw&&liveHas(WG.xlw)){ var xl=WG.xlw; WG.xlw=null; liveExpire(xl); }   // 0.5.2: 정리를 기다리던 지난 산책(기록 있음)은 새 산책이 덮기 전에 저장한다. 기록 없는 것은 카드 눌림을 기다린다
     S.resume=null;delete S.locDefer;
     begin({start:Date.now(),dist:0,sniff:0,pts:[],poops:[],kkuks:[],sniffs:[],newSpot:false,taps:1,
