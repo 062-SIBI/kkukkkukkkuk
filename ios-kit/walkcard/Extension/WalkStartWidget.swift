@@ -457,7 +457,7 @@ private struct WalkingSmall: View {
                 }
                 .foregroundColor(ink)
                 .frame(width: max(40, sz.width - 2 * e - 26), height: WalkingSmall.head)   // 끝내기 단추 앞까지
-                .offset(x: e)
+                .padding(.leading, e)
                 .allowsHitTesting(false)
                 .accessibilityElement(children: .combine)
                 ZStack(alignment: .topLeading) {
@@ -477,7 +477,7 @@ private struct WalkingSmall: View {
                     }
                 }
                 .frame(width: a.width, height: a.height)
-                .offset(x: a.minX, y: a.minY)
+                .position(x: a.midX, y: a.midY)   // 자리를 옮기는 대신 놓는 자리로(누르는 자리도 그림과 같이 놓이게)
                 StopTap(w: w, size: 22, hit: 28)
                     .position(x: sz.width - e - 11, y: WalkingSmall.head / 2)
             }
