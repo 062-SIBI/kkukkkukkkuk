@@ -443,9 +443,10 @@ private struct WalkingSmall: View {
                         .frame(width: 40, alignment: .leading)
                     Text(kmText(w.km))
                         .font(.system(size: 11, weight: .semibold).monospacedDigit())
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .foregroundColor(glyph)
+                .frame(width: max(40, sz.width * 0.925 - 32), alignment: .leading)   // 오른쪽 위 끝내기 단추 앞에서 줄인다(작은 폰에서 거리 글자를 가리지 않게)
                 .padding(.leading, sz.width * 0.075)
                 .padding(.top, sz.height * 0.06)
                 .allowsHitTesting(false)
@@ -498,20 +499,27 @@ private struct BlobFace: View {
 
 /// 누르는 자리 지도(12/14 아스트라 검토): 위젯은 모양대로 누름을 가르지 않을 수 있어, 칸을 14x14로 나누고
 /// 칸 한가운데가 들어가는 덩어리로 정한 뒤 줄마다 이어진 칸을 한 네모로 묶는다(덩어리 사이 틈은 아무 기록도 아님).
-/// 그림과 어긋나는 곳은 덩어리 가장자리 반 칸(작은 위젯에서 5pt 안팎)뿐이다. 읽어 주기는 종류마다 가장 큰 네모 하나만
+/// 그림과 어긋나는 곳은 덩어리 가장자리 반 칸(작은 위젯에서 5pt 안팎)뿐이다. 읽어 주기는 종류마다 가장 큰 네모 하나만.
+/// 오른쪽 위 끝내기 단추 자리(stopZone)와 겹치는 칸은 비운다(아스트라 2차: 킁킁을 누르려다 산책이 끝나지 않게)
 enum BlobHitMap {
     struct Cell { let kind: Int; let rect: CGRect; let spoken: Bool }
+    /// 끝내기 누르는 자리(32pt)를 가장 작은 작은 위젯(내용 약 138pt)에 맞춰 0~1로 넉넉히 잡은 것
+    static let stopZone = CGRect(x: 0.76, y: 0, width: 0.24, height: 0.24)
     static let cells: [Cell] = {
         let n = 14, unit = CGRect(x: 0, y: 0, width: 1, height: 1)
         let paths = [Blobs.poop.shape.path(in: unit), Blobs.sniff.shape.path(in: unit), Blobs.pee.shape.path(in: unit)]   // wkinds 순서(똥, 킁킁, 꾹)
         var runs: [(Int, CGRect)] = []
         for r in 0..<n {
             var c = 0
+            let kind = { (col: Int) -> Int? in
+                let box = CGRect(x: CGFloat(col) / CGFloat(n), y: CGFloat(r) / CGFloat(n), width: 1 / CGFloat(n), height: 1 / CGFloat(n))
+                if box.intersects(stopZone) { return nil }
+                return paths.firstIndex(where: { $0.contains(CGPoint(x: box.midX, y: box.midY)) })
+            }
             while c < n {
-                let pt = { (col: Int) in CGPoint(x: (CGFloat(col) + 0.5) / CGFloat(n), y: (CGFloat(r) + 0.5) / CGFloat(n)) }
-                guard let k = paths.firstIndex(where: { $0.contains(pt(c)) }) else { c += 1; continue }
+                guard let k = kind(c) else { c += 1; continue }
                 var e = c + 1
-                while e < n, paths.firstIndex(where: { $0.contains(pt(e)) }) == k { e += 1 }
+                while e < n, kind(e) == k { e += 1 }
                 runs.append((k, CGRect(x: CGFloat(c) / CGFloat(n), y: CGFloat(r) / CGFloat(n), width: CGFloat(e - c) / CGFloat(n), height: 1 / CGFloat(n))))
                 c = e
             }
