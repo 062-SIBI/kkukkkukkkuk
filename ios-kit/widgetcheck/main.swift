@@ -60,6 +60,8 @@ func renderAll() {
                             ended: false, endedAt: nil, stale: false, at: now, look: nil)
     let stale = WalkSnap(start: now.addingTimeInterval(-3754), km: 2.4, ring: 0.9, pee: 6, poop: 1, sniff: 3,
                          ended: false, endedAt: nil, stale: true, at: now.addingTimeInterval(-1900), look: nil)
+    let busy = WalkSnap(start: now.addingTimeInterval(-4123), km: 3.4, ring: 1, pee: 12, poop: 3, sniff: 10,
+                        ended: false, endedAt: nil, stale: false, at: now, look: nil)
     let tip = WidgetTips.pick(now)
     var ok = 0, all = 0
     func go<V: View>(_ n: String, _ v: V) { all += 1; if save(n, v, to: dir) { ok += 1 } }
@@ -75,6 +77,7 @@ func renderAll() {
         go("small_ended_\(s)", HomeTile(170, 170, dark: dark) { EndedSmall(w: ended) })
         go("small_stale_\(s)", HomeTile(170, 170, dark: dark) { WalkingSmall(w: stale) })
         go("small_walking_mini_\(s)", HomeTile(158, 158, dark: dark) { WalkingSmall(w: walking) })
+        go("small_busy_\(s)", HomeTile(170, 170, dark: dark) { WalkingSmall(w: busy) })
         go("large_walking_\(s)", HomeTile(364, 382, dark: dark) { WalkingMedium(w: walking, tip: tip) })
         go("large_start_\(s)", HomeTile(364, 382, dark: dark) { StartMedium(tip: tip) })
         go("large_ended_\(s)", HomeTile(364, 382, dark: dark) { EndedMedium(w: ended, tip: tip) })
@@ -84,12 +87,19 @@ func renderAll() {
         ZStack {
             WalkingSmall(w: walking)
             GeometryReader { g in
-                ForEach(0..<BlobHitMap.cells.count, id: \.self) { i in
-                    let c = BlobHitMap.cells[i]
-                    Rectangle().stroke([Color.red, Color.green, Color.purple][c.kind], lineWidth: c.spoken ? 2 : 0.7)
-                        .frame(width: c.rect.width * g.size.width, height: c.rect.height * g.size.height)
-                        .position(x: c.rect.midX * g.size.width, y: c.rect.midY * g.size.height)
+                let a = WalkingSmall.blobArea(g.size)
+                ZStack(alignment: .topLeading) {
+                    ForEach(0..<BlobHitMap.cells.count, id: \.self) { i in
+                        let c = BlobHitMap.cells[i]
+                        Rectangle().stroke([Color.red, Color.green, Color.purple][c.kind], lineWidth: c.spoken ? 2 : 0.7)
+                            .frame(width: c.rect.width * a.width, height: c.rect.height * a.height)
+                            .position(x: c.rect.midX * a.width, y: c.rect.midY * a.height)
+                    }
                 }
+                .frame(width: a.width, height: a.height)
+                .offset(x: a.minX, y: a.minY)
+                Rectangle().stroke(Color.orange, lineWidth: 1.5).frame(width: 28, height: 28)
+                    .position(x: g.size.width - 11, y: WalkingSmall.head / 2)
             }
         }
     })
