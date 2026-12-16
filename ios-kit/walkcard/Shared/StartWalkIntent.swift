@@ -15,6 +15,10 @@ struct WalkDisplay: Codable {
     var at = Date()
     var background = false
     var resumedAt: Double?
+    /// 06 12/16: 앱 화면이 이어 받기 전의 산책이라 아이폰이 링을 셈했다(RingBasis). 기록이 늘 때 같은 식으로 다시 셈한다
+    var nativeRing: Bool?
+    /// 그때 아이폰이 센 멈춘 시간(ms, 링의 킁킁 몫)
+    var still: Double?
     var walking: Bool { ws > 0 && end == nil }
     var lifetime: TimeInterval { background ? 1800 : 5 * 3600 }
     static var appFile: URL? // 앱에서만 설정한다. 위젯은 그룹이 없으면 카드로 돌아간다.

@@ -81,14 +81,36 @@ final class WatchLink: NSObject, WCSessionDelegate {
                             end: e?.endedAt, look: u.look ?? (old?.ws == ws ? old?.look : nil))
         d.background = await MainActor.run { NativeWalk.shared.always }
         d.resumedAt = u.resumedAt
+        // 06 12/16: 앱 화면이 이어 받기 전의 산책(워치나 위젯에서 시작)은 아이폰이 링을 셈한다(RingBasis). 워치, 위젯, 카드에 같은 값
+        var card = u
+        if u.walking, e == nil, u.ring < 0 {
+            if let o = old, CardMath.sameWalk(o.ws, ws), o.end == nil, o.nativeRing != true, o.ring >= 0 {
+                // 앱 화면이 이미 이어 받아 링을 보냈다(아이폰 기록을 막 넘기는 사이, 넘긴 직후 늦게 온 아이폰 갱신): 앱 값을 그대로 둔다(아스트라 12/16)
+                d.ring = o.ring
+                card = u.with(ring: o.ring)
+            } else if let still = await MainActor.run(body: { NativeWalk.shared.stillFor(ws) }) {
+                d.nativeRing = true
+                d.still = still
+                if let r = Self.ring(d) {
+                    d.ring = r
+                    card = u.with(ring: r)
+                }
+            }
+        }
         show(d)
         if old?.ws != ws || old?.end != d.end { NativeStart.reloadWidget() }
-        if #available(iOS 16.2, *) { await WalkCardController.shared.apply(u, lifetime: d.lifetime) }
+        if #available(iOS 16.2, *) { await WalkCardController.shared.apply(card, lifetime: d.lifetime) }
+    }
+
+    /// 아이폰이 셈하는 링(앱 화면이 이어 받기 전). 남겨 둔 기준이 없으면 nil(점선 그대로)
+    private static func ring(_ d: WalkDisplay) -> Double? {
+        RingBasis.current()?.ring(ws: d.ws, meters: d.km * 1000, stillMs: d.still ?? 0, pee: d.counts.pee, poop: d.counts.poop)
     }
 
     func bump(_ ws: Double, _ kind: String, _ by: Int) {
         guard memo.ready, var d = WalkDisplay.read(), d.walking, CardMath.sameWalk(d.ws, ws) else { return }
         d.counts[kind] = max(0, d.counts[kind] + by)
+        if d.nativeRing == true, let r = Self.ring(d) { d.ring = r }   // 06 12/16: 기록이 늘거나 줄면 링도 다시 셈한다
         show(d)
     }
 
@@ -242,6 +264,14 @@ final class WatchLink: NSObject, WCSessionDelegate {
 
     func sessionDidDeactivate(_ session: WCSession) {
         session.activate()   // 워치를 바꿔 끼운 때 새 워치와 다시 잇는다(애플 안내)
+    }
+}
+
+private extension WalkCardUpdate {
+    /// 링만 바꾼 같은 갱신(아이폰이 셈한 링을 산책 카드에도 보이게)
+    func with(ring r: Double) -> WalkCardUpdate {
+        WalkCardUpdate(walking: walking, startedAt: startedAt, km: km, pee: pee, poop: poop, sniff: sniff, ring: r,
+                       look: look, taken: taken, end: end, resumedAt: resumedAt)
     }
 }
 

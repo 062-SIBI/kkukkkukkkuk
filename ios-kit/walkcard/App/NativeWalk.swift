@@ -18,6 +18,11 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
     /// [ms, 위도, 경도, 정확도m, 속도m/s(-1이면 모름)]
     private var pts: [[Double]] = []
     private var meters: Double = 0
+    /// 06 12/16: 멈춘 시간(ms). 앱 화면 없이 걷는 동안 링의 킁킁 몫을 셈한다(RingBasis)
+    private var stillMs: Double = 0
+    /// 마지막으로 받아들인 점의 시각(ms)
+    private var lastFix: Double = 0
+    private var stillAnc: CLLocation?   // 멈춘 시간을 세는 기준점(웹 W.anc처럼 5m 벗어나면 옮김)
     private var last: CLLocation?
     private var savedAt = Date.distantPast
     private var syncedAt = Date.distantPast
@@ -125,6 +130,9 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
         start = (Date().timeIntervalSince1970 * 1000).rounded()
         pts = []
         meters = 0
+        stillMs = 0
+        lastFix = 0
+        stillAnc = nil
         last = nil
         guard save() else { start = 0; return false }
         if always { runGPS() }  // 사용 중 허용이면 워치에서 시간과 횟수를 먼저 남기고, 앱이 보일 때부터 위치를 받는다
@@ -147,6 +155,12 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
         return ["start": start, "pts": pts]
     }
 
+    /// 이 산책을 아이폰이 기록하는 중이면 멈춘 시간(ms). 앱 화면이 이어 받았거나 다른 산책이면 nil(메인 스레드)
+    func stillFor(_ ws: Double) -> Double? {
+        guard start > 0, CardMath.sameWalk(ws, start) else { return nil }
+        return stillMs
+    }
+
     /// 웹이 이어 받았거나 버렸다. 시작 시각이 다르면 아무것도 하지 않는다
     func finish(_ ws: Double) {
         guard start > 0, CardMath.sameWalk(ws, start) else { return }
@@ -156,6 +170,9 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
         start = 0
         pts = []
         meters = 0
+        stillMs = 0
+        lastFix = 0
+        stillAnc = nil
         last = nil
         if let f = file { try? FileManager.default.removeItem(at: f) }
         NativeStart.reloadWidget()
@@ -184,11 +201,28 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
                             l.horizontalAccuracy.rounded(), l.speed >= 0 ? (l.speed * 10).rounded() / 10 : -1])
             }
             // 카드에 보일 거리만 대강 센다(웹이 이어 받을 때 자기 계산으로 다시 센다)
-            if l.horizontalAccuracy > 0 && l.horizontalAccuracy <= 60 {
+            // 순서가 뒤바뀐 점(앞서 받은 점보다 이른 시각)은 거리와 멈춘 시간 모두에서 보지 않는다(웹 gpsFix와 같다)
+            if l.horizontalAccuracy > 0 && l.horizontalAccuracy <= 60 && (lastFix == 0 || t >= lastFix) {
                 if let p = last {
                     let d = l.distance(from: p)
                     if d >= 3 && d < 200 { meters += d; last = l } else if d >= 200 { last = l }
                 } else { last = l }
+                // 06 12/16: 멈춘 시간도 대강 센다(웹 gpsFix의 킁킁 시간 규칙, 기준점도 웹처럼 따로 5m): 속도가 있으면 0.35m/s 미만,
+                // 없으면 기준점에서 6초 넘게 5m를 못 벗어났을 때. 점 사이는 20초까지만, 45초 넘게 끊겼으면 세지 않고 기준점을 새로 잡는다.
+                // 순서가 뒤바뀐 점은 보지 않는다. 튀는 점 거르기(웹 jumpCheck)는 하지 않는다: 웹이 이어 받으면 웹 값으로 바뀐다
+                if lastFix == 0 { lastFix = t; stillAnc = l }
+                else {
+                    var moved = false
+                    if t - lastFix > 45000 { moved = true }
+                    else {
+                        if let a = stillAnc { moved = l.distance(from: a) >= 5 } else { moved = true }
+                        let ancT = ((stillAnc?.timestamp.timeIntervalSince1970 ?? 0) * 1000).rounded()   // t처럼 ms로 반올림(웹은 반올림한 시각끼리 견준다)
+                        let still = l.speed >= 0 ? l.speed < 0.35 : (!moved && stillAnc != nil && t - ancT > 6000)
+                        if still { stillMs += min(t - lastFix, 20000) }
+                    }
+                    lastFix = t
+                    if moved { stillAnc = l }
+                }
             }
         }
         let now = Date()
@@ -221,7 +255,7 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
     @discardableResult private func save() -> Bool {
         savedAt = Date()
         guard let f = file else { return false }
-        let o: [String: Any] = ["start": start, "meters": meters, "pts": pts]
+        let o: [String: Any] = ["start": start, "meters": meters, "still": stillMs, "pts": pts]
         if let d = try? JSONSerialization.data(withJSONObject: o) {
             guard (try? d.write(to: f, options: .atomic)) != nil else { return false }
             // 걸은 길은 아이클라우드 백업에도 넣지 않는다(폰 밖으로 보내지 않음, 12/9)
@@ -244,6 +278,7 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
               let s = o["start"] as? Double, s > 0 else { return TapQueue.quarantine(f) }
         start = s
         meters = o["meters"] as? Double ?? 0
+        stillMs = o["still"] as? Double ?? 0
         pts = (o["pts"] as? [[Double]]) ?? []
         return true
     }
