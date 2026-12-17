@@ -32,6 +32,7 @@ enum CardActs {
     static let markSec: TimeInterval = 1.5
     /// 어느 쪽이든 앞 눌림의 되돌리기 여유(recent)는 끝난다
     static func bump(walkStart: Double, kind: String, by: Int, lastId: String?) async {
+        NativeStart.bump?(walkStart, kind, by)
         guard let a = live(walkStart) else { return }
         recent = nil
         var st = a.content.state
@@ -40,6 +41,8 @@ enum CardActs {
         st.pee = c.pee
         st.poop = c.poop
         st.sniff = c.sniff
+        // 06 12/16: 앱 화면이 이어 받기 전의 산책이면 아이폰이 방금 다시 셈한 링(위 NativeStart.bump)을 카드에도
+        if let d = WalkDisplay.read(), d.nativeRing == true, d.walking, CardMath.sameWalk(d.ws, walkStart) { st.ring = d.ring }
         if let id = lastId {
             st.lastKind = kind
             st.lastId = id

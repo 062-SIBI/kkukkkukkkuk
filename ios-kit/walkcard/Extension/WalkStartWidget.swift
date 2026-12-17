@@ -1,12 +1,14 @@
 // 홈 화면과 잠금 화면 위젯(0.5.3에서 시작, 12/9 시안 2-1로 바꿈: 시안_1209/위젯_시안2-1_단추꽉_1209.png).
-// 앱 그룹 없이 만든다: 위젯은 앱의 기록 파일을 읽지 못한다. 산책 중 숫자는 떠 있는 산책 카드(라이브 액티비티) 값을 읽는다.
+// 앱 그룹의 표시값을 먼저 읽고, 아직 없을 때만 산책 카드를 본다.
 // 그래서 위젯, 아일랜드, 잠금 화면 카드, 앱, 워치의 숫자가 같다(카드 값은 웹이 보낸 횟수와 카드 큐로 맞춘다, WalkCardController).
 // 모습 셋:
-//   산책 안 할 때: 링 안 서 있는 강아지와 '산책 시작'. 위젯 어디를 눌러도 시작(iOS 17부터 앱을 열지 않는 단추 StartWalkIntent).
+//   산책 안 할 때: 링 안 강아지와 '산책 시작'. 링은 오늘 꾹게이지(앱 홈 카드와 같은 값, TodayGauge)만큼 차고 강아지 자세도 그 값을 따른다.
+//     오늘 산책이 없으면 회색 빈 링과 서 있는 강아지(06 12/17). 위젯 어디를 눌러도 시작(iOS 17부터 앱을 열지 않는 단추 StartWalkIntent).
 //     위치를 '항상 허용'하지 않았으면 StartWalkIntent가 앱을 열어 시작한다.
 //   산책 중: 위 줄은 11/23 카드(걸은 시간, 거리, 숫자 없는 링 안 강아지), 아래는 칸 전체가 그 색인 단추 셋(아이콘과 횟수).
 //     한 번 누르면 한 번 기록(RecordTapIntent, 잠금 화면 카드 단추와 같은 길). 위젯에는 되돌리기가 없다(지우기는 앱에서).
-//   산책 끝 5분: 단추 없이 횟수 줄과 누운 강아지. 5분 뒤 '산책 시작'으로 돌아간다(카드가 끝 모습을 5분 남기는 것과 같다).
+//   산책 끝 5분: 단추 없이 횟수 줄과 누운 강아지. 링은 그 산책의 꾹게이지(잠금 화면 카드와 같은 값).
+//     5분 뒤 '산책 시작'으로 돌아간다(카드가 끝 모습을 5분 남기는 것과 같다).
 // 큰 위젯은 위 모습 아래에 '그거 아세요?' 한 줄. 문장은 빌드 때 index.html의 TIPS에서 옮긴다(WidgetTipData.swift).
 // 강아지는 앱 kcSvg와 같은 그림(DogDraw.swift). 산책 중과 끝에는 카드에 실린 꾸민 모습, 산책 밖에서는 기본형(앱 그룹이 없어서).
 // iOS 16에서는 단추 대신 횟수 글이고, 누르면 앱이 열린다.
@@ -107,6 +109,14 @@ struct WalkSnap {
 
 /// 지금 떠 있는 산책 카드. 걷는 중 카드가 먼저이고, 없으면 끝난 지 5분이 안 된 카드
 private func currentWalk(_ now: Date) -> WalkSnap? {
+    if let d = WalkDisplay.read() {
+        guard d.ws > 0 else { return nil }
+        let w = WalkSnap(start: Date(timeIntervalSince1970: d.ws / 1000), km: d.km, ring: d.ring,
+                         pee: d.counts.pee, poop: d.counts.poop, sniff: d.counts.sniff, ended: !d.walking,
+                         endedAt: d.end.map { Date(timeIntervalSince1970: $0 / 1000) },
+                         stale: now.timeIntervalSince(d.at) > d.lifetime, at: d.at, look: d.look)
+        return w.ended && now >= w.endUntil ? nil : w
+    }
     #if canImport(ActivityKit)
     if #available(iOS 16.2, *) {
         let all = Activity<WalkActivityAttributes>.activities
@@ -134,6 +144,11 @@ struct StartEntry: TimelineEntry {
     let tip: String
     /// 걷는 중이거나 끝난 지 5분 안이면 그 산책
     var walk: WalkSnap? = nil
+    /// 06 12/17: 오늘 꾹게이지(0~1, 앱 홈 카드와 같은 값). 오늘 산책이 없거나 아직 모르면 nil
+    var day: Double? = nil
+
+    /// 산책 안 할 때 강아지 자세: 오늘 꾹게이지를 따른다(앱 kcPose). 오늘 산책이 없으면 서 있다
+    var dayPose: DogPose { day.map { DogPose.pose(ring: $0) } ?? .stand }
 }
 
 struct StartProvider: TimelineProvider {
@@ -143,19 +158,27 @@ struct StartProvider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (StartEntry) -> Void) {
         let now = Date()
-        completion(StartEntry(date: now, tip: WidgetTips.pick(now), walk: context.isPreview ? nil : currentWalk(now)))
+        if context.isPreview {
+            completion(StartEntry(date: now, tip: WidgetTips.pick(now)))
+            return
+        }
+        completion(StartEntry(date: now, tip: WidgetTips.pick(now), walk: currentWalk(now), day: TodayGauge.read()?.ring(at: now)))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<StartEntry>) -> Void) {
         let cal = Calendar.current
         let now = Date()
+        // 06 12/17: 오늘 꾹게이지(앱이 남긴 값). 새벽 4시가 지나면 그날 값이 아니므로 빈 링이다
+        let today = TodayGauge.read()
         if let w = currentWalk(now) {
             if w.ended {
-                // 끝 모습은 5분. 그다음 칸은 '산책 시작'이고, 다 지나면 다시 물어 날마다의 줄을 받는다
-                let back = w.endUntil
-                completion(Timeline(entries: [StartEntry(date: now, tip: WidgetTips.pick(now), walk: w),
-                                              StartEntry(date: back, tip: WidgetTips.pick(back))],
-                                    policy: .after(back.addingTimeInterval(60))))
+                // 끝 모습은 5분. 그다음 칸은 '산책 시작'(이 산책까지 더한 오늘 꾹게이지)이고, 다 지나면 다시 물어 날마다의 줄을 받는다
+                let back = w.endUntil, flip = TodayGauge.nextDayStart(after: now)
+                var entries = [StartEntry(date: now, tip: WidgetTips.pick(now), walk: w, day: today?.ring(at: now))]
+                // 끝 모습 사이에 새벽 4시가 지나면 그때 잠금 화면 링의 오늘 꾹게이지를 비운다(12/17 아스트라)
+                if flip < back { entries.append(StartEntry(date: flip, tip: WidgetTips.pick(flip), walk: w, day: today?.ring(at: flip))) }
+                entries.append(StartEntry(date: back, tip: WidgetTips.pick(back), day: today?.ring(at: back)))
+                completion(Timeline(entries: entries, policy: .after(back.addingTimeInterval(60))))
             } else {
                 // 걷는 중: 걸은 시간은 글자가 스스로 센다. 숫자는 앱과 카드 단추가 바뀔 때마다 다시 그리게 하고(NativeStart.reloadWidget),
                 // 그렇지 못한 때를 위해 15분마다 다시 본다
@@ -164,13 +187,13 @@ struct StartProvider: TimelineProvider {
             }
             return
         }
-        let today = cal.startOfDay(for: now)
-        var entries = [StartEntry(date: now, tip: WidgetTips.pick(now))]
+        // 자정마다 그날의 줄, 다음 새벽 4시에 오늘 꾹게이지를 비운다
+        let midnight = cal.startOfDay(for: now)
+        var dates = [now, TodayGauge.nextDayStart(after: now)]
         for d in 1..<7 {
-            if let day = cal.date(byAdding: .day, value: d, to: today) {
-                entries.append(StartEntry(date: day, tip: WidgetTips.pick(day)))
-            }
+            if let day = cal.date(byAdding: .day, value: d, to: midnight) { dates.append(day) }
         }
+        let entries = dates.sorted().map { StartEntry(date: $0, tip: WidgetTips.pick($0), day: today?.ring(at: $0)) }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
 }
@@ -190,14 +213,15 @@ private struct Dots: View {
     }
 }
 
-/// 숫자 없는 링 안의 강아지. ring이 nil이면 링 없이 회색 테두리(산책 안 할 때), -1이면 점선(기준을 배우는 중)
+/// 숫자 없는 링 안의 강아지. ring이 nil이면 링 없이 회색 테두리(오늘 산책이 없을 때), -1이면 점선(기준을 배우는 중).
+/// 06 12/17: 산책 안 할 때는 오늘 꾹게이지, 산책 끝 5분은 그 산책의 꾹게이지(잠금 화면 카드와 같은 값)만큼 찬다
 private struct DogRing: View {
     @Environment(\.colorScheme) private var scheme
     let ring: Double?
     let look: DogLook?
     let pose: DogPose
     let size: CGFloat
-    /// 산책 끝 모습: 링을 다 채운 검은 테두리
+    /// 산책 끝 모습인데 그 산책의 링 값이 없을 때(기준을 배우는 중): 예전처럼 다 채운 검은 테두리
     var ended = false
 
     var body: some View {
@@ -211,7 +235,7 @@ private struct DogRing: View {
                 .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.28), radius: size * 0.012)
                 .frame(width: size, height: size)
                 .clipShape(Circle().inset(by: w))
-            if ended {
+            if ended && (ring ?? -1) < 0 {
                 Circle().stroke(ink, lineWidth: w).padding(w / 2)
             } else if let v = ring {
                 Circle().stroke(ink.opacity(0.13), lineWidth: w).padding(w / 2)
@@ -341,16 +365,38 @@ private extension View {
     }
 }
 
-/// iOS 17부터 앱을 열지 않는 '산책 시작' 단추로 감싼다
+/// 항상 허용을 확인한 경우만 뒤에서 시작한다. 그 밖에는 위젯 주소로 앱을 직접 연다.
 private struct StartTap<Content: View>: View {
     let content: Content
     init(@ViewBuilder _ c: () -> Content) { content = c() }
     var body: some View {
-        if #available(iOS 17.0, *) {
+        if #available(iOS 17.0, *), WalkDisplay.read()?.background == true {
             Button(intent: StartWalkIntent()) { content }.buttonStyle(.plain)
         } else {
             content
         }
+    }
+}
+
+private struct StopTap: View {
+    @Environment(\.widgetFamily) private var family
+    let w: WalkSnap
+    var size: CGFloat = 36
+    /// 누르는 자리(그림보다 크게). 0이면 그림 크기
+    var hit: CGFloat = 0
+    var body: some View {
+        let icon = Image(systemName: "stop.circle.fill").resizable().frame(width: size, height: size).foregroundColor(coral)
+            .frame(width: max(size, hit), height: max(size, hit)).contentShape(Rectangle())
+        Group {
+            if #available(iOS 17.0, *) {
+                Button(intent: EndWalkIntent(w.walkStartMs)) { icon }.buttonStyle(.plain)
+            } else if family == .systemSmall {
+                icon
+            } else {
+                // 12/14: iOS 16은 위젯 안에서 묻지 못하므로 앱을 열어 '산책을 끝낼까요?'를 띄운다(바로 끝내지 않는다)
+                Link(destination: WalkLink.end(w.walkStartMs)) { icon }
+            }
+        }.accessibilityLabel("산책 끝내기")
     }
 }
 
@@ -374,11 +420,9 @@ private struct WalkingMedium: View {
                     .font(.system(size: big ? 24 : 22, weight: .semibold).monospacedDigit())
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
-                DogRing(ring: w.ring, look: w.look, pose: w.pose, size: big ? 68 : 54)
+                StopTap(w: w)
             }
             .foregroundColor(ink)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("산책 중, \(kmText(w.km))")
             HStack(spacing: 8) {
                 ForEach(wkinds, id: \.key) { k in
                     TapCellW(kind: k, w: w, vertical: false, icon: big ? 36 : 30, font: big ? 36 : 30)
@@ -393,31 +437,167 @@ private struct WalkingMedium: View {
     }
 }
 
-/// 작은 위젯의 산책 중 모습: 시간과 거리, 링이 위, 색 칸 셋이 아래
+/// 작은 위젯의 산책 중 모습(12/14 06 "조그만 위젯 버튼은 애플워치 디자인 쓰자", 뒤이어 "좀만 더 깔끔했으면"):
+/// 맨 위 한 줄에 작은 링, 걸은 시간, 거리, 끝내기를 덩어리 밖에 두고, 그 아래 남은 칸에 워치와 같은 덩어리 셋
+/// (왼쪽 아래 똥, 위 킁킁, 오른쪽 꾹, WatchBlobs.swift를 같이 쓴다). 덩어리마다 아이콘 아래 횟수로 모양을 맞춘다
+/// (위젯은 눌러도 떨림이 없어 숫자로 눌린 것을 보인다). 끝내기가 덩어리 밖에 있어 덩어리를 누르다 산책이 끝나지 않는다.
+/// 누르는 자리는 덩어리끼리 겹치지 않는 네모로 나눈다(위젯이 모양대로 누름을 가르지 않아도 엉뚱한 기록이 되지 않게)
 private struct WalkingSmall: View {
     let w: WalkSnap
+    static let head: CGFloat = 22
+    /// 덩어리 칸: 위 줄 아래 남은 칸 전체(워치 화면처럼 칸 모양대로 늘여 그린다)
+    static func blobArea(_ sz: CGSize) -> CGRect {
+        let top = head + 6
+        return CGRect(x: 0, y: top, width: sz.width, height: max(1, sz.height - top))
+    }
+    /// 위 줄 양 끝을 덩어리 바깥 끝(모양 점의 0.014)에 맞춘다
+    static func edge(_ sz: CGSize) -> CGFloat { sz.width * 0.014 }
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(alignment: .top, spacing: 4) {
-                VStack(alignment: .leading, spacing: 2) {
+        GeometryReader { g in
+            let sz = g.size
+            let a = WalkingSmall.blobArea(sz), e = WalkingSmall.edge(sz)
+            ZStack(alignment: .topLeading) {
+                // 왼쪽에 링과 걸은 시간, 오른쪽에 거리와 끝내기(시간 글자 칸은 늘 같은 너비라 거리는 오른쪽에 붙인다)
+                HStack(alignment: .center, spacing: 3) {
+                    MiniRing(value: w.ring, size: 12, color: ink)
+                    // 거리는 늘 다 보이게 먼저 자리를 잡고, 걸은 시간이 남은 자리에서 줄어든다(작은 폰, 1시간 넘은 산책)
                     Elapsed(w: w)
-                        .font(.system(size: 26, weight: .bold).monospacedDigit())
-                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .font(.system(size: 15, weight: .bold).monospacedDigit())
+                        .lineLimit(1).minimumScaleFactor(0.45)
+                        .frame(minWidth: 28, maxWidth: 46, alignment: .leading)
+                    Spacer(minLength: 0)
                     Text(kmText(w.km))
-                        .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
                         .foregroundColor(ink.opacity(0.55))
+                        .lineLimit(1).fixedSize()
                 }
                 .foregroundColor(ink)
-                Spacer(minLength: 0)
-                DogRing(ring: w.ring, look: w.look, pose: w.pose, size: 44)
+                .frame(width: max(40, sz.width - 2 * e - 26), height: WalkingSmall.head)   // 끝내기 단추 앞까지
+                .padding(.leading, e)
+                .allowsHitTesting(false)
+                .accessibilityElement(children: .combine)
+                ZStack(alignment: .topLeading) {
+                    BlobFace(kind: wkinds[1], w: w, blob: Blobs.sniff, size: a.size)
+                    BlobFace(kind: wkinds[2], w: w, blob: Blobs.pee, size: a.size)
+                    BlobFace(kind: wkinds[0], w: w, blob: Blobs.poop, size: a.size)
+                    if #available(iOS 17.0, *), !w.stale {
+                        ForEach(0..<BlobHitMap.cells.count, id: \.self) { i in
+                            let c = BlobHitMap.cells[i]
+                            BlobHit(kind: wkinds[c.kind], w: w, rect: c.rect, size: a.size, spoken: c.spoken)
+                        }
+                    } else {
+                        // 누를 수 없을 때(iOS 16, 오래된 카드)도 횟수는 읽어 준다
+                        Color.clear
+                            .accessibilityElement()
+                            .accessibilityLabel("똥 \(w.poop)번, 킁킁 \(w.sniff)번, 꾹 \(w.pee)번")
+                    }
+                }
+                .frame(width: a.width, height: a.height)
+                .position(x: a.midX, y: a.midY)   // 자리를 옮기는 대신 놓는 자리로(누르는 자리도 그림과 같이 놓이게)
+                StopTap(w: w, size: 22, hit: 28)
+                    .position(x: sz.width - e - 11, y: WalkingSmall.head / 2)
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("산책 중, \(kmText(w.km))")
-            HStack(spacing: 5) {
-                ForEach(wkinds, id: \.key) { k in TapCellW(kind: k, w: w, vertical: true, icon: 20, font: 20) }
-            }
+            .frame(width: sz.width, height: sz.height)
         }
         .widgetBackground(paper)
+    }
+}
+
+/// 덩어리 하나: 색 모양과 아이콘, 횟수(누름은 BlobHit가 받는다). row면 아이콘과 숫자를 옆으로, at이 있으면 그 자리(0~1)에
+private struct BlobFace: View {
+    let kind: WKind
+    let w: WalkSnap
+    let blob: Blob
+    let size: CGSize
+    var row = false
+    var at: CGPoint? = nil
+    var body: some View {
+        let s = min(size.width, size.height) * 0.17
+        let p = at ?? blob.icon
+        let icon = Image(kind.icon).renderingMode(.original).resizable().scaledToFit().frame(width: s, height: s)
+        let n = Text("\(w.count(kind.key))").font(.system(size: s * 0.8, weight: .bold).monospacedDigit())
+        ZStack {
+            blob.shape.fill(kind.color)
+            Group {
+                if row { HStack(spacing: 4) { icon; n } } else { VStack(spacing: 1) { icon; n } }
+            }
+            .foregroundStyle(glyph)
+            .position(x: p.x * size.width, y: p.y * size.height)
+        }
+        .frame(width: size.width, height: size.height)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 누르는 자리 지도(12/14 아스트라 검토): 위젯은 모양대로 누름을 가르지 않을 수 있어, 칸을 14x14로 나누고
+/// 칸 한가운데가 들어가는 덩어리로 정한 뒤 줄마다 이어진 칸을 한 네모로 묶는다(덩어리 사이 틈은 아무 기록도 아님).
+/// 그림과 어긋나는 곳은 덩어리 가장자리 반 칸(작은 위젯에서 5pt 안팎)뿐이다. 읽어 주기는 종류마다 가장 큰 네모 하나만.
+/// 작은 위젯은 끝내기 단추를 덩어리 칸 밖 위 줄에 두므로 덩어리 칸 전체를 쓴다(12/14 정돈)
+enum BlobHitMap {
+    struct Cell { let kind: Int; let rect: CGRect; let spoken: Bool }
+    static let cells: [Cell] = {
+        let n = 14, unit = CGRect(x: 0, y: 0, width: 1, height: 1)
+        let paths = [Blobs.poop.shape.path(in: unit), Blobs.sniff.shape.path(in: unit), Blobs.pee.shape.path(in: unit)]   // wkinds 순서(똥, 킁킁, 꾹)
+        var runs: [(Int, CGRect)] = []
+        for r in 0..<n {
+            var c = 0
+            let kind = { (col: Int) -> Int? in
+                let box = CGRect(x: CGFloat(col) / CGFloat(n), y: CGFloat(r) / CGFloat(n), width: 1 / CGFloat(n), height: 1 / CGFloat(n))
+                return paths.firstIndex(where: { $0.contains(CGPoint(x: box.midX, y: box.midY)) })
+            }
+            while c < n {
+                guard let k = kind(c) else { c += 1; continue }
+                var e = c + 1
+                while e < n, kind(e) == k { e += 1 }
+                runs.append((k, CGRect(x: CGFloat(c) / CGFloat(n), y: CGFloat(r) / CGFloat(n), width: CGFloat(e - c) / CGFloat(n), height: 1 / CGFloat(n))))
+                c = e
+            }
+        }
+        var big: [Int: Int] = [:]
+        for (i, x) in runs.enumerated() where big[x.0] == nil || x.1.width > runs[big[x.0]!].1.width { big[x.0] = i }
+        return runs.enumerated().map { Cell(kind: $0.element.0, rect: $0.element.1, spoken: big[$0.element.0] == $0.offset) }
+    }()
+}
+
+/// 누르는 자리(0~1 네모). 그 칸의 기록 단추
+@available(iOS 17.0, *)
+private struct BlobHit: View {
+    let kind: WKind
+    let w: WalkSnap
+    let rect: CGRect
+    let size: CGSize
+    let spoken: Bool
+    var body: some View {
+        Button(intent: RecordTapIntent(kind: kind.key, walkStart: w.walkStartMs, fromWidget: true)) {
+            Color.clear.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(width: rect.width * size.width, height: rect.height * size.height)
+        .position(x: rect.midX * size.width, y: rect.midY * size.height)
+        .accessibilityLabel("\(kind.name) 기록, 이번 산책 \(w.count(kind.key))번")
+        .accessibilityHidden(!spoken)
+    }
+}
+
+/// 워치와 같은 숫자 없는 작은 링. -1이면 점선(평소 산책을 알아가는 중)
+private struct MiniRing: View {
+    let value: Double
+    let size: CGFloat
+    var color: Color = glyph
+    var body: some View {
+        let lw = max(2, size * 0.2)
+        ZStack {
+            Circle().stroke(color.opacity(0.2), lineWidth: lw)
+            if value < 0 {
+                Circle().stroke(color.opacity(0.55), style: StrokeStyle(lineWidth: lw, dash: [lw * 0.7, lw * 1.1]))
+            } else {
+                Circle().trim(from: 0, to: CGFloat(max(0.001, min(1, value))))
+                    .stroke(color, style: StrokeStyle(lineWidth: lw, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
@@ -440,7 +620,7 @@ private struct EndedMedium: View {
                         .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     Spacer(minLength: 0)
-                    DogRing(ring: nil, look: w.look, pose: .lie, size: big ? 84 : 56, ended: true)
+                    DogRing(ring: w.ring, look: w.look, pose: .lie, size: big ? 84 : 56, ended: true)
                 }
                 CountLine(w: w, size: big ? 18 : 15)
                 Text("5분 뒤 '산책 시작'으로 돌아가요")
@@ -470,7 +650,7 @@ private struct EndedSmall: View {
                     Text(kmText(w.km)).font(.system(size: 14, weight: .semibold)).foregroundColor(ink.opacity(0.55))
                 }
                 Spacer(minLength: 0)
-                DogRing(ring: nil, look: w.look, pose: .lie, size: 62, ended: true)
+                DogRing(ring: w.ring, look: w.look, pose: .lie, size: 62, ended: true)
             }
             Spacer(minLength: 0)
             CountLine(w: w, size: 13, gap: 0.6)
@@ -505,14 +685,23 @@ private struct TipBlock: View {
     }
 }
 
+/// 화면 읽기 프로그램이 읽을 말(오늘 꾹게이지가 있으면 함께)
+private func startLabel(_ day: Double?) -> String {
+    guard let d = day else { return "꾹꾹이 산책 시작" }
+    return "꾹꾹이 산책 시작, 오늘 꾹게이지 \(Int((d * 100).rounded()))"
+}
+
 private struct StartMedium: View {
     let tip: String?
+    /// 오늘 꾹게이지(0~1), 없으면 nil
+    let day: Double?
+    let pose: DogPose
     var body: some View {
         let big = tip != nil
         VStack(spacing: 12) {
             StartTap {
                 HStack(spacing: big ? 22 : 18) {
-                    DogRing(ring: nil, look: nil, pose: .stand, size: big ? 150 : 104)
+                    DogRing(ring: day, look: nil, pose: pose, size: big ? 150 : 104)
                     VStack(alignment: .leading, spacing: 6) {
                         Text("산책 시작").font(.system(size: big ? 32 : 28, weight: .bold)).foregroundColor(ink)
                         Text("누르면 바로 시작해요").font(.system(size: big ? 15 : 13, weight: .medium)).foregroundColor(ink.opacity(0.55))
@@ -524,7 +713,7 @@ private struct StartMedium: View {
                 .contentShape(Rectangle())
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("꾹꾹이 산책 시작")
+            .accessibilityLabel(startLabel(day))
             if let tip = tip {
                 TipBlock(tip: tip)
             }
@@ -535,10 +724,12 @@ private struct StartMedium: View {
 }
 
 private struct StartSmall: View {
+    let day: Double?
+    let pose: DogPose
     var body: some View {
         StartTap {
             VStack(spacing: 8) {
-                DogRing(ring: nil, look: nil, pose: .stand, size: 92)
+                DogRing(ring: day, look: nil, pose: pose, size: 92)
                 Text("산책 시작").font(.system(size: 17, weight: .bold)).foregroundColor(ink)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -546,42 +737,52 @@ private struct StartSmall: View {
         }
         .widgetBackground(paper)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("꾹꾹이 산책 시작")
+        .accessibilityLabel(startLabel(day))
     }
 }
 
 // MARK: - 잠금 화면
 
-/// 잠금 화면 동그라미: 링 안 강아지. 산책 중이면 누르면 앱(위젯 주소), 아니면 산책 시작
+/// 잠금 화면 동그라미: 링 안 강아지. 산책 중이면 누르면 앱(위젯 주소), 아니면 산책 시작.
+/// 06 12/17: 산책 안 할 때(끝난 지 5분 안 포함)는 오늘 꾹게이지만큼 찬 링과 그 값에 맞는 자세
 private struct LockCircle: View {
     let w: WalkSnap?
+    let day: Double?
+    let dayPose: DogPose
+    private func arc(_ v: Double) -> some View {
+        Circle().trim(from: 0, to: CGFloat(max(0.001, min(1, v))))
+            .stroke(style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+            .rotationEffect(.degrees(-90)).padding(2)
+    }
     var body: some View {
+        let walking = w.map { !$0.ended } ?? false
         let face = ZStack {
             AccessoryWidgetBackground()
-            if let w = w, !w.ended {
+            if let w = w, walking {
                 if w.ring >= 0 {
-                    Circle().trim(from: 0, to: CGFloat(max(0.001, min(1, w.ring))))
-                        .stroke(style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
-                        .rotationEffect(.degrees(-90)).padding(2)
+                    arc(w.ring)
                 } else {
                     Circle().stroke(style: StrokeStyle(lineWidth: 3.5, dash: [2.5, 3.5])).padding(2)
                 }
             } else {
                 Circle().stroke(lineWidth: 3.5).opacity(0.35).padding(2)
+                if let d = day { arc(d) }
             }
-            DogView(look: w?.look, pose: w?.pose ?? .stand, dark: true).padding(11)
+            DogView(look: w?.look, pose: walking ? (w?.pose ?? .stand) : dayPose, dark: true).padding(11)
         }
-        if let w = w, !w.ended {
+        if walking {
             face.accessibilityLabel("꾹꾹이 산책 중, 앱 열기")
         } else {
-            StartTap { face }.accessibilityLabel("꾹꾹이 산책 시작")
+            StartTap { face }.accessibilityLabel(startLabel(day))
         }
     }
 }
 
-/// 잠금 화면 네모: 산책 중이면 시간, 거리, 단추 셋. 아니면 강아지와 '산책 시작'
+/// 잠금 화면 네모: 산책 중이면 시간, 거리, 단추 셋. 아니면 강아지(오늘 꾹게이지에 맞는 자세)와 '산책 시작'
 private struct LockRect: View {
     let w: WalkSnap?
+    let day: Double?
+    let dayPose: DogPose
     var body: some View {
         if let w = w, !w.ended {
             VStack(alignment: .leading, spacing: 3) {
@@ -598,14 +799,14 @@ private struct LockRect: View {
         } else {
             StartTap {
                 HStack(spacing: 8) {
-                    DogView(look: nil, pose: .stand, dark: true).frame(width: 44, height: 28)
+                    DogView(look: nil, pose: dayPose, dark: true).frame(width: 44, height: 28)
                     Text("산책 시작").font(.system(size: 16, weight: .bold))
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(AccessoryWidgetBackground().clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)))
             }
-            .accessibilityLabel("꾹꾹이 산책 시작")
+            .accessibilityLabel(startLabel(day))
         }
     }
 }
@@ -655,32 +856,41 @@ struct StartView: View {
     @Environment(\.widgetFamily) private var family
     let entry: StartEntry
 
-    var body: some View {
+    private var destination: URL {
+        guard let w = entry.walk else { return WalkLink.start }
+        // 12/14: 잠금 화면은 끝난 지 5분 안이어도 '산책 시작' 모습이므로 누르면 새 산책을 시작한다
+        if w.ended, [.accessoryCircular, .accessoryRectangular, .accessoryInline].contains(family) { return WalkLink.start }
+        if #available(iOS 17.0, *) { return WalkLink.open }
+        // iOS 16 작은 위젯은 단추를 못 두므로 누르면 앱을 열어 '산책을 끝낼까요?'를 띄운다(12/14, 바로 끝내지 않는다)
+        return family == .systemSmall && !w.ended ? WalkLink.end(w.walkStartMs) : WalkLink.open
+    }
+    var body: some View { face.widgetURL(destination) }
+    @ViewBuilder private var face: some View {
         let w = entry.walk
         switch family {
         case .accessoryCircular:
-            LockCircle(w: w).widgetBackground(.clear)
+            LockCircle(w: w, day: entry.day, dayPose: entry.dayPose).widgetBackground(.clear)
         case .accessoryRectangular:
-            LockRect(w: w).widgetBackground(.clear)
+            LockRect(w: w, day: entry.day, dayPose: entry.dayPose).widgetBackground(.clear)
         case .accessoryInline:
             LockInline(w: w).widgetBackground(.clear)
         case .systemLarge:
             if let w = w {
                 if w.ended { EndedMedium(w: w, tip: entry.tip) } else { WalkingMedium(w: w, tip: entry.tip) }
             } else {
-                StartMedium(tip: entry.tip)
+                StartMedium(tip: entry.tip, day: entry.day, pose: entry.dayPose)
             }
         case .systemMedium:
             if let w = w {
                 if w.ended { EndedMedium(w: w, tip: nil) } else { WalkingMedium(w: w, tip: nil) }
             } else {
-                StartMedium(tip: nil)
+                StartMedium(tip: nil, day: entry.day, pose: entry.dayPose)
             }
         default:   // .systemSmall
             if let w = w {
                 if w.ended { EndedSmall(w: w) } else { WalkingSmall(w: w) }
             } else {
-                StartSmall()
+                StartSmall(day: entry.day, pose: entry.dayPose)
             }
         }
     }
@@ -691,8 +901,7 @@ struct WalkStartWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: StartProvider()) { entry in
-            // 단추 밖을 누르면: 걷는 중이거나 끝난 지 5분 안이면 앱만 열고, 아니면 앱을 열어 산책 시작(iOS 16과 작은 줄 위젯)
-            StartView(entry: entry).widgetURL(entry.walk == nil ? WalkLink.start : WalkLink.open)
+            StartView(entry: entry)
         }
         .configurationDisplayName("산책")
         .description("산책을 시작하고, 걷는 중에는 똥, 킁킁, 꾹을 바로 기록해요.")

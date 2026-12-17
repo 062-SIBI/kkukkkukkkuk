@@ -231,6 +231,16 @@ jobs:
             echo "::error::ASC_KEY_P8에는 .p8 파일 내용 전체를 넣어 주세요(-----BEGIN PRIVATE KEY----- 줄부터 -----END PRIVATE KEY----- 줄까지)"
             exit 1
           fi
+          # 12/14: 보관 빌드는 서명 없이 만들어서 권한 표(앱 그룹, 워치 건강)가 빠진다. 내보내기 전에 임시 서명으로 권한 표를 붙여 둔다.
+          # 내보낼 때 클라우드 서명이 이 권한 표를 읽어 배포용 서명과 프로파일에 넣는다(안쪽 묶음부터 서명한다)
+          A=build/App.xcarchive/Products/Applications/App.app
+          if [ -f KkukWatch/KkukWatch.entitlements ] && [ -d "$A/Watch/KkukWatch.app" ]; then
+            codesign --force --sign - --timestamp=none --entitlements KkukWatch/KkukWatch.entitlements "$A/Watch/KkukWatch.app"
+          fi
+          if [ -f WalkDisplay.entitlements ]; then
+            codesign --force --sign - --timestamp=none --entitlements WalkDisplay.entitlements "$A/PlugIns/WalkCard.appex"
+            codesign --force --sign - --timestamp=none --entitlements WalkDisplay.entitlements "$A"
+          fi
           sed "s/__TEAM_ID__/${APPLE_TEAM_ID}/" "$GITHUB_WORKSPACE/ios-kit/ExportOptions.plist" > build/ExportOptions.plist
           plutil -lint build/ExportOptions.plist
           # 보관 빌드는 서명 없이 만들었다. 내보낼 때 애플의 클라우드 서명으로 배포용 서명을 붙인다(키 역할이 Admin이어야 한다)
@@ -252,6 +262,19 @@ jobs:
             if [ -z "$BID" ] || [ "${AID#*.}" != "$BID" ]; then echo "::error::$N 프로파일의 아이디(${AID#*.})가 번들 아이디($BID)와 달라요"; exit 1; fi
             echo "✓ $N: 서명 있음, 프로파일 있음, 아이디 ${AID#*.}"
           done
+          # 12/14: 앱 그룹(앱, 산책 카드)과 워치 건강 권한이 서명에 실렸는지 본다. 빠지면 올리지 않는다(값은 찍지 않는다)
+          ent_has() { codesign -d --entitlements - --xml "$1" 2>/dev/null | grep -q "$2"; }
+          ENT_FAIL=0
+          for B in build/ipa-check/Payload/App.app build/ipa-check/Payload/App.app/PlugIns/WalkCard.appex; do
+            if ent_has "$B" 'group.app.padd.walk'; then echo "✓ $(basename "$B"): 앱 그룹 있음"; else echo "::error::$(basename "$B") 서명에 앱 그룹이 없어요"; ENT_FAIL=1; fi
+          done
+          W=build/ipa-check/Payload/App.app/Watch/KkukWatch.app
+          if [ -d "$W" ]; then
+            codesign --verify --strict "$W" || { echo "::error::KkukWatch.app 서명 확인 실패"; exit 1; }
+            if [ ! -f "$W/embedded.mobileprovision" ]; then echo "::error::KkukWatch.app 에 프로파일이 없어요"; ENT_FAIL=1; fi
+            if ent_has "$W" 'com.apple.developer.healthkit'; then echo "✓ KkukWatch.app: 건강 권한 있음"; else echo "::error::KkukWatch.app 서명에 건강 권한이 없어요"; ENT_FAIL=1; fi
+          fi
+          [ "$ENT_FAIL" = 0 ] || exit 1
           if [ "$DO_UPLOAD" != "true" ]; then
             echo "서명 확인만 했어요(테스트플라이트에는 올리지 않음)"
             exit 0

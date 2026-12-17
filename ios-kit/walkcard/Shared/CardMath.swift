@@ -2,7 +2,7 @@
 // 눌림은 그 종류에 +1, 되돌리기는 되돌린 종류에 -1. 0 아래로는 내려가지 않는다.
 import Foundation
 
-struct CardCounts: Equatable {
+struct CardCounts: Equatable, Codable {
     var pee = 0
     var poop = 0
     var sniff = 0

@@ -15,10 +15,12 @@ struct Tap: Codable, Equatable {
     let ref: String?
     /// undo일 때 되돌린 눌림의 종류(카드 횟수 계산에만 쓰고 웹에는 보내지 않는다)
     let of: String?
+    var pts: [[Double]]? = nil  // 끝내기 전까지 폰 화면이 열리지 않은 산책. 앱 전용 큐에만 남긴다
 
     var json: [String: Any] {
         var o: [String: Any] = ["id": id, "type": type, "t": t, "ws": ws]
         if let ref = ref { o["ref"] = ref }
+        if let pts = pts { o["pts"] = pts }
         return o
     }
 }
@@ -46,10 +48,17 @@ final class TapQueue {
 
     var fileURL: URL { dir.appendingPathComponent("walkcard-taps.json") }
 
+    // 읽기에 성공한 파일만 격리한다. 옮길 수 없으면 원본에 쓰지 않는다.
+    static func quarantine(_ url: URL) -> Bool {
+        do {
+            try FileManager.default.moveItem(at: url, to: url.appendingPathExtension("bad-\(UUID().uuidString)"))
+            return true
+        } catch { return false }
+    }
+
     /// nil이면 읽지 못한 것이다(파일이 없다는 것까지 확인한 때만 빈 큐). 이때는 쓰지 않는다(남은 눌림을 덮어 지우지 않게).
     /// fileExists는 폴더에 닿지 못해도 false라서 쓰지 않고, 읽기 오류가 '파일 없음'일 때만 빈 큐로 본다.
     private func load() -> [Tap]? {
-        let fm = FileManager.default
         let data: Data
         do {
             data = try Data(contentsOf: fileURL)
@@ -58,42 +67,39 @@ final class TapQueue {
         } catch {
             return nil
         }
-        if data.isEmpty { return [] }
         if let items = try? JSONDecoder().decode([LenientTap].self, from: data) {
             return items.compactMap { $0.tap }
         }
         // 배열이 아닌 깨진 파일: 지우지 않고 옆으로 옮겨 두고 새로 시작한다
-        let aside = dir.appendingPathComponent("walkcard-taps.bad-\(Int(Date().timeIntervalSince1970)).json")
-        do { try fm.moveItem(at: fileURL, to: aside) } catch { return nil }
-        return []
+        return Self.quarantine(fileURL) ? [] : nil
     }
 
     private func store(_ taps: [Tap]) -> Bool {
         do {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            excludeFromBackup(dir)
+            try excludeFromBackup(dir)
             let data = try JSONEncoder().encode(taps)
             try data.write(to: fileURL, options: .atomic)
-            excludeFromBackup(fileURL)
+            try? excludeFromBackup(fileURL)
             return true
         } catch {
             return false
         }
     }
 
-    private func excludeFromBackup(_ target: URL) {
+    private func excludeFromBackup(_ target: URL) throws {
         #if os(iOS)
         var url = target
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
-        try? url.setResourceValues(values)
+        try url.setResourceValues(values)
         #endif
     }
 
     /// id를 주면 그 아이디를 쓰고, 같은 아이디가 큐에 이미 있으면 다시 넣지 않는다(added false)
-    private func add(id: String? = nil, type: String, at: Date, walkStart: Double, ref: String?, of: String?) -> (id: String, added: Bool)? {
+    private func add(id: String? = nil, type: String, at: Date, walkStart: Double, ref: String?, of: String?, pts: [[Double]]? = nil) -> (id: String, added: Bool)? {
         let tap = Tap(id: id ?? UUID().uuidString, type: type, t: (at.timeIntervalSince1970 * 1000).rounded(),
-                      ws: walkStart, ref: ref, of: of)
+                      ws: walkStart, ref: ref, of: of, pts: pts)
         return queue.sync { () -> (id: String, added: Bool)? in
             guard var all = load() else { return nil }
             if id != nil, all.contains(where: { $0.id == tap.id }) { return (tap.id, false) }
@@ -129,6 +135,10 @@ final class TapQueue {
 
     /// nil이면 파일을 읽지 못한 것이다(drain은 거절해 웹이 빈 목록으로 오해하지 않게 한다)
     func pending() -> [Tap]? { queue.sync { load() } }
+
+    func stop(_ ws: Double, at: Date, pts: [[Double]]?) -> Bool {
+        add(type: "end", at: at, walkStart: ws, ref: nil, of: nil, pts: pts) != nil
+    }
 
     func remove(ids: [String]) {
         let drop = Set(ids)

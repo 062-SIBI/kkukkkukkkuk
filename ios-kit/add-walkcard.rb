@@ -28,6 +28,8 @@ dirs.each do |k, d|
   FileUtils.mkdir_p(d)
   Dir[File.join(kit, k, '*')].each { |f| FileUtils.cp_r(f, d) }   # Assets.xcassets 같은 폴더도 통째로
 end
+# 12/14: 작은 위젯이 워치 산책 화면과 같은 덩어리 셋을 그린다(모양 파일은 워치와 같은 것 하나만 둔다)
+FileUtils.cp(File.expand_path('watch/WatchBlobs.swift', __dir__), dirs['Extension'])
 
 ext = project.new_target(:app_extension, 'WalkCard', :ios, '16.2', nil, :swift)
 groups = {
@@ -74,6 +76,12 @@ app.build_configurations.each do |c|
   c.build_settings['OTHER_LDFLAGS'] = flags
 end
 
+# 홈 위젯과 앱만 산책 표시값을 공유한다. 워치에는 붙이지 않는다.
+unless ENV['PADD_NO_APP_GROUP'] == '1'
+  Xcodeproj::Plist.write_to_path({'com.apple.security.application-groups' => ['group.app.padd.walk']},
+                                File.join(ios, 'WalkDisplay.entitlements'))
+  [app, ext].each { |t| t.build_configurations.each { |c| c.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'WalkDisplay.entitlements' } }
+end
 app.add_dependency(ext)
 embed = app.new_copy_files_build_phase('Embed Foundation Extensions')
 embed.symbol_dst_subfolder_spec = :plug_ins

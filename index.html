@@ -2925,7 +2925,7 @@ html[data-fs="big"] .set-two .big{flex:1 1 auto;width:auto;padding-left:14px;pad
 var capacitorExports=function(e){"use strict";var t;e.ExceptionCode=void 0,(t=e.ExceptionCode||(e.ExceptionCode={})).Unimplemented="UNIMPLEMENTED",t.Unavailable="UNAVAILABLE";class n extends Error{constructor(e,t,n){super(e),this.message=e,this.code=t,this.data=n}}const s=t=>{const s=t.CapacitorCustomPlatform||null,r=t.Capacitor||{},i=r.Plugins=r.Plugins||{},a=()=>null!==s?s.name:(e=>{var t,n;return(null==e?void 0:e.androidBridge)?"android":(null===(n=null===(t=null==e?void 0:e.webkit)||void 0===t?void 0:t.messageHandlers)||void 0===n?void 0:n.bridge)?"ios":"web"})(t),o=e=>{var t;return null===(t=r.PluginHeaders)||void 0===t?void 0:t.find(t=>t.name===e)},c=new Map;return r.convertFileSrc||(r.convertFileSrc=e=>e),r.getPlatform=a,r.handleError=e=>t.console.error(e),r.isNativePlatform=()=>"web"!==a(),r.isPluginAvailable=e=>{const t=c.get(e);return!!(null==t?void 0:t.platforms.has(a()))||!!o(e)},r.registerPlugin=(t,l={})=>{const d=c.get(t);if(d)return console.warn(`Capacitor plugin "${t}" already registered. Cannot register plugins twice.`),d.proxy;const u=a(),p=o(t);let m;const h=i=>{let a;const o=(...o)=>{const c=(async()=>(!m&&u in l?m=m="function"==typeof l[u]?await l[u]():l[u]:null!==s&&!m&&"web"in l&&(m=m="function"==typeof l.web?await l.web():l.web),m))().then(s=>{const c=((s,i)=>{var a,o;if(!p){if(s)return null===(o=s[i])||void 0===o?void 0:o.bind(s);throw new n(`"${t}" plugin is not implemented on ${u}`,e.ExceptionCode.Unimplemented)}{const e=null==p?void 0:p.methods.find(e=>i===e.name);if(e)return"promise"===e.rtype?e=>r.nativePromise(t,i.toString(),e):(e,n)=>r.nativeCallback(t,i.toString(),e,n);if(s)return null===(a=s[i])||void 0===a?void 0:a.bind(s)}})(s,i);if(c){const e=c(...o);return a=null==e?void 0:e.remove,e}throw new n(`"${t}.${i}()" is not implemented on ${u}`,e.ExceptionCode.Unimplemented)});return"addListener"===i&&(c.remove=async()=>a()),c};return o.toString=()=>`${i.toString()}() { [capacitor code] }`,Object.defineProperty(o,"name",{value:i,writable:!1,configurable:!1}),o},w=h("addListener"),g=h("removeListener"),v=(e,t)=>{const n=w({eventName:e},t),s=async()=>{const s=await n;g({eventName:e,callbackId:s},t)},r=new Promise(e=>n.then(()=>e({remove:s})));return r.remove=async()=>{console.warn("Using addListener() without 'await' is deprecated."),await s()},r},y=new Proxy({},{get(e,t){switch(t){case"$$typeof":return;case"toJSON":return()=>({});case"addListener":return p?v:w;case"removeListener":return g;default:return h(t)}}});return i[t]=y,c.set(t,{name:t,proxy:y,platforms:new Set([...Object.keys(l),...p?[u]:[]])}),y},r.Exception=n,r.DEBUG=!!r.DEBUG,r.isLoggingEnabled=!!r.isLoggingEnabled,r},r=(e=>e.Capacitor=s(e))("undefined"!=typeof globalThis?globalThis:"undefined"!=typeof self?self:"undefined"!=typeof window?window:"undefined"!=typeof global?global:{}),i=r.registerPlugin;class a{constructor(){this.listeners={},this.retainedEventArguments={},this.windowListeners={}}addListener(e,t){let n=!1;this.listeners[e]||(this.listeners[e]=[],n=!0),this.listeners[e].push(t);const s=this.windowListeners[e];s&&!s.registered&&this.addWindowListener(s),n&&this.sendRetainedArgumentsForEvent(e);return Promise.resolve({remove:async()=>this.removeListener(e,t)})}async removeAllListeners(){this.listeners={};for(const e in this.windowListeners)this.removeWindowListener(this.windowListeners[e]);this.windowListeners={}}notifyListeners(e,t,n){const s=this.listeners[e];if(s)s.forEach(e=>e(t));else if(n){let n=this.retainedEventArguments[e];n||(n=[]),n.push(t),this.retainedEventArguments[e]=n}}hasListeners(e){var t;return!!(null===(t=this.listeners[e])||void 0===t?void 0:t.length)}registerWindowListener(e,t){this.windowListeners[t]={registered:!1,windowEventName:e,pluginEventName:t,handler:e=>{this.notifyListeners(t,e)}}}unimplemented(t="not implemented"){return new r.Exception(t,e.ExceptionCode.Unimplemented)}unavailable(t="not available"){return new r.Exception(t,e.ExceptionCode.Unavailable)}async removeListener(e,t){const n=this.listeners[e];if(!n)return;const s=n.indexOf(t);-1!==s&&this.listeners[e].splice(s,1),this.listeners[e].length||this.removeWindowListener(this.windowListeners[e])}addWindowListener(e){window.addEventListener(e.windowEventName,e.handler),e.registered=!0}removeWindowListener(e){e&&(window.removeEventListener(e.windowEventName,e.handler),e.registered=!1)}sendRetainedArgumentsForEvent(e){const t=this.retainedEventArguments[e];t&&(delete this.retainedEventArguments[e],t.forEach(t=>{this.notifyListeners(e,t)}))}}const o=i("WebView"),c=e=>encodeURIComponent(e).replace(/%(2[346B]|5E|60|7C)/g,decodeURIComponent).replace(/[()]/g,escape),l=e=>e.replace(/(%[\dA-F]{2})+/gi,decodeURIComponent);class d extends a{async getCookies(){const e=document.cookie,t={};return e.split(";").forEach(e=>{if(e.length<=0)return;let[n,s]=e.replace(/=/,"CAP_COOKIE").split("CAP_COOKIE");n=l(n).trim(),s=l(s).trim(),t[n]=s}),t}async setCookie(e){try{const t=c(e.key),n=c(e.value),s=e.expires?`; expires=${e.expires.replace("expires=","")}`:"",r=(e.path||"/").replace("path=",""),i=null!=e.url&&e.url.length>0?`domain=${e.url}`:"";document.cookie=`${t}=${n||""}${s}; path=${r}; ${i};`}catch(e){return Promise.reject(e)}}async deleteCookie(e){try{document.cookie=`${e.key}=; Max-Age=0`}catch(e){return Promise.reject(e)}}async clearCookies(){try{const e=document.cookie.split(";")||[];for(const t of e)document.cookie=t.replace(/^ +/,"").replace(/=.*/,`=;expires=${(new Date).toUTCString()};path=/`)}catch(e){return Promise.reject(e)}}async clearAllCookies(){try{await this.clearCookies()}catch(e){return Promise.reject(e)}}}const u=i("CapacitorCookies",{web:()=>new d}),p=(e,t={})=>{const n=Object.assign({method:e.method||"GET",headers:e.headers},t),s=((e={})=>{const t=Object.keys(e);return Object.keys(e).map(e=>e.toLocaleLowerCase()).reduce((n,s,r)=>(n[s]=e[t[r]],n),{})})(e.headers)["content-type"]||"";if("string"==typeof e.data)n.body=e.data;else if(s.includes("application/x-www-form-urlencoded")){const t=new URLSearchParams;for(const[n,s]of Object.entries(e.data||{}))t.set(n,s);n.body=t.toString()}else if(s.includes("multipart/form-data")||e.data instanceof FormData){const t=new FormData;if(e.data instanceof FormData)e.data.forEach((e,n)=>{t.append(n,e)});else for(const n of Object.keys(e.data))t.append(n,e.data[n]);n.body=t;const s=new Headers(n.headers);s.delete("content-type"),n.headers=s}else(s.includes("application/json")||"object"==typeof e.data)&&(n.body=JSON.stringify(e.data));return n};class m extends a{async request(e){const t=p(e,e.webFetchExtra),n=((e,t=!0)=>e?Object.entries(e).reduce((e,n)=>{const[s,r]=n;let i,a;return Array.isArray(r)?(a="",r.forEach(e=>{i=t?encodeURIComponent(e):e,a+=`${s}=${i}&`}),a.slice(0,-1)):(i=t?encodeURIComponent(r):r,a=`${s}=${i}`),`${e}&${a}`},"").substr(1):null)(e.params,e.shouldEncodeUrlParams),s=n?`${e.url}?${n}`:e.url,r=await fetch(s,t),i=r.headers.get("content-type")||"";let a,o,{responseType:c="text"}=r.ok?e:{};switch(i.includes("application/json")&&(c="json"),c){case"arraybuffer":case"blob":o=await r.blob(),a=await(async e=>new Promise((t,n)=>{const s=new FileReader;s.onload=()=>{const e=s.result;t(e.indexOf(",")>=0?e.split(",")[1]:e)},s.onerror=e=>n(e),s.readAsDataURL(e)}))(o);break;case"json":a=await r.json();break;default:a=await r.text()}const l={};return r.headers.forEach((e,t)=>{l[t]=e}),{data:a,headers:l,status:r.status,url:r.url}}async get(e){return this.request(Object.assign(Object.assign({},e),{method:"GET"}))}async post(e){return this.request(Object.assign(Object.assign({},e),{method:"POST"}))}async put(e){return this.request(Object.assign(Object.assign({},e),{method:"PUT"}))}async patch(e){return this.request(Object.assign(Object.assign({},e),{method:"PATCH"}))}async delete(e){return this.request(Object.assign(Object.assign({},e),{method:"DELETE"}))}}const h=i("CapacitorHttp",{web:()=>new m});var w,g;e.SystemBarsStyle=void 0,(w=e.SystemBarsStyle||(e.SystemBarsStyle={})).Dark="DARK",w.Light="LIGHT",w.Default="DEFAULT",e.SystemBarType=void 0,(g=e.SystemBarType||(e.SystemBarType={})).StatusBar="StatusBar",g.NavigationBar="NavigationBar";class v extends a{async setStyle(){this.unavailable("not available for web")}async setAnimation(){this.unavailable("not available for web")}async show(){this.unavailable("not available for web")}async hide(){this.unavailable("not available for web")}}const y=i("SystemBars",{web:()=>new v});return e.Capacitor=r,e.CapacitorCookies=u,e.CapacitorException=n,e.CapacitorHttp=h,e.SystemBars=y,e.WebPlugin=a,e.WebView=o,e.buildRequestInit=p,e.registerPlugin=i,Object.defineProperty(e,"__esModule",{value:!0}),e}({});
 </script>
 <script>
-(function(){
+(async function(){
 "use strict";
 var KEY="kkuk.v3";
 var GPSK=KEY+".gps";   // 0.4.3: GPS 원본 점(꾹게이지 시험용)은 본 기록과 다른 칸에 둔다
@@ -2976,11 +2976,12 @@ function rvMerge(n){
   (Array.isArray(n.routes)?n.routes:[]).forEach(function(r){ if(r&&r.id!=null&&!hr[r.id])S.routes.push(r); });
 }
 /* 이 탭의 산책을 저장하지 않고 내려놓는다(다른 탭이 이미 끝낸 산책) */
-function dropWalk(){
+function dropWalk(quiet){
   RV_DROP=false; if(!W)return;
   try{ pocketOff(); undoHide(); poopClose(); kmLiveStop(); }catch(e){}
   clearInterval(timer); try{ stopGPS(); }catch(e){}
   GL=null; W=null; lastFix=null; S.live=null; poopChip(); if(NATIVE)wakeFree();
+  if(quiet===true)return;
   try{ tab("home"); renderLog(); renderHome(); }catch(e){}
   toast("이 산책은 다른 창에서 이미 끝냈어요",3500);
   rvReload();
@@ -2993,6 +2994,7 @@ function rvFresh(){
   return rvReload();
 }
 function save(soft){   // soft===true: 자리가 모자라도 GPS 원본을 비우지 않고 null만 돌려준다(디자인 3차의 프로필 저장이 먼저 해 보는 저장)
+  if(firstPaint){redrawn=true;return true;} // 첫 화면의 구름 지도 등 자동 저장만 대조 뒤로 넘긴다
   if(RV_DEAD)return false;                              // 새로 불러오는 중인 탭은 쓰지 않는다
   if(rvRead()>RV){                                      // 다른 탭이 더 새 기록을 썼다
     if(!W){ if(!rvReload())rvTell(); return false; }    // 걷는 중이 아니면 쓰지 않는다
@@ -3000,13 +3002,259 @@ function save(soft){   // soft===true: 자리가 모자라도 GPS 원본을 비�
     if(rvWalkGone(n)){ if(!RV_DROP){ RV_DROP=true; setTimeout(dropWalk,0); } return false; }   // 다른 탭이 이미 끝낸 산책
     if(n&&typeof n==="object"&&Array.isArray(n.walks))rvMerge(n);
   }
-  try{localStorage.setItem(KEY,JSON.stringify(S));rvBump();ntFlush();return true;}catch(e){
+  try{writeRecord(S,false,soft);ntFlush();basisSoon();return true;}catch(e){
   if(soft===true)return null;
   /* 0.4.3: 꽉 찼으면 GPS 원본 점(시험용)부터 비우고 한 번 더. 본 기록이 먼저다 */
-  try{ if(localStorage.getItem(GPSK)!=null||localStorage.getItem(GPSK+".live")!=null){ glDrop(); localStorage.setItem(KEY,JSON.stringify(S)); rvBump(); ntFlush(); return true; } }catch(e2){}
+  try{ if(localStorage.getItem(GPSK)!=null||localStorage.getItem(GPSK+".live")!=null){ glDrop(); writeRecord(S); ntFlush(); basisSoon(); return true; } }catch(e2){}
   return false;}}
-RV=rvRead();   // 기록보다 번호를 먼저 읽는다(그 사이 다른 탭이 쓰면 오래된 쪽으로 판정돼 안전하다)
-var S=load()||{ver:3,user:null,dog:null,walks:[],spots:[],routes:[],live:null};
+// 12/17 아스트라 4차: 산책 기록을 지우거나 몸무게, 배변 습관을 바꾼 뒤 앱을 벗어나지 않고 바로 걸으면 아이폰이 지난 기준으로 오늘 꾹게이지를 셈했다.
+// 걷는 중이 아닐 때 저장하면 바뀐 기준을 곧바로 보낸다(바뀌지 않았으면 보내지 않는다. ringBasisPush). 같은 차례의 저장 여럿은 한 번으로 묶고,
+// 기다리지 않는다: 지운 바로 뒤 산책을 시작하면 걷는 중이라 보내지 못했다(아스트라 12/17 5차)
+function basisSoon(){ try{ if(!IOS||W)return; clearTimeout(basisSoon.t); basisSoon.t=setTimeout(function(){ basisSoon.t=0; ringBasisPush(); },0); }catch(e){} }
+function basisFlush(){ try{ if(basisSoon.t){ clearTimeout(basisSoon.t); basisSoon.t=0; ringBasisPush(); } }catch(e){} }   // 산책을 시작하기 바로 전에 아직 안 보낸 기준을 보낸다
+var CAP=window.Capacitor||null;
+var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
+var IOS=false; try{ IOS=NATIVE&&typeof CAP.getPlatform==="function"&&CAP.getPlatform()==="ios"; }catch(e){}
+var store=IOS&&CAP.registerPlugin("PaddWidget"), saved=Promise.resolve(false), replacedAt=0;
+var copyRV=null, batch=0, runAt=Date.now(), retryRead;
+function mirror(raw,rv,replace){
+  var id=batch;
+  return saved=saved.then(async function(){
+    if(id!==batch||copyRV===null)return false;
+    try{
+      await store.writeStore({raw:raw,rv:rv,base:copyRV,replace:!!replace});
+      copyRV=rv;return true;
+    }catch(e){
+      if(e==="stale"||e&&(e.message==="stale"||e.code==="stale")){
+        batch++;copyRV=null;RV_DEAD=false;checkCopy(); // 대기 중인 옛 쓰기도 함께 무효화한다
+      }else toast("기록 사본을 저장하지 못했어요. 저장 공간을 확인해 주세요",5000);
+      return false;
+    }
+  });
+}
+// 번호도 본문에 넣어 두 칸 중 한쪽만 남은 경우를 가린다. 기존 저장소의 첫 사본도 여기서 만든다.
+function writeRecord(n,keep,soft){
+  if(!IOS){localStorage.setItem(KEY,JSON.stringify(n));rvBump(keep);return;}
+  // 대조 중에는 웹에만 입력을 남긴다. 재시작해도 원래 번호로 대조한다.
+  var rv=Math.max(RV,rvRead())+1, waiting=copyRV===null;
+  var meta=waiting?{iosPending:n.iosPending||runAt,iosRV:batch?0:n.iosRV}:
+    {iosRV:rv,iosCut:replacedAt,iosBase:copyRV,iosRun:runAt,iosPending:undefined};
+  var raw=JSON.stringify(Object.assign({},n,meta)), webOK=true;
+  try{localStorage.setItem(KEY,raw);}catch(e){ webOK=false;
+    if(!soft&&e.name==="QuotaExceededError")try{glDrop();localStorage.setItem(KEY,raw);webOK=true;}catch(full){}
+  } // 웹 칸에 못 쓴 경우에도 사본 쓰기는 시도한다
+  if(waiting){redrawn=true;saved=Promise.resolve(false);if(!checking)checkCopy();if(!webOK)throw Error("web");return;}   // 12/14: 사본을 기다리는 중에 웹 칸에도 못 쓰면 저장 실패(어디에도 남지 않았다)
+  if(!keep)RV=rv;
+  try{localStorage.setItem(RVK,String(rv));}catch(e){}
+  mirror(raw,rv);
+}
+function validRecord(r){
+  try{var n=JSON.parse(r);return n&&Array.isArray(n.walks)&&["routes","spots"].every(function(k){return n[k]==null||Array.isArray(n[k]);})?n:null;}catch(e){return null;}
+}
+function webRecord(noCopy){
+  try{
+    var raw=localStorage.getItem(KEY), n=validRecord(raw);
+    if(raw===null||n)return n;
+    if(noCopy){
+      localStorage.setItem(KEY+".bad-"+Date.now(),raw);
+      localStorage.removeItem(KEY);
+      return null;
+    }
+  }catch(e){} // 읽거나 따로 보관하지 못했으면 원본을 그대로 두고 기다린다
+}
+function emptyRecord(){return {ver:3,user:null,dog:null,walks:[],spots:[],routes:[],live:null};}
+// 웹 칸이 정상이면 바로 그린다. 뒤늦은 사본으로 그 사이의 입력을 덮지 않는다.
+async function restore(n){
+  copyMerged=false;copyFresh=false;
+  for(;;){
+    var b=null;
+    try{b=await Promise.race([store.readStore(),new Promise(function(ok,no){setTimeout(function(){no(Error("slow"));},8000);})]);}catch(e){}   // 12/14 아스트라 2차: 답 없이 멈춘 읽기는 8초 뒤 버리고 다시 읽는다
+    if(RV_DEAD)return S;
+    if(!n)n=webRecord(b&&b.rv===0&&b.raw===""); // 잠금이 풀려 웹 칸도 읽히는지 다시 확인
+    if(b&&Number.isSafeInteger(b.rv)&&typeof b.raw==="string"){
+      var copy=validRecord(b.raw), have=n&&(Number.isSafeInteger(n.iosRV)?n.iosRV:rvRead());
+      // 사본 쓰기 직전 앱이 꺼졌다면 다른 실행에서 앞서 쓴 사본을 우선한다.
+      var conflict=n&&(batch||b.rv>n.iosBase&&(!copy||copy.iosRun!==n.iosRun));
+      var missing=copy&&n&&(copy.user&&!n.user||copy.dog&&!n.dog);
+      if(n&&n.iosPending)redrawn=true;
+      copyRV=b.rv;replacedAt=b.replacedAt||0;copyWait=0;
+      RV=Math.max(rvRead(),b.rv,have||0);
+      if(b.rv&&(!b.raw||copy)&&(!n||b.rv>=have||conflict||missing)){
+        if(!n||!copy||b.rv!==n.iosRV||conflict||missing){
+          redrawn=false;
+          if(n&&copy&&copy.user&&copy.dog&&(n.iosCut||0)===replacedAt){
+            copy.spots=copy.spots||[];
+            // 12/14: 사본을 못 읽는 동안 이 폰에서 이어 간 산책(localResume)은 사본의 같은 산책과 합친다(그 사이 누른 기록을 잃지 않게).
+            // 둘 다 걷는 중이면 걷는 산책으로, 이 폰에서 끝냈으면 끝낸 산책으로, 사본 쪽에서 이미 끝났으면 그 끝난 산책에 넣는다.
+            // 이어 가기 표(iosLocal)는 웹 기록에 남으므로 사본을 읽기 전에 앱이 꺼져도 다음에 켤 때 합친다. 아래 새 산책보다 먼저 합친다(아스트라 3차)
+            var mk=n.iosLocal;
+            if(mk&&mk.start){
+              var same=function(x){return x&&x.start===mk.start;};
+              var lw=same(n.live)?n.live:n.walks.filter(same)[0], cl=same(copy.live)?copy.live:null, ci=copy.walks.findIndex(same);
+              var o={done:!!mk.id&&[cl,ci>=0?copy.walks[ci]:null].some(function(x){return x&&x.lm===mk.id;})};   // 이미 합쳐 사본에 쓴 산책(웹 칸만 못 썼다): 길과 거리는 다시 더하지 않는다
+              if(lw&&cl&&lw===n.live){copy.live=liveMerge(cl,lw,mk,lw,copy.spots,o);copyMerged=true;}
+              else if(lw&&cl){copy.live=null;copy.walks.unshift(liveMerge(cl,lw,mk,lw,copy.spots,o));copyMerged=true;}
+              else if(lw&&ci>=0){copy.walks[ci]=liveMerge(copy.walks[ci],lw,mk,copy.walks[ci],copy.spots,o);copyMerged=true;}
+            }
+            // 새 사본을 바탕으로 대조 중 새로 시작한 산책만 더한다. 옛 기록은 합치지 않는다.
+            var since=n.iosPending||runAt;
+            var fresh=function(w){return w&&w.start>=since&&!(copy.live&&copy.live.start===w.start)&&
+              !copy.walks.some(function(x){return x&&x.start===w.start;});};
+            var added=n.walks.filter(fresh);
+            if(added.length){copy.walks=added.concat(copy.walks);redrawn=true;}
+            if(!copy.live&&fresh(n.live)){copy.live=n.live;added.push(n.live);redrawn=true;}
+            // 새로 더한 산책의 꾹은 사본 쪽 꾹자리에 다시 더한다(이 폰의 꾹자리는 사본으로 바뀌므로). 누른 순서대로(먼저 누른 꾹이 자리를 만든다)
+            added.slice().sort(function(a,b){return a.start-b.start;}).forEach(function(w){
+              (w.kkuks||[]).slice().sort(function(a,b){return (a&&a.t||0)-(b&&b.t||0);}).forEach(function(k){ if(k&&k.lat!=null&&k.lng!=null&&spotApply(copy.spots,k))w.newSpot=true; }); });
+            copyFresh=added.length>0;
+            if(added.length||copyMerged){
+              redrawn=true;
+              copy.walks.sort(function(a,b){return (b&&b.start||0)-(a&&a.start||0);});
+              // 이 폰에서 끝낸 산책의 5분 이어 걷기와 걷힌 구름 칸도 옮긴다
+              if(n.resume&&(!copy.resume||n.resume.until>copy.resume.until)&&copy.walks.some(function(w){return w&&w.start===n.resume.start&&w.end;}))copy.resume=n.resume;
+              if(n.fog&&n.fog.v===1&&n.fog.c&&copy.fog&&copy.fog.v===1&&copy.fog.c){ for(var fk in n.fog.c)copy.fog.c[fk]=1; copy.fog.n=Object.keys(copy.fog.c).length; }
+            }
+          }
+          n=copy;
+          if(!redrawn)try{if(copy)localStorage.setItem(KEY,b.raw);else localStorage.removeItem(KEY);}catch(e){}
+        }
+      }else if(n)redrawn=true;
+      if(n!==undefined){
+        try{localStorage.setItem(RVK,String(RV));}catch(e){}
+        $("toast").classList.remove("on");
+        return n||emptyRecord();
+      }
+    }
+    if(n){retryRead=setTimeout(checkCopy,1200);return n;}
+    toast("기록을 다시 불러오고 있어요",3000);
+    await new Promise(function(ok){setTimeout(ok,1200);});
+  }
+}
+async function replaceRecords(n){
+  if(RV_DEAD||W)return;
+  if(copyRV===null){toast("기록을 확인하고 있어요. 잠시 뒤 다시 눌러 주세요");return;}
+  RV_DEAD=true; // 이전 화면의 저장을 막고, 사본을 먼저 확정한다
+  var rv=Math.max(RV,rvRead())+1, raw=n?JSON.stringify(Object.assign({},n,{iosRV:rv,iosCut:Date.now()})):"";
+  if(!await mirror(raw,rv,true)){RV_DEAD=false;return;}
+  if(!n)await pwcWipe();
+  glDrop();
+  try{if(n)localStorage.setItem(KEY,raw);else localStorage.removeItem(KEY);localStorage.setItem(RVK,String(rv));}catch(e){}
+  location.reload();
+}
+RV=rvRead();
+var S=IOS?webRecord():load(), checking, firstPaint=IOS&&!!S, redrawn=false;
+function checkCopy(){
+  clearTimeout(retryRead);
+  if(IOS&&copyRV===null){ if(!copyWait)copyWait=Date.now(); if(!waitT)waitT=setTimeout(function(){waitT=0;localResume();},5100); }   // 사본 읽기가 답 없이 멈춰도 5초 뒤 이어 간다
+  checking=restore(S).then(function(n){
+    checking=null;
+    if(RV_DEAD)return;
+    if(copyRV===null){localResume();return;}
+    clearTimeout(waitT);waitT=0;
+    var ll=S.iosLocal&&S.iosLocal.start||0;
+    if(n!==S){
+      var mg=copyMerged&&ll;   // 이 폰에서 이어 간 산책을 사본과 합쳤다(기록 바꾸기 뒤라 합치지 않은 경우는 아니다)
+      if(mg||copyFresh){undoHide();wUndoHide();}   // 되돌리기는 합치기 전 기록과 꾹자리를 가리킨다. 합친 뒤에는 기록 화면에서 다시 지운다
+      if(W&&mg&&n.live&&n.live.start===W.start&&W!==n.live){Object.assign(W,n.live);n.live=W;}   // 합친 같은 산책: 화면의 산책을 그대로 둔다
+      else if(W&&W!==n.live){
+        var endedHere=mg&&W.start===ll&&!n.live&&n.walks.some(function(x){return x&&x.start===ll;});
+        dropWalk(true);tab("home");
+        if(endedHere)toast("이 산책은 이미 끝나 있었어요. 누른 기록은 그 산책에 넣었어요",4000);
+      }
+      S=n; S.spots=S.spots||[]; S.routes=S.routes||[];
+      if(mg)S.walks.forEach(function(w){ if(w&&w.start===ll&&w.end){ try{ var gd=gaugeDetail(w); w.gauge=gd.ready?gd.score:null; w.slot=gd.slot; }catch(e){} } });   // 합친 끝난 산책: 늘어난 기록으로 꾹게이지를 다시 센다
+      if(S.user&&S.dog){if(!$("main").classList.contains("on"))enterMain();else{$("hdr").textContent=S.dog.name;renderLog();renderHome();}}
+      else {["main","tabs"].forEach(function(k){$(k).classList.remove("on");});$("onb").classList.add("on");}
+    }
+    if(S.iosLocal){delete S.iosLocal;redrawn=true;}   // 합쳤거나(사본 쪽 기록) 웹 기록을 그대로 쓴다: 이어 가기 표는 지운다
+    if(redrawn){redrawn=false;save();}
+    if(!WG.launching&&S.user&&S.dog)widgetLaunch();
+  });
+}
+/* 12/14(남은 결함 2): 사본을 5초 넘게 못 읽으면 이 폰에 남은 웹 기록으로 하던 산책을 이어 간다(말없이 멈추지 않게).
+   사본은 뒤에서 1.2초마다 다시 읽고, 읽히면 restore가 같은 산책을 합친다(liveMerge). 그동안 위젯과 워치 갱신, 카드 눌림 받기는 사본을 읽은 뒤로 미룬다 */
+var copyWait=0, waitT=0, copyMerged=false, copyFresh=false;
+/* 12/14 아스트라 4차: 이어 간 산책을 사본과 합치기 전에는 새 산책을 3분까지 기다린다. 그동안 위젯과 워치는 이어 간 산책을 가리키므로
+   폰에서 다른 산책을 시작하면 위젯과 워치에서 누른 기록이 엉뚱한 산책으로 간다. 3분이 지나도 사본을 못 읽으면 막지 않는다(영영 못 걷지 않게) */
+function localHold(){return IOS&&!!S.iosLocal&&copyRV===null&&Date.now()-(copyWait||Date.now())<180000;}
+function localResume(){
+  if(copyRV!==null)return;
+  if(!copyWait)copyWait=Date.now();
+  if(W||!S||!S.user||!S.dog||!S.live||!S.live.start||Date.now()-copyWait<5000)return;
+  var lv=S.live; if(Date.now()-Math.max(lv.start,lv.resumedAt||0)>5*3600e3)return;   // 5시간 넘은 산책은 사본을 읽은 뒤 정리한다
+  // 이어 가기 표: 이 순간의 길 점 수, 거리, 누른 기록. 사본과 합칠 때 이 뒤에 생긴 것만 사본 쪽에 붙이고, 이 폰에서 지운 기록은 되살리지 않는다.
+  // 앱이 꺼졌다 켜져 다시 이어 가도 처음 표를 그대로 둔다(사본과 갈라진 자리는 처음 이어 간 때)
+  if(!S.iosLocal){   // 표는 처음 이어 간 산책 하나만. 그 산책을 끝내고 새로 시작한 산책은 사본에 없는 새 산책으로 더한다(표를 바꾸면 처음 산책의 끝이 사라진다)
+    var keys=function(a){return (a||[]).map(tapKey);};
+    S.iosLocal={id:Date.now(),start:lv.start,n:(lv.pts||[]).length,d:lv.dist||0,s:lv.sniff||0,g:lv.gaps||0,
+      seen:{poops:keys(lv.poops),kkuks:keys(lv.kkuks),sniffs:keys(lv.sniffs)}};
+  }
+  begin(lv); save(); toast("하던 산책을 이어서 기록해요",3000);
+}
+function tapKey(x){return x&&(x.wid?"w"+x.wid:"t"+x.t);}
+/* 같은 산책의 사본 쪽(c)과 이 폰에서 이어 간 쪽(l)을 합친다. mk: 이어 가기 표, base: 나머지 칸(끝낸 시각, 한 줄 등)의 바탕, spots: 합친 기록의 꾹자리.
+   - 누른 기록: 이 폰 쪽 전부와, 사본 쪽에만 있는 것(이어 가기 전 이 폰에 없던 것). 이어 가기 전에 있었는데 이 폰에서 지운 것은 되살리지 않는다.
+   - 길: 점에 시각이 없으므로 이어 가기 전 길 가운데 긴 쪽 뒤에 이어 간 뒤 새로 걸은 점만 붙인다. 거리, 킁킁 시간, 끊긴 수도 같은 셈
+   - 이어 간 동안 새로 누른 꾹은 사본 쪽 꾹자리에 다시 더한다(이 폰의 꾹자리는 사본으로 바뀌므로) */
+function liveMerge(c,l,mk,base,spots,o){
+  o=o||{};
+  var m=Object.assign({},base), n0=mk.n||0, lp=l.pts||[], cp=c.pts||[], add=lp.slice(n0);
+  if(o.done){ ["pts","dist","sniff","gaps"].forEach(function(k){ if(c[k]!==undefined)m[k]=c[k]; }); }   // 이미 합친 산책: 길과 거리는 사본 그대로
+  else{
+  var lead=cp.length>n0?cp:lp.slice(0,n0), cut=lead===cp&&cp.length>0&&add.length>0;
+  m.pts=lead.concat(cut?[[add[0][0],add[0][1],1]].concat(add.slice(1)):add);   // 사본 쪽 길에서 끊고 잇는다(곧은 줄로 잇지 않게)
+  var more=function(k,k0){return Math.max(l[k]||0,(c[k]||0)+Math.max(0,(l[k]||0)-(mk[k0]||0)));};
+  m.dist=more("dist","d"); m.sniff=more("sniff","s"); m.gaps=more("gaps","g")+(cut&&add[0][2]!==1?1:0);   // 이어 간 쪽 첫 새 점이 이미 끊김이면 그 수는 이 폰 쪽에 들어 있다
+  }
+  m.lm=mk.id;   // 이 이어 가기 표로 합쳤다는 표시(웹 칸만 못 써 다시 켰을 때 두 번 더하지 않게)
+  var dropped=false;
+  ["poops","kkuks","sniffs"].forEach(function(k){
+    var had={},lk={},ck={},put={},out=[];
+    ((mk.seen||{})[k]||[]).forEach(function(x){had[x]=1;});
+    (l[k]||[]).forEach(function(x){if(x)lk[tapKey(x)]=x;});
+    (c[k]||[]).forEach(function(x){if(x)ck[tapKey(x)]=x;});
+    var put1=function(q,x){if(!put[q]){put[q]=1;out.push(x);}};
+    // 이 폰 쪽은 모두 남긴다. 사본 쪽에만 없는 것이 사본에서 지운 것인지, 사본에 아직 안 간 것인지 가릴 수 없어 기록을 잃지 않는 쪽을 고른다(아스트라 3차)
+    (l[k]||[]).forEach(function(x){var q=tapKey(x);if(!x)return;put1(q,x);});
+    (c[k]||[]).forEach(function(x){var q=tapKey(x);if(!x||had[q]&&!lk[q])return;put1(q,x);});          // 사본 쪽. 이 폰에서 지운 것은 빼고
+    // 이 폰에서 지운 꾹: 사본 쪽 꾹자리에서도 그 몫을 뺀다(기록 화면에서 지울 때와 같이 적어 둔 자리 번호로). 늦은 꾹부터 빼야 마지막 방문 시각이 바르게 돌아간다
+    if(k==="kkuks")(c[k]||[]).filter(function(x){var q=tapKey(x);return x&&had[q]&&!lk[q]&&x.lat!=null&&x.sp&&x.sp.f!=null;})
+      .sort(function(a,b){return b.t-a.t;}).forEach(function(x){ if(spotDrop(spots,x))dropped=true; });
+    out.sort(function(a,b){return a.t-b.t;}); m[k]=out;
+  });
+  var ids={},wg=[];
+  (c.wgIds||[]).concat(l.wgIds||[]).forEach(function(x){if(!ids[x]){ids[x]=1;wg.push(x);}});
+  if(wg.length)m.wgIds=wg;   // 카드 눌림 아이디도 합친다(같은 눌림이 큐에서 다시 와도 두 번 넣지 않게)
+  m.taps=Math.max(c.taps||0,l.taps||0);
+  if(c.newSpot||l.newSpot)m.newSpot=true;
+  if(dropped)m.newSpot=spots.some(function(s){ return !!s&&s.first>=m.start&&(!m.end||s.first<=m.end); });
+  var had={};((mk.seen||{}).kkuks||[]).forEach(function(x){had[x]=1;});
+  var ck={};(c.kkuks||[]).forEach(function(x){ck[tapKey(x)]=1;});
+  (l.kkuks||[]).forEach(function(k){ if(!k||had[tapKey(k)]||ck[tapKey(k)]||k.lat==null||k.lng==null)return;
+    if(spotApply(spots,k))m.newSpot=true; });
+  return m;
+}
+/* 꾹 하나의 몫을 꾹자리에서 뺀다(spotOut과 같은 셈). 적어 둔 자리 번호(k.sp.f)로만 찾는다 */
+function spotDrop(spots,k){
+  for(var i=0;i<spots.length;i++){ var f=spots[i]; if(!f||f.id!==k.sp.f)continue;
+    if(f.n>1){ f.n--; f.lat=(f.lat*(f.n+1)-k.lat)/f.n; f.lng=(f.lng*(f.n+1)-k.lng)/f.n; if(k.sp.l!=null&&f.last===k.sp.t)f.last=k.sp.l; }
+    else spots.splice(i,1);
+    return true; }
+  return false;
+}
+/* 꾹 하나를 꾹자리 목록에 더한다(recordPee와 같은 셈: 8m 안이면 그 자리, 아니면 새 자리). 새 자리면 true */
+function spotApply(spots,k){
+  var p={lat:k.lat,lng:k.lng};
+  for(var i=0;i<spots.length;i++)if(dist(spots[i],p)<=8){var f=spots[i];f.n++;f.last=Math.max(f.last||0,k.t);
+    f.lat=(f.lat*(f.n-1)+p.lat)/f.n;f.lng=(f.lng*(f.n-1)+p.lng)/f.n;return false;}
+  spots.push({lat:p.lat,lng:p.lng,n:1,first:k.t,last:k.t});return true;
+}
+if(IOS&&S){
+  replacedAt=S.iosCut||0;
+  if(Number.isSafeInteger(S.iosRV))RV=Math.max(RV,S.iosRV);
+  checkCopy();
+}else if(IOS){S=await restore(S);if(S&&S.iosLocal&&copyRV!==null){delete S.iosLocal;redrawn=true;}if(redrawn){redrawn=false;writeRecord(S);}}   // 12/14 아스트라 3차: 이 경로에서도 대조를 마치면 이어 가기 표를 지운다
+else S=S||emptyRecord();
 document.addEventListener("visibilitychange",function(){ if(!document.hidden)rvFresh(); });
 window.addEventListener("pageshow",function(){ rvFresh(); });
 window.addEventListener("focus",function(){ rvFresh(); });
@@ -3034,8 +3282,6 @@ function picked(box){ return Array.prototype.filter.call(box.querySelectorAll("b
    ② 뒤로 가기: 시트 닫기 → 산책 중이면 앱을 내리기만 (절대 종료 안 함)
    ③ 공유·파일 저장은 네이티브 공유 시트 (WebView엔 navigator.share도 다운로드도 없다)
    웹에서는 전부 꺼져 있고 예전과 똑같이 돈다. */
-var CAP=window.Capacitor||null;
-var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
 /* 0.5.0 아이폰 앱 준비: 같은 웹 코드가 아이폰 앱 안에서도 돈다(아이폰 앱은 웹 파일을 앱 안에 넣어 둔다).
    아이폰 앱일 때만 달라지는 것:
    ① 위치는 플러그인으로만 받는다. 웹뷰의 위치 기능은 앱 권한 창 뒤에 "localhost가 위치를 쓰려 합니다" 창을 한 번 더 띄운다.
@@ -3043,7 +3289,6 @@ var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatfor
    ③ 새 버전 받기 띠와 받기 페이지 링크를 쓰지 않는다(다른 스토어 이야기를 앱에 넣지 않는다).
    ④ 처리방침처럼 앱 밖에 있는 페이지는 사파리로 연다.
    웹과 안드로이드 앱은 예전과 똑같이 돈다. 맥과 아이폰에서 돌려 보지는 못했다(시험은 다리 흉내로만 했다). */
-var IOS=false; try{ IOS=NATIVE&&typeof CAP.getPlatform==="function"&&CAP.getPlatform()==="ios"; }catch(e){}
 /* 0.5.0 고침 3: 화면 높이 등급. 낮은 화면에서는 시작 화면의 간격을 줄인다(CSS의 .h830, .h700).
    글자를 넣는 중에는 다시 재지 않는다: 안드로이드 앱은 키보드가 올라오면 화면 높이가 줄어드는데, 그때 배치가 바뀌면 안 된다 */
 function hClass(){ try{ var a=document.activeElement; if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))return;
@@ -3054,7 +3299,7 @@ var NP={};
 if(NATIVE&&CAP.registerPlugin){
   (IOS?["BackgroundGeolocation","App","Share","Filesystem","PaddWidget"]   // 0.5.2: 아이폰 산책 카드(라이브 액티비티)
       :["BackgroundGeolocation","App","Share","Filesystem","LocalNotifications","PaddWidget"]).forEach(function(n){
-    try{NP[n]=CAP.registerPlugin(n);}catch(e){}});
+    try{NP[n]=IOS&&n==="PaddWidget"?store:CAP.registerPlugin(n);}catch(e){}});
   document.documentElement.classList.add("native");
   if(IOS)document.documentElement.classList.add("ios");
 }
@@ -3081,7 +3326,7 @@ function nativeInit(){
       if($("onb").classList.contains("on")&&st&&st.id!=="st0"){var sn=+st.id.slice(2);step(sn<=2?0:sn-1);return;}
       NP.App.minimizeApp();
     });
-    NP.App.addListener("resume",function(){if(W)tick();widgetLaunch();widgetDrain(true);});
+    NP.App.addListener("resume",function(){if(W)tick();widgetLaunch();if(!IOS)widgetDrain(true);});
     if(WG.on)try{NP.PaddWidget.addListener("launch",function(){widgetLaunch();});}catch(e){}
     NP.App.getInfo().then(function(i){
       S.app={v:i.version,b:+i.build||0};
@@ -3112,17 +3357,75 @@ function wgEndOf(w){ return {startedAt:Math.round(w.start),endedAt:Math.round(w.
   ring:w.gauge==null?-1:Math.max(0,Math.min(1,w.gauge/100)),pee:(w.kkuks||[]).length,poop:(w.poops||[]).length,sniff:(w.sniffs||[]).length,taken:Array.isArray(w.wgIds)?w.wgIds.slice():[]}; }
 function widgetPush(){
   if(!WG.on)return;
-  if(wgBusy()){WG.pend=true;return;}   // 위젯에서 누른 걸 받는 중이면 받은 뒤에 올린다(숫자가 잠깐 줄어 보이지 않게)
+  if(IOS&&copyRV===null||wgBusy()){WG.pend=true;return;}   // 사본과 위젯 눌림을 확인한 뒤에 올린다
+  // 끝내지 않은 산책을 되살리는 중(S.live는 있는데 아직 W가 없음)이면 미뤄 둔다: '걷는 중 아님'이 그 산책을 끝난 것으로 만든다(ringBasisPush와 같은 까닭, 아스트라 12/17 3차)
+  if(IOS&&!W&&S.live&&S.live.start){WG.pend=true;return;}
   WG.pend=false; var w=W;
   var o={walking:!!w,startedAt:w?Math.round(w.start):0,km:w?((w.dist||0)/1000).toFixed(2):"0.00",
     pee:w?(w.kkuks||[]).length:0,poop:w?(w.poops||[]).length:0,sniff:w?(w.sniffs||[]).length:0,ring:w?cardRing(w):-1,
     taken:w&&Array.isArray(w.wgIds)?w.wgIds.slice():[]};   // taken: 이 횟수에 이미 들어간 카드 눌림 아이디. 카드는 큐에 남은 눌림 중 이것만 빼고 더한다(두 번 세지 않게)
   if(w&&WG.ls!==w.start){ o.look=kcLook(S.dog&&S.dog.look); WG.ls=w.start; }
+  if(IOS&&w&&w.resumedAt)o.resumedAt=w.resumedAt;
+  if(IOS&&w){ o.still=Math.round(w.sniff||0);   // 06 12/17: 워치나 카드에서 끝낸 순간 아이폰이 오늘 꾹게이지를 어림할 때 쓰는 멈춘 시간(ms)
+    o.dm=typeof w.dist==="number"&&isFinite(w.dist)&&w.dist>=0?w.dist:0;   // 반올림하지 않은 거리(m). km은 10m 단위라 오늘 꾹게이지가 1쯤 어긋났다(아스트라 12/17)
+    try{ o.lv=hardLv(dayOf(w.start)).lv.slice(); if(w.hard===1||w.hard===2)o.wh=w.hard; }catch(e){} }   // 걷는 사이 바뀐 그날 힘든 시간대 등급과 이 산책의 꼬리표(이어 걸은 산책). 끝내는 길과 같은 값으로 셈하게
   if(!w&&WG.end){ o.end=WG.end; WG.end=null; }
-  NP.PaddWidget.update(o).catch(function(){WG.on=false;});
+  if(IOS&&!w&&!RV_DEAD){ try{ var rb=ringBasis(), rk=JSON.stringify(rb); if(rk!==WG.rb){ o.basis=rb; WG.rb=rk; } }catch(e){} }   // 06 12/16: 앱 화면 없이 걷는 동안의 링(아래 ringBasis)
+  NP.PaddWidget.update(o).then(function(r){ if(o.basis&&r&&r.basisSaved===false)WG.rb=null; },function(){WG.on=false;});   // 기준을 남기지 못했으면 다음에 다시 보낸다(아스트라 12/16)
   WG.p=Date.now();
 }
 function widgetPushSoon(){ if(WG.on&&Date.now()-WG.p>10000)widgetPush(); }
+// 06 12/16(아스트라 검토): 날씨 등급, 배변 습관, 지운 기록은 위젯을 다시 보내지 않고도 바뀐다. 폰을 내려놓을 때와 날씨를 받았을 때 기준이 바뀌었으면 한 번 더 남긴다
+// 끝내지 않은 산책을 되살리는 중(S.live는 있는데 아직 W가 없음)이거나 위젯 이어 받기 중이면 보내지 않는다: '걷는 중 아님'이 그 산책을 끝난 것으로 만든다(아스트라 12/16 3차)
+function ringBasisPush(){ try{ if(IOS&&WG.on&&!W&&!S.live&&!WG.launching&&!RV_DEAD&&JSON.stringify(ringBasis())!==WG.rb)widgetPush(); }catch(e){} }
+document.addEventListener("visibilitychange",function(){ if(document.hidden)ringBasisPush(); });
+/* 06 12/16 "폰에서 앱을 켜야만 워치에 링이 보여요": 워치나 위젯에서 시작해 앱 화면이 아직 이어 받지 않은 산책은
+   아이폰(RingBasis.swift)이 이 값으로 gaugeDetail과 같은 식을 셈한다. 시간대별 평소 기준(baseline)과 오늘, 내일의 힘든 시간대 등급(hardLv).
+   걷는 중이 아닐 때만 셈해 바뀌었을 때 보낸다. 숫자만 보내고 위치나 기록은 보내지 않는다 */
+function ringBasis(){
+  var now=Date.now(), d0=dayOf(now), d1=dayOf(new Date(Math.floor(d0/1e4),Math.floor(d0/100)%100-1,d0%100+1,12).getTime()), o={slots:{},hard:[{day:d0,lv:hardLv(d0).lv},{day:d1,lv:hardLv(d1).lv}]};   // 내일은 달력으로 센다(서머타임 날에도 하루 뒤)
+  HARD_SL.forEach(function(sl){ var B=baseline(sl); o.slots[sl]={dist:B.dist,kkuk:B.kkuk,sniff:B.sniff,poop:!!B.poopCounts,prov:B.prov}; });
+  try{ o.day=dayBasis(now); }catch(e){}   // 06 12/17: 위젯과 잠금 화면 링에 보일 오늘 꾹게이지(아래 dayBasis). 못 셌으면 빼고 보낸다
+  return o;
+}
+/* 06 12/17 "산책이 끝나면 어디서 끝냈든 게이지가 바로": 홈 위젯과 잠금 화면의 강아지 링은 앱 홈 카드와 같은 오늘 꾹게이지(dayScore)다.
+   score는 지금 그 값(오늘 산책이 없으면 -1). 나머지는 앱 화면이 아직 받지 않은 산책(워치, 위젯, 잠금 화면 카드에서 끝냄)을
+   아이폰(DayRing.swift)이 dayScore와 같은 식으로 더해 보는 데 쓰는 값이다: 그날의 평소 값(평소 하루 B, 평소 횟수, 똥을 세는지, 임시 쪽 값 q,
+   그 시간대에 나간 날의 비율 hp), 오늘 산책마다 한 줄(tw: 시작, 끝, 거리, 멈춘 시간, 꾹 수, 똥 수, 힘든 시간대 꼬리표가 있나. 기록 차례),
+   시간대 평소 산책(baseline)을 다시 셈할 표본(smp: 그 시간대 최근 산책 15번과 힘든 시간대가 아닌 산책 15번의 시작, 거리, 멈춘 시간, 꾹 수, 그리고 보통 산책 수),
+   힘든 시간대 등급, 그리고 다음 날(새벽 4시 뒤)의 평소 값을 셈할 재료(nd: 오늘 전 14일의 하루 합계 줄, 임시 쪽 값을 셀 최근 산책, 몸무게 기준, 배변 습관).
+   다음 날 평소 값은 아이폰이 셈한다: 웹이 아직 받지 않은 오늘 산책(워치에서만 끝냄)도 오늘 합계 줄로 넣어야 해서다(아스트라 12/17 2차. 웹이 미리 셈해 보내면 그 산책이 빠졌다).
+   새 산책이 그 시간대 표본에 들어 평소 몫이 바뀌는 것, 이어 걸은 산책, 앱을 열기 전 다음 날 첫 산책까지 아이폰이 똑같이 셈한다.
+   거리와 멈춘 시간은 아이폰이 대강 센 값이라 어림이고, 앱 화면이 그 산책을 받으면 이 값으로 바뀐다. 숫자만 보내고 위치나 기록은 보내지 않는다 */
+function dayBasis(now){
+  now=now||Date.now();
+  var dk=dayOf(now), D=dayScore(dk), ws=dayWalks(dk), KS=["dist","sniff","kkuk"];
+  var three=function(x){ var r={}; KS.forEach(function(k){ r[k]=x[k]; }); return r; };
+  var nv=function(v){ return typeof v==="number"&&isFinite(v)?v:0; }, fin=S.walks.filter(function(w){ return w.end; });
+  var ph=pottyHabit(), usual=D.B.n>=5?Math.floor(D.B.walks||1):0;   // dayScore가 그날 처음에 정하는 값과 같은 식
+  var o={B:three(D.B),usual:usual>=2?usual:0,pc:ph==="out"||(ph!=="in"&&D.B.n>=5&&D.B.poopRate>=0.5),q:three(baseQ(fin,dk,3,provBase()).Q),hp:hardHas(now)};
+  var ds0=dayStart(now), s0=new Date(ds0), t1=new Date(s0.getFullYear(),s0.getMonth(),s0.getDate()+1,12).getTime(), d1=dayOf(t1), from=dayStart(t1)-14*864e5, by={}, keys=[];   // 다음 날은 달력으로 센다
+  o.day=dk; o.score=D.n?D.score:-1; o.kk=RING_KKUK; o.lv=hardLv(dk).lv.slice(); o.tw=[]; o.smp={};
+  // 다음 날 평소 하루(dayBaseline)의 재료: 오늘 앞의 날마다 합계 한 줄 [날짜, 거리, 멈춘 시간, 꾹 수, 똥 수, 나간 횟수, 힘든 시간대 산책이 있었나, 나간 시간대(아침 1, 낮 2, 저녁 4)].
+  // 오늘 줄은 아이폰이 tw로 만든다. 임시 쪽 값(baseQ)의 재료: 세는 범위 안의 산책 새것부터 15번(ga)과 힘든 시간대가 아닌 것 15번(gp), 그 전체 수(gpn)
+  fin.forEach(function(w){ if(w.start<from||w.start>=ds0)return; var k=dayOf(w.start); if(!by[k]){ by[k]=[]; keys.push(k); } by[k].push(w); });
+  o.nd={pb:three(provBase()),ph:ph==="out"?1:(ph==="in"?2:0),ga:[],gp:[],gpn:0,
+    days:keys.map(function(k){ var t=sumWalks(by[k]), mk=0; by[k].forEach(function(w){ mk|=1<<HARD_SL.indexOf(slotOf(w.start)); });
+      return [k,nv(t.dist),nv(t.sniff),nv(t.kkuk),nv(t.poop),t.outs,by[k].some(function(w){ return w.hard; })?1:0,mk]; })};
+  goodWalks(fin,d1).forEach(function(w){ var x=[Math.round(w.start),nv(w.dist),nv(w.sniff),(w.kkuks||[]).length];
+    if(o.nd.ga.length<15)o.nd.ga.push(x); if(!w.hard){ o.nd.gpn++; if(o.nd.gp.length<15)o.nd.gp.push(x); } });
+  ws.forEach(function(w){ o.tw.push([Math.round(w.start),w.end||w.start,nv(w.dist),nv(w.sniff),nv((w.kkuks||[]).length),nv((w.poops||[]).length),w.hard?1:0]); });
+  // 오늘 산책에 이미 넣은 카드, 워치 눌림 아이디(새 산책의 마지막 것부터 400개). 아이폰은 끝낸 뒤 늦게 닿은 워치 눌림을 이 목록에 들 때까지 더해 둔다(아스트라 12/17 3차).
+  // 120개였을 때 앞 산책의 늦은 눌림이 목록에서 빠져 두 번 셌다(아스트라 12/17 4차)
+  o.wid=[]; ws.forEach(function(w){ var a=Array.isArray(w.wgIds)?w.wgIds:[]; for(var i=a.length-1;i>=0&&o.wid.length<400;i--)o.wid.push(String(a[i])); });
+  // baseline의 표본(14번)에서 오늘 산책 하나를 빼고 볼 때가 있어 한 번 더(15번) 보낸다
+  HARD_SL.forEach(function(sl){ var a=[], p=[], pn=0;
+    fin.forEach(function(w){ if(slotOf(w.start)!==sl)return;
+      var x=[Math.round(w.start),nv(w.dist),nv(w.sniff),nv((w.kkuks||[]).length)];
+      if(a.length<15)a.push(x); if(!w.hard){ pn++; if(p.length<15)p.push(x); } });
+    o.smp[sl]={a:a,p:p,pn:pn}; });
+  return o;
+}
 /* 0.5.0(Codex 11/10): 답이 늦게 와서 그 산책이 이미 끝났으면, 끝난 그 산책 기록에 붙여 저장한다.
    앱이 가져가는 순간 위젯 쪽 큐는 비워지므로 여기서 버리면 다시 받을 수 없다. 위치는 알 수 없어 비워 둔다 */
 function widgetLate(w,evs){
@@ -3176,14 +3479,51 @@ function wgUndo(w,ref){
   });
   return hit;
 }
+// 폰 화면 없이 끝낸 산책은 위치 감시나 날씨 요청을 새로 시작하지 않고 기존 거리 계산만 돌린다.
+function replayPoints(w,ev){
+  var prior=[W,lastFix,gpsResume,jW,jG,jC,jN];
+  try{
+    if(w!==W){lastFix=null;gpsResume=false;jW=0;W=w;}
+    var lt=Math.max(lastFix?lastFix.t:0,w.ntT||0,w.anc&&w.anc.t||0);
+    (ev.pts||[]).forEach(function(p){
+      if(!p||!(p[0]>lt)||p[0]>ev.t)return;
+      w.ntT=lt=p[0];
+      gpsFix({t:p[0],lat:p[1],lng:p[2],acc:p[3],spd:p[4]<0?null:p[4]},true);
+    });
+  }finally{[W,lastFix,gpsResume,jW,jG,jC,jN]=prior;}
+}
 function wgTake(evs){
   var now=Date.now(), ack=[], gone={}, ch=[], got=[];   // got: 걷는 중 산책에 이번에 받은 카드 기록(12/9 B안)
+  if(replacedAt)evs=evs.filter(function(ev){
+    if(!ev||ev.t>replacedAt&&(ev.ws>replacedAt||walkByStart(ev.ws)))return true;
+    ack.push(String(ev.id));return false;
+  });
+  var ends=new Map();
+  evs=evs.slice().sort(function(a,b){return (a&&a.t)-(b&&b.t);});
+  evs.forEach(function(ev){
+    if(!ev||ev.type!=="end"||ev.id==null||!(ev.ws>0&&ev.t>=ev.ws&&ev.t<=now+60000))return;
+    var w=walkByStart(ev.ws);
+    if(!w&&Array.isArray(ev.pts)&&S.user&&S.dog){
+      w={start:ev.ws,dist:0,sniff:0,pts:[],poops:[],kkuks:[],sniffs:[],newSpot:false,taps:1,widget:1};
+    }
+    if(!w||w.end||ev.t<=(w.resumedAt||0)||ends.has(w))return;
+    ends.set(w,ev.t);
+    replayPoints(w,ev);
+    if(w===W)return;
+    if(w===WG.xlw){WG.xlw=null;if(S.live===w)S.live=null;}
+    w.end=ev.t;delete w.anc;S.walks.unshift(w);ch.push(w);
+    // 12/17 아스트라: 앱 화면 없이 끝난 산책에도 다른 끝내기 길처럼 그 시간대 등급 꼬리표를 붙인다(고침 5). 없으면 힘든 시간대에 걸은 산책의 링과 평소 기준이 보통 산책으로 셈해진다
+    if(w.hard==null){ try{ var hl3=hardLv(dayOf(w.start)).lv[HARD_SL.indexOf(slotOf(w.start))]; if(hl3)w.hard=hl3; }catch(e){} }
+    if(w.alwaysAsk&&!S.alwaysAsked){delete w.alwaysAsk;S.alwaysAsked=1;alwaysAsk(w.start);}
+    S.walks.sort(function(a,b){return b.start-a.start;});
+  });
   function regauge(w){ if(w!==W&&w.end){ try{ var gd=gaugeDetail(w); w.gauge=gd.ready?gd.score:null; w.slot=gd.slot; }catch(e){} } }   // 끝난 산책의 꾹게이지(Codex PR #3과 같은 방법)
   function mark(w){ if(ch.indexOf(w)<0)ch.push(w);
     if(w!==W&&w.end&&w.autoEnd){ if(w.end0==null)w.end0=w.end; var en=w.end0;   // 자동으로 끝낸 산책: 처음 끝 시각과 남은 기록 중 늦은 것(늦게 온 눌림을 되돌리면 돌아온다)
       ["kkuks","poops","sniffs"].forEach(function(k){ (w[k]||[]).forEach(function(x){ if(x&&x.t>en)en=x.t; }); }); w.end=en; }
     regauge(w); }                                                      // 붙인 그 자리에서 다시 계산해 중간 저장도 새 값
-  evs.forEach(function(ev){ if(ev&&ev.type==="undo"&&ev.ref!=null&&ev.id!=null){ var g=String(ev.ref); (gone[g]=gone[g]||[]).push(String(ev.id)); } });
+  function late(w,t){return w&&(t>(ends.get(w)||(!w.autoEnd&&w.end)||Infinity)||(w.pauses||[]).some(function(p){return t>p[0]&&t<p[1];}));}
+  evs.forEach(function(ev){ if(ev&&ev.type==="undo"&&ev.ref!=null&&ev.id!=null&&!late(walkByStart(ev.ws),ev.t)){ var g=String(ev.ref); (gone[g]=gone[g]||[]).push(String(ev.id)); } });
   evs.forEach(function(ev){
     if(!ev||ev.id==null)return;
     var id=String(ev.id), t=+ev.t, w=walkByStart(ev.ws);
@@ -3191,6 +3531,7 @@ function wgTake(evs){
     if(now-t>7*864e5&&(!w||w.wgPruned)){ ack.push(id); return; }     // 7일 넘은 눌림은 맞는 산책이 없거나 그 산책의 눌림 아이디를 정리했으면 버린다
     if(!w)return;                                                      // 맞는 산책이 없으면 남긴다
     ack.push(id);
+    if(ev.type==="end"||late(w,t))return;
     if(!Array.isArray(w.wgIds))w.wgIds=[];
     if(w.wgIds.indexOf(id)>=0)return;                                  // 이미 받은 눌림
     w.wgIds.push(id);                                                  // 기록과 같은 저장에 들어간다
@@ -3210,6 +3551,12 @@ function wgTake(evs){
       if(!has){ w.wgIds.splice(w.wgIds.indexOf(id),1); ack.splice(ack.indexOf(id),1); } }
   });
   ch.forEach(regauge);                                                 // 한 묶음에서 끝난 산책 여럿이 바뀌면 서로의 기준이 되므로 묶음 끝에서 한 번 더 맞춘다
+  if(W&&ends.has(W)){endAsk(false);endWalk(ends.get(W));}
+  if(!W&&S.walks[0]&&ch.indexOf(S.walks[0])>=0&&now-S.walks[0].end<300000){
+    WG.end=wgEndOf(S.walks[0]);
+    if(ends.has(S.walks[0]))S.resume={start:WG.end.startedAt,until:WG.end.endedAt+300000};
+  }
+  if(WG.xlw&&now-Math.max(WG.xlw.start,WG.xlw.resumedAt||0)<=5*3600e3){var live=WG.xlw;WG.xlw=null;begin(live);}
   if(WG.xlw){ var xl=WG.xlw; WG.xlw=null; liveExpire(xl); try{ renderLog(); renderHome(); }catch(e){} }   // 기다리던 5시간 넘은 산책: 받은 눌림까지 넣고 정리해 저장한 뒤에 ack한다
   if(WG.end){ var we=walkByStart(WG.end.startedAt); if(we&&we!==W&&ch.indexOf(we)>=0)WG.end=wgEndOf(we); }   // 아직 안 보낸 끝 모습도 새 값으로
   if(W&&ch.indexOf(W)>=0)tick();
@@ -3219,7 +3566,11 @@ function wgTake(evs){
   if(!ack.length)return Promise.resolve(changed);
   if(W)S.live=W;
   if(!(W?persistLive():save()))return Promise.resolve(changed);       // 저장이 안 되면 ack하지 않는다(다음에 다시 온다)
-  return NP.PaddWidget.ack({ids:ack}).then(function(){ return changed; },function(){ return changed; });
+  return Promise.race([saved,new Promise(function(ok){setTimeout(ok,3000);})])
+    .then(function(ok){if(ok)return NP.PaddWidget.ack({ids:ack}).then(function(){
+      // 12/17 아스트라 4차: 웹이 버린 눌림(이어 걷기 전 쉰 사이에 누른 것 등)은 기록이 바뀌지 않아 오늘 몫을 다시 보내지 않았다.
+      // 아이폰이 늦게 닿은 눌림으로 더해 둔 것을 큐가 빈 뒤의 몫으로 걷어 내게 한 번 더 보낸다
+      if(IOS){ WG.rb=null; if(!W)changed=true; } });}).then(function(){return changed;},function(){return changed;});
 }
 /* 12/9 B안(06): 앱으로 돌아왔을 때 카드(아일랜드, 잠금 화면, 위젯, 워치)에서 누른 것을 받았으면 7초 동안 알리고,
    [하나 지우기]로 받은 것 가운데 마지막 한 건을 지운다(잘못 누른 것). 받은 기록에는 되돌리기 바를 따로 띄우지 않는다 */
@@ -3236,13 +3587,17 @@ function wgGotShow(w,got){
 }
 function widgetDrain(force){
   if(!WG.on||(!W&&!IOS))return null;                    // 0.5.2: 아이폰 카드는 걷는 중이 아니어도 가져간다(앱이 뜰 때, 깨어날 때). 안드로이드는 예전처럼
-  if(wgBusy())return WG.pr;
+  if(IOS&&copyRV===null)return null;
+  if(wgBusy()){
+    if(IOS&&force&&WG.pr)return WG.pr.then(function(){return widgetDrain(true);});
+    return WG.pr;
+  }
   var now=Date.now(); if(!force&&now-WG.t<1500)return null; WG.t=now; WG.busy=true;
   var w0=W;                                             // 이 요청은 이 산책의 것이다. 답이 늦어도 이 산책에 붙인다
   var pr=NP.PaddWidget.drain().then(function(r){
     var evs=(r&&r.events)||[];
-    if(IOS){ var fin=function(c){ WG.busy=false; if(c!==false||WG.pend)widgetPush(); }, q=null;
-      try{ q=wgTake(evs); }catch(e){}
+    if(IOS){ var fin=function(c){ WG.busy=false; if(c!==false||WG.pend)widgetPush(); return true; }, q=null;
+      try{ q=wgTake(evs); }catch(e){WG.busy=false;try{ if(WG.pend)widgetPush(); }catch(e2){}return false;}   // 12/17 아스트라: 받는 사이 미뤄 둔 보내기(끝낸 산책의 끝 모습)를 버리지 않는다
       return q?q.then(fin,fin):fin(); }
     WG.busy=false; if(!evs.length){ if(WG.pend)widgetPush(); return; }
     if(W!==w0){ widgetLate(w0,evs); if(WG.pend)widgetPush(); return; }
@@ -3258,7 +3613,8 @@ function widgetDrain(force){
     });
     if(got.length){ try{ wgGotShow(W,got); }catch(e){} }
     widgetPush();
-  },function(){WG.busy=false;if(!IOS)WG.on=false;});    // 0.5.2: 아이폰 카드 플러그인은 늘 답하므로 한 번 실패로 끄지 않는다(다음에 다시 가져간다)
+  },function(){WG.busy=false;if(!IOS)WG.on=false;else if(WG.pend)widgetPush();});    // 0.5.2: 아이폰 카드 플러그인은 늘 답하므로 한 번 실패로 끄지 않는다(다음에 다시 가져간다)
+  // 12/17 아스트라: 가져오기가 늦게 실패해도 그사이 미뤄 둔 보내기(앱에서 끝낸 산책의 끝 모습)는 바로 보낸다. 예전에는 다음 보내기까지 위젯이 '산책 중'으로 남았다
   var clr=function(){ if(WG.pr===pr)WG.pr=null; };
   WG.pr=pr; pr.then(clr,clr);
   return pr;
@@ -3278,40 +3634,64 @@ function stopWalk(){
 }
 function widgetLaunch(){
   if(!WG.on)return;
-  NP.PaddWidget.consumeLaunch().then(function(r){
-    if(r&&r.action==="native"&&r.start){ nativeTake(r); return; }
-    if(r&&r.needAlways&&r.action!=="start")WG.needAl=Date.now();   // 아스트라 12/11 P1: needAlways와 시작이 두 번에 나뉘어 올 수 있다(앞의 것이 needAlways만 가져간다)
-    if(r&&r.action==="start"&&!W&&S.user&&S.dog){ startWalk(null);
-      var na=!!r.needAlways||(WG.needAl&&Date.now()-WG.needAl<120e3); WG.needAl=0;
-      // 06 12/11: 위젯이 '항상 허용'이 없어 앱을 열어 시작했다. 지금 묻지 않고(확인 창은 답할 때까지 웹을 멈춘다) 이 산책이 끝난 뒤 한 번만 묻는다
-      if(W&&na&&IOS&&!S.alwaysAsked){ W.alwaysAsk=1; S.live=W; persistLive(); } }   // 12/11 검토: 바로 묻으면 주머니에 넣은 채 걷는 동안 GPS 처리가 멈춘다
-  }).catch(function(){WG.on=false;});
+  clearTimeout(WG.retry);
+  if(IOS&&WG.launching){WG.again=true;return;}
+  if(IOS)WG.launching=true;
+  NP.PaddWidget.consumeLaunch().then(async function(r){
+    if(IOS){
+      await checking;
+      if(r&&r.askEnd)WG.pendingEnd=+r.askEnd;
+      if(copyRV===null){if(r&&r.action==="start")WG.pendingStart=r;return;}
+      if(RV_DEAD||!S.user||!S.dog)return;
+      if(!W&&S.live&&S.live.start)WG.xlw=S.live;
+      if(!W&&!S.live&&S.walks[0]&&Date.now()-S.walks[0].end<300000)WG.end=wgEndOf(S.walks[0]);
+      if(!await widgetDrain(true)){
+        if(r&&r.action==="start")WG.pendingStart=r;
+        WG.retry=setTimeout(widgetLaunch,1200);return;
+      }
+      if(WG.pendingStart&&!r.action)r=WG.pendingStart;
+      WG.pendingStart=null;
+    }
+    if(r&&r.action==="native"&&r.start)nativeTake(r);
+    else if(r&&r.action==="start"&&!W&&S.user&&S.dog)startWalk(null,IOS&&r.needAlways);
+    // 12/14: iOS 16 위젯의 끝내기는 바로 끝내지 않고 앱의 '산책을 끝낼까요?'를 띄운다(그 산책일 때만. 워치나 위젯이 시작해 방금 넘겨받은 산책도)
+    var ae=WG.pendingEnd||0; WG.pendingEnd=0;
+    if(ae&&W&&Math.round(W.start)===Math.round(ae))endAsk(true);
+  }).catch(function(){if(!IOS)WG.on=false;else if(!RV_DEAD)WG.retry=setTimeout(widgetLaunch,1200);}).finally(function(){
+    if(IOS){WG.launching=false;if(WG.again){WG.again=false;widgetLaunch();}}
+  });
 }
 /* 12/4(06 "위젯에서 앱을 열지 않고 시작"): 아이폰 위젯 단추가 앱을 띄우지 않고 시작한 산책을 이어 받는다.
    그 사이 아이폰 쪽이 모은 점을 시작 시각 그대로 gpsFix에 넣어 거리와 길을 이 화면의 계산으로 다시 센다. 그 뒤 아이폰 쪽 기록을 끝낸다.
    5시간 넘었거나 강아지 등록 전이면 버린다. 이미 걷는 중이면(같은 산책) 넘겨받을 것 없이 끝낸다 */
 function nativeTake(r){
   var ws=+r.start, done=function(){ try{ NP.PaddWidget.nativeDone({start:ws}).catch(function(){}); }catch(e){} };
+  if(ws<=replacedAt){done();return;}
   if(WG.ntw===ws||(W&&W.start===ws)||S.walks.some(function(x){ return x&&x.start===ws; })){   // 끝내 저장한 뒤 nativeDone이 닿기 전에 앱이 꺼졌어도 다시 시작하지 않는다(12/10 아스트라 2차)   // 12/10 Codex P0(#30): 이미 넘겨받은 산책(저장 못 한 채 끝냈어도). 새로 시작하지 않고, 저장이 되면 ntFlush가 한 번만 아이폰 쪽 기록을 지운다
     WG.ntw=null;   // 점을 다 더하기 전의 중간 저장(gpsFix)에서 지우지 않게
     /* 검토 반영(페이블, 아스트라 2차): 이어 걷기나 다시 켠 직후라 lastFix가 없어도, 제자리에 머물러 W.anc가 오래됐어도 이미 넣은 점(W.ntT: 아이폰 쪽 점 가운데 넣은 마지막 시각)은 다시 넣지 않는다 */
     if(W&&W.start===ws){ var lt=Math.max(lastFix?lastFix.t:0,W.ntT||0,W.anc&&W.anc.t||0); (r.pts||[]).forEach(function(p){ if(!p||p.length<3||!(+p[0]>lt))return; W.ntT=Math.max(W.ntT||0,+p[0]);   // 아이폰 쪽이 그 사이 더 모은 점만
-      gpsFix({lat:+p[1],lng:+p[2],t:+p[0],acc:p[3]==null?null:+p[3],spd:(p[4]==null||+p[4]<0)?null:+p[4]}); }); S.live=W; }
+      gpsFix({lat:+p[1],lng:+p[2],t:+p[0],acc:p[3]==null?null:+p[3],spd:(p[4]==null||+p[4]<0)?null:+p[4]},true); }); S.live=W; }
     WG.ntw=ws; persistLive(); return; }
-  if(W||!S.user||!S.dog||!isFinite(ws)||Date.now()-ws>5*3600e3){ done(); return; }
+  if(W||!S.user||!S.dog||!isFinite(ws)||Date.now()-ws>5*3600e3){ done(); if(W)widgetPush();return; }
   S.resume=null;delete S.locDefer;
   begin({start:ws,dist:0,sniff:0,pts:[],poops:[],kkuks:[],sniffs:[],newSpot:false,taps:1,route:null,widget:1});
   (r.pts||[]).forEach(function(p){ if(!p||p.length<3)return; W.ntT=Math.max(W.ntT||0,+p[0]);   // 넣은 마지막 시각(같은 산책을 다시 받을 때 여기까지는 건너뛴다)
-    gpsFix({lat:+p[1],lng:+p[2],t:+p[0],acc:p[3]==null?null:+p[3],spd:(p[4]==null||+p[4]<0)?null:+p[4]}); });
+    gpsFix({lat:+p[1],lng:+p[2],t:+p[0],acc:p[3]==null?null:+p[3],spd:(p[4]==null||+p[4]<0)?null:+p[4]},true); });
   S.live=W;var ok=persistLive();tick();widgetPush();
   hk("walk_start",{from_route:false});
-  if(ok)done(); else WG.ntw=ws;   // 12/10 Codex P0(#30): 저장이 안 됐으면 아이폰 쪽 기록(nativewalk.json)을 남겨 둔다. 다음 저장이 되면 ntFlush가 지운다(앱이 그 전에 꺼지면 다음에 다시 넘겨받는다)
+  WG.ntw=ws;if(ok)ntFlush();widgetDrain(true);
 }
-function ntFlush(){ try{ if(!WG||WG.ntw==null)return; var ws=WG.ntw; WG.ntw=null; NP.PaddWidget.nativeDone({start:ws}).catch(function(){}); }catch(e){} }   // 넘겨받은 산책이 걷는 중이든 끝냈든 저장에 들어갔다(끝내며 버린 짧은 산책이면 아이폰 쪽도 지우는 게 맞다)
+function ntFlush(){
+  if(!WG||WG.ntw==null)return;
+  var ws=WG.ntw;
+  saved.then(function(ok){if(ok&&WG.ntw===ws){WG.ntw=null;return NP.PaddWidget.nativeDone({start:ws});}}).catch(function(){WG.ntw=ws;});
+}
 /* 위젯 단추를 눌렀는데 위치가 '항상 허용'이 아니어서 앱을 열어 시작했다. 그 산책이 끝난 뒤 한 번만 묻고(06 12/11, S.alwaysAsked), 아이폰 창을 더 띄울 수 없으면 설정을 연다 */
-function alwaysAsk(){
+function alwaysAsk(ws){
   setTimeout(function(){
-    if(W){ W.alwaysAsk=1; delete S.alwaysAsked; S.live=W; persistLive(); return; }   // 아스트라 12/11 P2: 그 사이 '이어 걷기'를 눌렀으면 걷는 중에 묻지 않고 이 산책이 끝난 뒤에 묻는다
+    if(document.hidden){document.addEventListener("visibilitychange",function(){alwaysAsk(ws);},{once:true});return;}
+    if(W){ if(ws!==W.start)return; W.alwaysAsk=1; delete S.alwaysAsked; S.live=W; persistLive(); return; }   // 아스트라 12/11 P2: 그 사이 '이어 걷기'를 눌렀으면 걷는 중에 묻지 않고 이 산책이 끝난 뒤에 묻는다
     if(!confirm("위젯에서 앱을 열지 않고 산책을 시작하려면 위치를 '항상 허용'으로 바꿔야 해요.\n걸은 길은 지금처럼 이 아이폰에만 남아요. 바꿀까요?"))return;
     NP.PaddWidget.askAlways().then(function(o){
       if(o&&o.result==="settings"&&NP.BackgroundGeolocation)NP.BackgroundGeolocation.openSettings().catch(function(){});
@@ -3611,7 +3991,10 @@ function loadWeather(){
   var to=setTimeout(function(){if(ctl)ctl.abort();},8000);
   (window.fetch?fetch(wxURL(loc.lat,loc.lng),ctl?{signal:ctl.signal}:{}):Promise.reject())
     .then(function(r){clearTimeout(to);if(!r.ok)throw 0;return r.json();})
-    .then(function(j){WX=normWx(j);WXLIVE=true;try{hardSync();}catch(e){}renderHome();try{if(typeof renderRoutes==="function")renderRoutes();}catch(e){}})
+    .then(function(j){WX=normWx(j);WXLIVE=true;try{hardSync();}catch(e){}ringBasisPush();
+      // 12/17 아스트라 5차: 걷는 중 날씨로 그날 등급이 바뀌면 곧바로 보낸다. 다음 위치 갱신 전에 워치에서 끝내도 아이폰이 바뀐 등급(lv)으로 셈하게
+      try{ if(IOS&&W)widgetPush(); }catch(e){}
+      renderHome();try{if(typeof renderRoutes==="function")renderRoutes();}catch(e){}})
     .catch(function(){WX=fallbackWx();WXLIVE=false;renderHome();try{if(typeof renderRoutes==="function")renderRoutes();}catch(e){}});
 }
 
@@ -4456,16 +4839,15 @@ function enterMain(){
   $("hdr").textContent=S.dog?S.dog.name:"꾹꾹이";
   renderLog();renderParty();
   if(!WX){WX=fallbackWx();WXLIVE=false;renderHome();}   // 위치를 기다리는 동안 화면을 비워두지 않는다
-  if(S.live&&S.live.start){
+  if(IOS&&WG.on){WG.pend=true;widgetLaunch();}
+  else if(S.live&&S.live.start){
     // 정지를 못 누른 채 앱을 껐다가 다음 날 열면 20시간짜리 "진행 중" 산책이 뜬다.
     // 그대로 정지를 누르면 그 산책이 기준선을 오염시킨다. 5시간 넘으면 버린다.
     if(Date.now()-Math.max(S.live.start,S.live.resumedAt||0)>5*3600e3){
-      if(IOS&&WG.on){ WG.xlw=S.live; widgetDrain(true); }   // 0.5.2: 아이폰은 산책 카드에서 누른 것(되돌리기까지)을 먼저 받고, 받은 그 자리(wgTake)에서 정리한다
-      else liveExpire(S.live);
+      liveExpire(S.live);
     } else begin(S.live);
   }
-  widgetPush();widgetLaunch();
-  if(IOS)widgetDrain(true);   // 0.5.2: 앱이 꺼져 있던 동안 아이폰 산책 카드에서 누른 것
+  if(!IOS){widgetPush();widgetLaunch();}
   try{ if(document.fonts&&document.fonts.load)document.fonts.load("500 40px 'Pretendard Variable'","가각값개걸계고괜그금기꾹낌나날내네느는늘니다닥단도동또람로를린만맨먼명못바받발부빛사산상세속시신심씨아았양어에오온요위으은을이일입저접정제져조좋주지직찮체추치켜콘크태터표하한해햇0123456789°C·,"+((S.manual&&S.manual.label)||"")).catch(function(){}); }catch(e){}   // 공유 이미지에 쓸 글자
   try{ if(document.fonts&&document.fonts.load)document.fonts.load("400 40px Jua","가각값개걸계고괜그금기꾹낌나날내네느는늘니다닥단도동또람로를린만맨먼명못바받발부빛사산상세속시신심씨아았양어에오온요위으은을이일입저접정제져조좋주지직찮체추치켜콘크태터표하한해햇0123456789°C·,"+((S.manual&&S.manual.label)||"")).catch(function(){}); }catch(e){}   // 공유 이미지(주아)
   try{ if(document.fonts&&document.fonts.load)document.fonts.load("400 46px 'Bagel Fat One'","꾹이").catch(function(){}); }catch(e){}   // 공유 이미지 맨 아래 로고
@@ -4528,6 +4910,23 @@ function provBase(){
   if(S.dog&&S.dog.brachy)d*=0.85;
   return {dist:Math.round(d), kkuk:Math.max(3,Math.round(kg*0.4)+2), sniff:180000};
 }
+// 아래 baseline의 임시 쪽 Q(고침 14)만 떼어 낸 것. 06 12/17: 아이폰이 오늘 꾹게이지를 같은 식으로 셈하도록 dayBasis도 이 값을 보낸다
+function goodWalks(fin,skipDk){   // 임시 쪽 값에 세는 산책(아래 baseQ). dayBasis도 같은 산책을 보낸다
+  var okN=function(v,max){return v==null||(typeof v==="number"&&v>=0&&v<=max);};
+  return fin.filter(function(w){return (skipDk==null||dayOf(w.start)!==skipDk)&&okN(w.dist,2e5)&&okN(w.sniff,864e5)&&(w.kkuks==null||(Array.isArray(w.kkuks)&&w.kkuks.length<=1000));});
+}
+function baseQ(fin,skipDk,NEED,P){
+  var good=goodWalks(fin,skipDk);
+  var plainA=good.filter(function(w){return !w.hard;}), wa=(plainA.length>=5?plainA:good).slice(0,14);
+  var mixA=Math.min(1,wa.length/NEED), Q=P;
+  if(wa.length){
+    var DA=Math.max(150,median(wa.map(function(w){return w.dist||0;})));
+    var KA=Math.max(1,median(wa.map(function(w){return (w.kkuks||[]).length;})));
+    var NA=Math.max(30000,median(wa.map(function(w){return w.sniff||0;})));
+    Q={dist:DA*mixA+P.dist*(1-mixA), kkuk:KA*mixA+P.kkuk*(1-mixA), sniff:NA*mixA+P.sniff*(1-mixA)};
+  }
+  return {Q:Q,mixA:mixA,nA:Math.min(NEED,wa.length)};
+}
 function baseline(slot,excludeStart,skipDk){   // skipDk: 하루 링이 부를 때 넘기는 날짜. 그날의 산책은 임시 쪽 표본에서 뺀다(아래 고침 14의 끝 줄)
   var NEED=3;   // 고침 14: 자기 기록이 이만큼 쌓이면 몸무게 공식을 쓰지 않는다
   var fin=S.walks.filter(function(w){return w.end&&w.start!==excludeStart;});
@@ -4541,18 +4940,7 @@ function baseline(slot,excludeStart,skipDk){   // skipDk: 하루 링이 부를 �
   //   세는 범위: 거리 0~200km, 멈춤 0~24시간, 꾹 1000번까지(정한 값 [가정]). 없는 값은 예전처럼 0으로 친다
   //   하루 링이 '한 번의 몫'을 물을 때(skipDk)는 그날의 산책을 세지 않는다. 세면 저녁 산책을 끝내는 순간 낮 산책의 몫이 바뀌어 걸은 양은 같은데 하루 링이 뛴다(88 → 100, GPT-6-Astra 11/13)
   var mixA=0, Q=P, nA=NEED;   // nA: 임시 쪽에 센 자기 기록 수(3까지). 산책 중 글 '임시 기준 (n/3회 학습)'의 n
-  if(ws.length<5){
-    var okN=function(v,max){return v==null||(typeof v==="number"&&v>=0&&v<=max);};
-    var good=fin.filter(function(w){return (skipDk==null||dayOf(w.start)!==skipDk)&&okN(w.dist,2e5)&&okN(w.sniff,864e5)&&(w.kkuks==null||(Array.isArray(w.kkuks)&&w.kkuks.length<=1000));});
-    var plainA=good.filter(function(w){return !w.hard;}), wa=(plainA.length>=5?plainA:good).slice(0,14);
-    mixA=Math.min(1,wa.length/NEED); nA=Math.min(NEED,wa.length);
-    if(wa.length){
-      var DA=Math.max(150,median(wa.map(function(w){return w.dist||0;})));
-      var KA=Math.max(1,median(wa.map(function(w){return (w.kkuks||[]).length;})));
-      var NA=Math.max(30000,median(wa.map(function(w){return w.sniff||0;})));
-      Q={dist:DA*mixA+P.dist*(1-mixA), kkuk:KA*mixA+P.kkuk*(1-mixA), sniff:NA*mixA+P.sniff*(1-mixA)};
-    }
-  }
+  if(ws.length<5){ var bq=baseQ(fin,skipDk,NEED,P); Q=bq.Q; mixA=bq.mixA; nA=bq.nA; }
   if(!ws.length)return {n:0,ready:true,prov:1-mixA,nA:nA,drift:false,
     dist:Q.dist,kkuk:Q.kkuk,sniff:Q.sniff,poopRate:0,poopCounts:pottyHabit()==="out"};
   var mix=Math.min(1,ws.length/5);
@@ -4942,11 +5330,16 @@ function wxTick(){        // 위 카드가 해야 할 말이 화면과 달라졌
   var x=null, can=false; try{ can=wxCan(); if(can)x=wxSame(); }catch(e){ can=false; }
   if(can&&wxKey(x)!==wxKey(WXSAME))renderHome(); else renderToday();
 }
-function hardShare(skipDk){      // 평소 하루에서 시간대마다 차지하는 몫(항목별): 그 시간대 평소 산책 × 그 시간대에 나간 날의 비율. 기록이 없으면 셋으로 똑같이. 고침 14: skipDk(셈하는 날)의 산책은 임시 쪽 표본에서 뺀다
-  var ds=dayStart(Date.now()), from=ds-14*864e5, days={}, has={morning:{},day:{},evening:{}}, KS=["dist","sniff","kkuk"];
+function hardHas(refT){   // 지난 14일(refT의 날은 빼고) 가운데 그 시간대에 나간 날의 비율(시간대마다). 산책한 날이 없으면 모두 0
+  var ds=dayStart(refT||Date.now()), from=ds-14*864e5, days={}, has={morning:{},day:{},evening:{}}, P={};
   S.walks.forEach(function(w){ if(!w.end||w.start<from||w.start>=ds)return; var k=dayOf(w.start); days[k]=1; has[slotOf(w.start)][k]=1; });
-  var nd=Object.keys(days).length, e={}, sum={dist:0,sniff:0,kkuk:0}, out={};
-  HARD_SL.forEach(function(sl){ var p=nd?Object.keys(has[sl]).length/nd:0, b=p?baseline(sl,null,skipDk):null; e[sl]={};
+  var nd=Object.keys(days).length;
+  HARD_SL.forEach(function(sl){ P[sl]=nd?Object.keys(has[sl]).length/nd:0; });
+  return P;
+}
+function hardShare(skipDk){      // 평소 하루에서 시간대마다 차지하는 몫(항목별): 그 시간대 평소 산책 × 그 시간대에 나간 날의 비율. 기록이 없으면 셋으로 똑같이. 고침 14: skipDk(셈하는 날)의 산책은 임시 쪽 표본에서 뺀다
+  var HP=hardHas(), KS=["dist","sniff","kkuk"], e={}, sum={dist:0,sniff:0,kkuk:0}, out={};
+  HARD_SL.forEach(function(sl){ var p=HP[sl], b=p?baseline(sl,null,skipDk):null; e[sl]={};
     KS.forEach(function(k){ e[sl][k]=b?b[k]*p:0; sum[k]+=e[sl][k]; }); });
   HARD_SL.forEach(function(sl){ out[sl]={}; KS.forEach(function(k){ out[sl][k]=sum[k]>0?e[sl][k]/sum[k]:1/3; }); });
   return out;
@@ -5019,12 +5412,13 @@ function dayMsg(D){
 function patchSaved(fn){
   if(RV_DEAD)return false;
   fn(S);
+  if(IOS&&rvRead()<=RV)return save();
   var old=rvRead()>RV;   // 이 탭이 오래됐다(다른 탭이 더 새 기록을 썼다). 값은 최신 기록에 넣고, 이 탭은 오래된 채로 표시해 둔다
   var n=null; try{ var r=localStorage.getItem(KEY); n=r?JSON.parse(r):null; }catch(e){ n=null; }
   if(!n||typeof n!=="object"||!Array.isArray(n.walks))return save();   // 저장된 기록이 없으면 예전처럼
   fn(n);
-  try{ localStorage.setItem(KEY,JSON.stringify(n)); rvBump(old); if(old&&!W)rvReload(); return true; }catch(e){}
-  try{ glDrop(); localStorage.setItem(KEY,JSON.stringify(n)); rvBump(old); if(old&&!W)rvReload(); return true; }catch(e2){}
+  try{ writeRecord(n,old); if(old&&!W)rvReload(); return true; }catch(e){}
+  try{ glDrop(); writeRecord(n,old); if(old&&!W)rvReload(); return true; }catch(e2){}
   return false;
 }
 
@@ -5298,24 +5692,26 @@ function jumpCheck(f){      // 0 버린다, 1 받아들인다, 2 자리를 옮�
   if(jN<JUMP_N)return 0;
   jG=f; jC=null; jN=0; return 2;
 }
-function jumpReloc(f){      // 자리를 옮긴 것: 거리는 더하지 않고, 선을 끊어 여기서 다시 잇는다
+function jumpReloc(f,replay){      // 자리를 옮긴 것: 거리는 더하지 않고, 선을 끊어 여기서 다시 잇는다
   var P=W.pts, q=[+f.lat.toFixed(6),+f.lng.toFixed(6)];
   if(P.length===1&&!W.dist)P.pop();                        // 튄 첫 점 하나만 남아 있었으면 그 점을 지운다
   if(P.length){q.push(1);W.gaps=(W.gaps||0)+1;}            // 길 가운데가 비면 끊긴 구간으로 센다(산책 화면의 '끊긴 구간 N곳' 안내)
   P.push(q); delete W.segNext;
   W.anc={lat:f.lat,lng:f.lng,t:f.t}; lastFix=f; gpsResume=false;
+  if(replay)return;
   tick();S.live=W; lastSave=f.t; persistLive(); widgetPushSoon();
 }
-function gpsFix(f){
+function gpsFix(f,replay){
   if(!W)return;
-  widgetDrain();
-  try{glAdd(f);}catch(e){}   // 0.4.3: 걸러지기 전의 원본 점(시험용)
+  if(!replay){widgetDrain();try{glAdd(f);}catch(e){}}
   if(!(f.acc<=60))return;
-  gpsDenied="";if(NATIVE&&!S.locOK)S.locOK=1;
-  if(!loc||S.manual){loc={lat:f.lat,lng:f.lng};if(S.manual){delete S.manual;save();}loadWeather();}
+  if(!replay){
+    gpsDenied="";if(NATIVE&&!S.locOK)S.locOK=1;
+    if(!loc||S.manual){loc={lat:f.lat,lng:f.lng};if(S.manual){delete S.manual;save();}loadWeather();}
+  }
   var jr=jumpCheck(f);                                     // 고침 11: 튀는 점은 여기서 버린다
   if(!jr)return;
-  if(jr===2){jumpReloc(f);return;}
+  if(jr===2){jumpReloc(f,replay);return;}
   var gapFlag=false,moved=false,anc=W.anc;
   if(lastFix){
     var dt=(f.t-lastFix.t)/1000;
@@ -5341,6 +5737,7 @@ function gpsFix(f){
     if(W.segNext){gapFlag=true;delete W.segNext;}
     W.pts.push(gapFlag?[+f.lat.toFixed(6),+f.lng.toFixed(6),1]:[+f.lat.toFixed(6),+f.lng.toFixed(6)]);
   }
+  if(replay)return;
   tick();S.live=W;
   // 매 점마다 저장소 전체를 다시 쓰면 배터리를 먹는다. 10초에 한 번(끊김 직후는 바로)
   if(gapFlag||f.t-lastSave>10000){lastSave=f.t;persistLive();}
@@ -5437,6 +5834,8 @@ function wakeHow(){ return IOS?"폰 설정에서 자동 잠금을 바꿔 주세�
 function wakeLet(s){ if(s&&!s.released){ try{ var p=s.release(); if(p&&p.catch)p.catch(function(){}); }catch(e){} } }
 function wakeFree(){ var s=wake; wake=null; wakeAsk=false; wakeTry=0; wakeGen++; wakeLet(s); }
 document.addEventListener("visibilitychange",function(){
+  // 12/17 아스트라 6차: 가려질 때 걷는 값(멈춘 시간, 거리, 횟수)을 곧바로 보낸다. 10초마다 보내는 사이에 화면을 끄고 워치에서 끝내면 아이폰이 앞의 값으로 오늘 꾹게이지를 셈했다
+  if(IOS&&document.hidden){if(W){lastSave=0;persistLive();glFlush();try{widgetPush();}catch(e){}}else if(S.user)save();return;}
   if(document.visibilityState==="visible"&&W){
     if(NATIVE){if(S.awake)holdScreen();tick();return;}   // 앱은 서비스가 계속 받고 있다. GPS는 다시 걸 필요 없음. 고침 19: 화면 켜 두기를 켰으면 가려질 때 놓인 것을 다시 청한다
     holdScreen();
@@ -5537,14 +5936,17 @@ function begin(w){
   widgetPush();
   kmLiveStart();
 }
-function startWalk(routeId){
+function startWalk(routeId,ask){
   if(W)return;
+  if(IOS&&(S.live||localHold())){toast("기록을 확인하고 있어요. 잠시 뒤 다시 눌러 주세요");return;}   // 12/14: 하던 산책을 아직 불러오는 중(말없이 막지 않는다). 이어 간 산책을 사본과 합치기 전에도 기다린다(localHold)
   notifAsk(function(){                                // 앱 첫 산책만: 알림 권한(“산책 기록 중” 알림용)
-    if(W)return;
+    if(W||IOS&&(RV_DEAD||S.live||localHold()||!S.user||!S.dog))return;
     if(WG.xlw&&liveHas(WG.xlw)){ var xl=WG.xlw; WG.xlw=null; liveExpire(xl); }   // 0.5.2: 정리를 기다리던 지난 산책(기록 있음)은 새 산책이 덮기 전에 저장한다. 기록 없는 것은 카드 눌림을 기다린다
     S.resume=null;delete S.locDefer;
+    basisFlush();   // 12/17 아스트라 5차: 지우거나 프로필을 바꾼 바로 뒤에 시작해도 바뀐 기준이 먼저 간다
     begin({start:Date.now(),dist:0,sniff:0,pts:[],poops:[],kkuks:[],sniffs:[],newSpot:false,taps:1,
            route:(routeId!=null?routeId:null)});
+    if(ask&&!S.alwaysAsked)W.alwaysAsk=1;
     S.live=W;save();
     hk("walk_start",{from_route:routeId!=null});
     if(routeId!=null){
@@ -5621,11 +6023,11 @@ function glFinish(w){
 }
 function glDropLive(){ GL=null; try{localStorage.removeItem(GPSK+".live");}catch(e){} }
 function glDrop(){ GL=null; try{localStorage.removeItem(GPSK);localStorage.removeItem(GPSK+".live");}catch(e){} }
-function endWalk(){
+function endWalk(at){
   if(!W)return; pocketOff(); undoHide(); poopClose(); kmLiveStop();
   clearInterval(timer);
   stopGPS();
-  W.end=Date.now();
+  W.end=at||Date.now();
   if(WX&&WXLIVE&&WX.now&&WX.now.air!=null)W.air=Math.round(WX.now.air);   // 기온 스티커용. 실측일 때만
   try{ var hl=hardLv(dayOf(W.start)).lv[HARD_SL.indexOf(slotOf(W.start))]; if(hl)W.hard=hl; }catch(e){}   // 고침 5: 힘든 시간대 꼬리표. 이 산책의 꾹게이지와 평소 기준이 이 값을 본다
   var gd=gaugeDetail(W); var g=gd.ready?gd.score:null; W.gauge=g; W.slot=gd.slot;
@@ -5640,7 +6042,7 @@ function endWalk(){
   slimWalks();                                     // 0.4.3: 산책은 지우지 않고 오래된 경로 점만 줄인다
   glFinish(W);
   S.live=null;
-  S.resume={start:W.start,until:Date.now()+5*60e3};   // 실수로 끝냈으면 5분 안에 홈에서 이어 걷는다
+  S.resume={start:W.start,until:(at||Date.now())+5*60e3};   // 실수로 끝냈으면 5분 안에 홈에서 이어 걷는다
   var ok=save();
   var hadPts=(W.pts||[]).length>4;
   if(WG.on){ WG.end=wgEndOf(W); WG.ls=null; }      // 0.5.2: 아이폰 산책 카드의 끝 모습(아래 widgetPush가 한 번 보낸다). 이어 걸으면 생김새를 다시 보낸다
@@ -5653,7 +6055,7 @@ function endWalk(){
           :"저장 공간이 꽉 찼어요 · 기록을 복사해 두세요");
   // 자랑 카드는 종료 직후가 아니면 안 만든다. 나중에 들어와서 만드는 사람은 거의 없다.
   if(ok)RZ.pwc=setTimeout(function(){ pwcOpen(S.walks[0]); },520);   // 이어 걷기를 누르면 이 타이머를 끈다
-  if(askAl){ if(ok)alwaysAsk(); else delete S.alwaysAsked; }   // 400ms 뒤 확인 창. 기록 카드(520ms)는 답한 뒤에 열린다. 저장을 못 했으면 묻지 않는다(아스트라 12/11 P1: 거절이 남지 않아 다시 물을 수 있다)
+  if(askAl){ if(ok)alwaysAsk(S.resume&&S.resume.start); else delete S.alwaysAsked; }   // 400ms 뒤 확인 창. 기록 카드(520ms)는 답한 뒤에 열린다. 저장을 못 했으면 묻지 않는다(아스트라 12/11 P1: 거절이 남지 않아 다시 물을 수 있다)
 }
 
 /* 끝내기: 누르면 한 번 묻는다(작가 피드백 12/1, 예전에는 1.5초 길게 누르기). 실수로 끝나는 산책은 묻는 창이 막는다.
@@ -5678,8 +6080,11 @@ function resumeRender(){
 function resumeWalk(){
   var r=S.resume, w=S.walks[0];
   if(W||!r||!w||w.start!==r.start||Date.now()>r.until){S.resume=null;save();resumeRender();return;}
+  // 12/14 아스트라 3차: 사본을 읽기 전에는 사본에도 있을 산책을 이어 걷지 않는다(이어 가기 표 없이 이어 걸으면 사본과 합칠 수 없다)
+  if(IOS&&copyRV===null&&!(S.iosLocal&&S.iosLocal.start===w.start)&&w.start<(S.iosPending||runAt)){toast("기록을 확인하고 있어요. 잠시 뒤 다시 눌러 주세요");return;}
   S.walks.shift(); S.resume=null;
   w.resumedAt=Date.now(); w.segNext=1;          // 5시간 정리 기준은 이어 걸은 때부터, 다음 GPS 점은 새 구간으로
+  if(IOS)(w.pauses||(w.pauses=[])).push([w.end,w.resumedAt]);
   delete w.end; delete w.gauge; delete w.slot; delete w.air; delete w.endSig; delete w.endSigAt;   // 0.4.5: 끝 신호도 다시 묻는다
   beta("walks",-1); beta("walkTaps",-(w.taps||1)); if(NATIVE)beta("walksApp",-1);
   clearTimeout(RZ.pwc); if($("pwc").classList.contains("on"))$("pwc-close").click();
@@ -7706,9 +8111,9 @@ if(window.ResizeObserver) new ResizeObserver(fit).observe(stage); window.addEven
    앱 안 카메라(getUserMedia)로 카드 숫자를 겹쳐 보며 찍는다. 안 되면(권한·기기) 휴대폰 기본 카메라를 연다. */
 var video=$('pw-video');
 function camOK(){ return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&CAM.err!=='NotAllowedError'&&CAM.err!=='NotFoundError'&&CAM.err!=='none'; }
-function camStart(tap){
+function camStart(tap,auto){   // auto: 막 끝난 산책이라 저절로 켠다(06 12/16). 안 되면 휴대폰 카메라를 대신 열지 않는다(누르지 않았으니)
   if(CAM.on||CAM.starting) return;
-  if(tap&&!S.camOK) toast('카드에 넣을 사진을 찍으려고 카메라를 써요. 사진은 이 폰에만 남아요',4000);   // 12/9 R27: 처음 물을 때 까닭 한 줄
+  if((tap||auto)&&!S.camOK) toast('카드에 넣을 사진을 찍으려고 카메라를 써요. 사진은 이 폰에만 남아요',4000);   // 12/9 R27: 처음 물을 때 까닭 한 줄
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){ CAM.err='none'; underUI(); return; }
   var my=++CAM.gen; CAM.starting=true; underUI();
   navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:CAM.facing}, width:{ideal:1920}, height:{ideal:1080}}})
@@ -8281,7 +8686,7 @@ pwcOpen=function(w){
   if(!same){ E.photo=null; E.photos=[]; }
   var p=S.pwcPref||{};
   E.tpl=TPL[p.tpl]?p.tpl:'photo'; E.color=(PW_HEX.test(p.color)||COLORS.some(function(o){ return o[0]===p.color; }))?p.color:'auto'; E.ratio=p.ratio==='45'?'45':'916';
-  E.heroBy={}; E.touched=false; E.lay=0; E.hero=heroFor(E.tpl); E.show={dist:E.D.hasDist,time:true,pee:true}; E.routeOn=false; E.marks=false; E.bgOff=false; E.depth=null; E.autoDepth=true; E.blob=null; E.bkey='';
+  E.heroBy={}; E.touched=false; E.lay=0; E.hero=heroFor(E.tpl); E.show={dist:E.D.hasDist,time:true,pee:true}; E.routeOn=!!E.D.route; E.marks=false; E.bgOff=false; E.depth=null; E.autoDepth=true; E.blob=null; E.bkey='';   // 06 12/16: 걸은 길이 있으면 처음부터 경로를 얹는다(보내기 전 위치 줄은 그대로)
   Array.prototype.forEach.call($('pw-ratio').querySelectorAll('button'),function(x){ x.setAttribute('aria-pressed',x.dataset.v===E.ratio?'true':'false'); });
   $('pw-bgOff').checked=false; cv.height=geo().H;
   OPEN=true; $('pwc').classList.add('on'); document.body.classList.add('pwc-on'); beta('cardOpen'); hk('card_view',{card:E.tpl});
@@ -8290,8 +8695,9 @@ pwcOpen=function(w){
   $('pw-load').hidden=!!E.fontsOK;
   facesFor().then(function(){ E.fontsOK=true; $('pw-load').hidden=true; if(E.w===w&&OPEN){ buildStickers(); if(!E.touched&&!(E.photo&&E.photo.composed)) autoPlace(); redraw(true); } });
   underUI(); redraw(true); kickSeg();
-  // 막 끝난 산책이면 카메라부터. 그 자리에서 찍은 사진이 인증이다. 12/9 R27: 카메라를 한 번 허락받은 뒤에만(처음에는 '찍기'를 누를 때 까닭과 함께 묻는다)
-  if(!E.photo&&camOK()&&S.camOK&&Date.now()-(w.end||w.start)<3*3600e3) camStart();
+  // 막 끝난 산책이면 카메라부터. 그 자리에서 찍은 사진이 인증이다. 06 12/16 "기본으로 카메라가 바로 켜지게, 앨범은 작은 단추로":
+  // 처음에도 저절로 켜고 처음 한 번은 까닭 한 줄을 띄운다(12/9 R27의 '한 번 허락받은 뒤에만'을 바꿈). 앨범은 셔터 왼쪽 작은 단추
+  if(!E.photo&&camOK()&&Date.now()-(w.end||w.start)<3*3600e3) camStart(false,true);
 };
 function pwcClose(){ decoSet(false); camStop(); CAM.resume=false; OPEN=false; askOff(); VSEQ++; viewOff(); $('pwc').classList.remove('on'); document.body.classList.remove('pwc-on'); E.sel=null; }
 $('pwc-close').addEventListener('click',pwcClose);
@@ -8342,6 +8748,7 @@ $("importfile").addEventListener("change",function(){
     (j.routes||[]).forEach(function(r){ if(!Array.isArray(r.segs))r.segs=segsOf(r.pts); if(typeof r.dist!=="number")r.dist=pathLen(r.pts); });
     var nw=(j.walks||[]).length, nr=(j.routes||[]).length;
     if(!confirm("산책 "+nw+"개와 꾹꾹로 "+nr+"개를 가져와요.\n지금 이 기기의 기록은 모두 이 파일 내용으로 바뀌어요. 계속할까요?"))return;
+    if(IOS){replaceRecords(j);return;}
     try{ localStorage.setItem(KEY,JSON.stringify(j)); }catch(e){ toast("저장 공간이 부족해요"); return; }
     rvBump();   // 다른 탭이 옛 기록으로 덮어쓰지 않게 알린다
     location.reload();
@@ -8379,6 +8786,7 @@ $("reset").addEventListener("click",function(){
   if(!confirm("산책 기록과 꾹꾹로, 강아지 정보, 남겨 둔 PWC 기록 그림을 이 기기에서 모두 지워요. 되돌릴 수 없어요.\n먼저 '파일로 저장'으로 저장해 두셨나요? 정말 지울까요?"))return;
   // 고침 17: 남긴 그림을 먼저 지운다. 그 사이(길어야 1.5초) 앱이 기록을 저장해도 되살아나지 않게, 기록 지우기와 다시 켜기는 예전처럼 한 번에 한다
   toast("지우는 중이에요");
+  if(IOS){replaceRecords(null);return;}
   pwcWipe().then(function(){ try{localStorage.removeItem(KEY);glDrop();}catch(e){}rvBump();location.reload(); });});
 
 /* ══ 탭 ══ */
@@ -9578,11 +9986,12 @@ document.querySelectorAll("#tabs button").forEach(function(b){
     else renderHome();});});
 /* 자동 테스트용 훅. 앱은 이걸 쓰지 않는다. 헤드리스 브라우저에서 계산을 검증하려고 연다.
    저장되는 값은 전부 이 기기 localStorage 안에 있고 새로 노출되는 비밀은 없다. */
-window.__kk={kc:{pose:kcPose,look:kcLook,svg:kcSvg,def:KC_DEF},get S(){return S;},get HK(){return HK;},hk:function(k,p){hk(k,p);},get KM(){return {A:KMA,W:KMW,L:KML,R:KMR,reco:kmReco,recos:kmRecos,net:kmNet,theme:kmTheme,pal:kmPal,cleared:kmCleared,home:kmHome,name:kmSpotName,fogWalk:kmFogWalk,lib:KM,pins:KMR_PINS,list:function(){return KMR_LIST;}};},get W(){return W;},get WG(){return WG;},gd:function(w){return gaugeDetail(w);},widgetDrain:widgetDrain,widgetPush:widgetPush,gpsFix:gpsFix,placeParse:placeParse,betaText:betaText,pwcOpen:function(w){pwcOpen(w);},
+window.__kk={kc:{pose:kcPose,look:kcLook,svg:kcSvg,def:KC_DEF},get S(){return S;},get HK(){return HK;},hk:function(k,p){hk(k,p);},get KM(){return {A:KMA,W:KMW,L:KML,R:KMR,reco:kmReco,recos:kmRecos,net:kmNet,theme:kmTheme,pal:kmPal,cleared:kmCleared,home:kmHome,name:kmSpotName,fogWalk:kmFogWalk,lib:KM,pins:KMR_PINS,list:function(){return KMR_LIST;}};},get W(){return W;},get WG(){return WG;},gd:function(w){return gaugeDetail(w);},ringBasis:function(){return ringBasis();},dayBasis:function(t){return dayBasis(t);},dayScore:function(dk){return dayScore(dk);},dayOf:dayOf,widgetDrain:widgetDrain,widgetPush:widgetPush,gpsFix:gpsFix,placeParse:placeParse,betaText:betaText,pwcOpen:function(w){pwcOpen(w);},
   baseline:baseline,gaugeDetail:gaugeDetail,gmsgOf:gmsgOf,slimWalks:slimWalks,glAll:glAll,glPut:glPut,glForget:glForget,glFinish:glFinish,
   slotOf:slotOf,gradeAt:gradeAt,roadTemp:roadTemp,solar:solar,renderHome:renderHome,
   get ios(){return {IOS:IOS,NATIVE:NATIVE,plugins:Object.keys(NP),wg:WG.on,where:hkWhere(),key:!!HACKLE_KEY,stats:statsOn(),loc:loc,err:LOCERR};}};
 boot();
+firstPaint=false;
 })();
 </script>
 

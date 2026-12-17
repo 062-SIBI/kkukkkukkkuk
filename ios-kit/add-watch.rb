@@ -56,6 +56,8 @@ w.build_configurations.each do |c|
   s.delete('ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME')   # 강조색 칸은 두지 않는다(없는 색이라는 경고가 나지 않게)
   s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks']
   s['DEVELOPMENT_TEAM'] = a['DEVELOPMENT_TEAM'] if a['DEVELOPMENT_TEAM']
+  # 산책 중 화면 유지(걷기 운동 세션)에 건강 권한이 든다(12/14). 서명에 문제가 생기면 PADD_NO_WATCH_WORKOUT=1로 빼고 만든다(화면 유지만 빠짐)
+  s['CODE_SIGN_ENTITLEMENTS'] = 'KkukWatch/KkukWatch.entitlements' unless ENV['PADD_NO_WATCH_WORKOUT'] == '1'
 end
 
 app.add_dependency(w)
