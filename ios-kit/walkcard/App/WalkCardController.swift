@@ -34,6 +34,12 @@ struct WalkCardUpdate {
     /// 끝낸 뒤 한 번 온다
     let end: WalkCardEnd?
     var resumedAt: Double = 0
+    /// 06 12/17: 웹이 센 멈춘 시간(ms, 걷는 중에만). 워치나 카드에서 끝낸 순간 오늘 꾹게이지를 어림할 때 쓴다
+    var still: Double? = nil
+    /// 12/17 아스트라: 반올림하지 않은 거리(m), 그날 힘든 시간대 등급, 이 산책에 이미 붙은 꼬리표(걷는 중에만). 오늘 꾹게이지 어림이 웹과 같게
+    var dm: Double? = nil
+    var lv: [Int]? = nil
+    var wh: Int? = nil
 }
 
 #if canImport(ActivityKit)
@@ -129,6 +135,22 @@ final class WalkCardController {
             }
             own.clear()
         }
+    }
+
+    /// 12/17 아스트라 3차: 끝 모습(walk.json)을 남긴 뒤 카드를 끝내기 전에 앱이 멈췄으면, 다음에 켜질 때 그 끝 모습으로 카드를 끝낸다.
+    /// 그대로 두면 홈 위젯은 끝났는데 잠금 화면 카드만 '산책 중'으로 남는다. 횟수는 끝 모습에 보인 그대로(큐의 눌림을 다시 더하지 않는다)
+    func endIfWalking(_ d: WalkDisplay) async {
+        guard let endMs = d.end, d.ws > 0, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        let walking = Activity<WalkActivityAttributes>.activities.contains {
+            CardMath.sameWalk(CardActs.startMs($0), d.ws) && ($0.activityState == .active || $0.activityState == .stale) && !$0.content.state.ended
+        }
+        guard walking else { return }
+        let taken = (TapQueue.shared.pending() ?? []).map { $0.id }
+        let e = WalkCardEnd(startedAt: d.ws, endedAt: endMs, km: d.km, ring: d.ring,
+                            pee: d.counts.pee, poop: d.counts.poop, sniff: d.counts.sniff, taken: taken)
+        print("[walkcard] end card left walking")
+        await apply(WalkCardUpdate(walking: false, startedAt: 0, km: 0, pee: 0, poop: 0, sniff: 0, ring: -1, look: nil, taken: [], end: e),
+                    lifetime: d.lifetime)
     }
 }
 #endif

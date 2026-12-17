@@ -28,28 +28,24 @@ struct RingBasis: Codable, Equatable {
 
     static let slotNames = ["morning", "day", "evening"]
 
-    /// 웹 Date와 같은 양력(사용자가 다른 달력을 골라도 날짜를 웹과 같게 센다). 시간대는 폰 설정 그대로
-    private static var greg: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = .current; return c }
-
-    /// 웹 slotOf와 같다: 4~11시 아침, 11~17시 낮, 그 밖은 저녁
+    /// 웹 slotOf와 같다: 4~11시 아침, 11~17시 낮, 그 밖은 저녁(양력, 폰 시간대. TodayGauge.greg)
     static func slot(_ t: Double) -> String {
-        let h = greg.component(.hour, from: Date(timeIntervalSince1970: t / 1000))
+        let h = TodayGauge.greg.component(.hour, from: Date(timeIntervalSince1970: t / 1000))
         return (h >= 4 && h < 11) ? "morning" : ((h >= 11 && h < 17) ? "day" : "evening")
     }
 
-    /// 웹 dayOf와 같다: 새벽 4시에 바뀌는 날짜
-    static func day(_ t: Double) -> Int {
-        let c = greg.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: t / 1000 - 4 * 3600))
-        return (c.year ?? 0) * 10000 + (c.month ?? 0) * 100 + (c.day ?? 0)
-    }
+    /// 웹 dayOf와 같다: 새벽 4시에 바뀌는 날짜(위젯의 오늘 꾹게이지와 같은 셈)
+    static func day(_ t: Double) -> Int { TodayGauge.dayKey(t) }
 
-    /// 꾹꾹이 링(0~1). 웹 gaugeDetail의 점수/100과 같은 식. 그 시간대 기준이 없으면 nil
-    func ring(ws: Double, meters: Double, stillMs: Double, pee: Int, poop: Int) -> Double? {
+    /// 꾹꾹이 링(0~1). 웹 gaugeDetail의 점수/100과 같은 식. 그 시간대 기준이 없으면 nil.
+    /// lv: 걷는 사이 웹이 보낸 그날 등급(있으면 남겨 둔 기준의 등급보다 먼저. 웹은 걷는 중과 끝낼 때 지금 등급을 쓴다, 아스트라 12/17 3차)
+    func ring(ws: Double, meters: Double, stillMs: Double, pee: Int, poop: Int, lv: [Int]? = nil) -> Double? {
         let sl = Self.slot(ws)
         guard let b = slots[sl], let i = Self.slotNames.firstIndex(of: sl) else { return nil }
         let dk = Self.day(ws)
         var hl = 0
-        if let h = hard.first(where: { $0.day == dk }), h.lv.indices.contains(i) { hl = h.lv[i] }
+        if let l = lv, l.count == Self.slotNames.count { hl = l[i] }
+        else if let h = hard.first(where: { $0.day == dk }), h.lv.indices.contains(i) { hl = h.lv[i] }
         if hl != 1 && hl != 2 { hl = 0 }
         let capP = b.prov > 0.01 ? 1.0 : 1.2
         // 힘든 시간대 등급 1(짧게)은 값을 2배로 쳐 준다(웹 HARD_F[1] = 0.5)

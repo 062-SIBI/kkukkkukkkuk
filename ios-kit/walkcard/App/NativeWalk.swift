@@ -65,6 +65,16 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
         for name in [UIApplication.protectedDataDidBecomeAvailableNotification, UIApplication.didBecomeActiveNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(recover(_:)), name: name, object: nil)
         }
+        // 06 12/17 "워치에서 끝내도 위젯이 계속 산책 중": 앱이 앞에 있을 때 위젯을 다시 그리는 것은 하루 다시 그리기 한도에서 빠진다(애플 문서).
+        // 앱이 앞에 오면 한 번 다시 그려, 뒤에서 한도에 걸려 놓친 끝 모습과 오늘 꾹게이지를 바로 맞춘다. 뒤에서는 거리와 횟수만 바뀐 다시 그리기를 줄인다(NativeStart.reloadIfChanged)
+        _ = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            NativeStart.appActive = true
+            NativeStart.reloadWidget()
+        }
+        _ = NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
+            NativeStart.appActive = false
+        }
+        NativeStart.appActive = UIApplication.shared.applicationState == .active
         recover()
     }
 
@@ -141,12 +151,17 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
         return true
     }
 
-    func stop(_ ws: Double, at: Date) -> Bool {
-        guard ready, start == 0 || CardMath.sameWalk(ws, start),
-              TapQueue.shared.stop(ws, at: at, pts: start > 0 ? pts : nil) else { return false }
-        finish(ws)
+    /// 워치, 잠금 화면 카드, 위젯의 끝내기: 끝 눌림(그때까지의 점과 함께)만 남긴다. GPS와 이 기록은 ended까지 그대로 둔다
+    /// (06 12/17: 끝 모습을 남기기 전에 GPS를 끄면 뒤에 있던 앱이 바로 멈출 수 있다)
+    func markEnd(_ ws: Double, at: Date) -> Bool {
+        guard ready, start == 0 || CardMath.sameWalk(ws, start) else { return false }
+        return TapQueue.shared.stop(ws, at: at, pts: start > 0 ? pts : nil)
+    }
+
+    /// 끝 모습을 남긴 뒤 아이폰 쪽 기록을 닫는다. 위젯은 끝 모습을 남길 때 이미 다시 그렸으므로 여기서는 그리지 않는다
+    func ended(_ ws: Double) {
+        finish(ws, reload: false)
         NotificationCenter.default.post(name: Self.changed, object: nil)
-        return true
     }
 
     /// 웹이 가져갈 값
@@ -162,7 +177,7 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
     }
 
     /// 웹이 이어 받았거나 버렸다. 시작 시각이 다르면 아무것도 하지 않는다
-    func finish(_ ws: Double) {
+    func finish(_ ws: Double, reload: Bool = true) {
         guard start > 0, CardMath.sameWalk(ws, start) else { return }
         lm.stopUpdatingLocation()
         if #available(iOS 17.0, *) { (session as? CLBackgroundActivitySession)?.invalidate() }
@@ -175,7 +190,7 @@ final class NativeWalk: NSObject, CLLocationManagerDelegate {
         stillAnc = nil
         last = nil
         if let f = file { try? FileManager.default.removeItem(at: f) }
-        NativeStart.reloadWidget()
+        if reload { NativeStart.reloadWidget() }
     }
 
     private func runGPS() {

@@ -91,6 +91,7 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
             Self.current = (rv, cut)
             if replace {
                 RingBasis.clear()   // 06 12/16(아스트라): 모두 지우기, 가져오기 뒤에는 예전 기록으로 만든 링 기준을 쓰지 않는다. 앱이 새 기록으로 다시 보낸다
+                CardChain.shared.run { DayRing.clear() }   // 06 12/17: 위젯의 오늘 꾹게이지도 같다
                 DispatchQueue.main.async {
                     let native = NativeWalk.shared
                     if native.start <= cut { native.finish(native.start) }
@@ -155,6 +156,13 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         return nil
     }
 
+    /// 아침, 낮, 저녁 힘든 시간대 등급 셋(0, 1, 2). 모양이 틀리면 nil
+    private static func levels(_ a: JSArray?) -> [Int]? {
+        guard let a = a, a.count == 3 else { return nil }
+        let l = a.compactMap { number($0) }.compactMap { $0 == 0 || $0 == 1 || $0 == 2 ? Int($0) : nil }
+        return l.count == 3 ? l : nil
+    }
+
     private static func ids(_ v: JSValue?) -> [String] {
         ((v as? JSArray) ?? []).compactMap { $0 as? String }
     }
@@ -185,14 +193,22 @@ public class PaddWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
             ring: call.getDouble("ring") ?? -1,
             look: Self.look(call.getObject("look")),
             taken: (call.getArray("taken") ?? []).compactMap { $0 as? String },
-            end: Self.end(call.getObject("end")), resumedAt: call.getDouble("resumedAt") ?? 0
+            end: Self.end(call.getObject("end")), resumedAt: call.getDouble("resumedAt") ?? 0,
+            still: call.getDouble("still").flatMap { $0.isFinite && $0 >= 0 ? $0 : nil },
+            dm: call.getDouble("dm").flatMap { $0.isFinite && $0 >= 0 ? $0 : nil },
+            lv: Self.levels(call.getArray("lv")),
+            wh: call.getInt("wh").flatMap { $0 == 1 || $0 == 2 ? $0 : nil }
         )
         print("[walkcard] update walking=\(u.walking) km=\(u.km) end=\(u.end != nil)")
         // 06 12/16: 걷는 중이 아닐 때 웹이 보낸 링 기준(시간대별 평소 값과 힘든 시간대 등급). 앱 화면 없이 걷는 동안 링을 셈한다
         // 남기지 못했으면 웹에 알려 다음에 다시 보내게 한다(basisSaved: false)
-        let basisSaved: Bool? = call.getObject("basis").map { (b: JSObject) -> Bool in RingBasis(js: b as [String: Any])?.save() ?? false }
+        let basis = call.getObject("basis")
+        let basisSaved: Bool? = basis.map { (b: JSObject) -> Bool in RingBasis(js: b as [String: Any])?.save() ?? false }
+        // 06 12/17: 같이 온 오늘 꾹게이지 몫(위젯과 잠금 화면 링). 모양이 틀리면 이것만 받지 않는다
+        let day = basis.flatMap { DayPart(js: ($0 as [String: Any])["day"]) }
         // 12/4: 위젯에서 시작한 산책을 웹이 아직 이어 받지 않았으면, 웹의 '걷는 중 아님'은 카드를 지우지 않는다(웹은 켜자마자 이것부터 보낸다)
         DispatchQueue.main.async {
+            if let day = day { CardChain.shared.run { DayRing.webSent(day) } }
             if NativeWalk.shared.start == 0 || CardMath.sameWalk(u.end?.startedAt ?? u.startedAt, NativeWalk.shared.start) {
                 WatchLink.shared.send(u)
             }
